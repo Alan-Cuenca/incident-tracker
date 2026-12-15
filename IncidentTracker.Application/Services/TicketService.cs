@@ -89,14 +89,16 @@ public class TicketService : ITicketService
         if (usuarioDisponible == null)
             throw new AsignacionException($"No hay usuarios disponibles para nivel {ticket.NivelActual}");
 
-        return await AsignarAsync(ticketId, usuarioDisponible.Id, usuarioDisponible.Id);
+        // Automatic assignment is done by the system, not by the assignee.
+        return await AsignarAsync(ticketId, usuarioDisponible.Id, null);
     }
 
-    public async Task<TicketDto> EscalarAsync(int ticketId, int usuarioId, string motivo)
+    public async Task<TicketDto> EscalarAsync(int ticketId, int? usuarioId, string motivo)
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
             throw new TicketValidationException("Ticket no encontrado");
+        EnsureAbierto(ticket);
 
         // Lógica de escalamiento: Técnico -> Experto -> Proveedor
         var siguienteNivel = ticket.NivelActual switch
@@ -108,6 +110,7 @@ public class TicketService : ITicketService
         };
 
         var nivelAnterior = ticket.NivelActual;
+        var asignadoAnterior = ticket.UsuarioAsignadoId;
         ticket.NivelActual = siguienteNivel;
         ticket.ContadorEscalamiento++;
         ticket.Estado = EstadoTicket.Escalado;
@@ -125,6 +128,10 @@ public class TicketService : ITicketService
         });
 
         await _ticketRepository.UpdateAsync(ticket);
+
+        // The previous assignee no longer owns this ticket.
+        if (asignadoAnterior is int anterior)
+            await _usuarioRepository.ActualizarCargaTrabajoAsync(anterior, -1);
 
         // Asignar automáticamente en el nuevo nivel
         var ticketAsignado = await AsignarAutomaticoAsync(ticketId);
@@ -163,9 +170,12 @@ public class TicketService : ITicketService
 
     private string GenerarHashProblema(string titulo, string descripcion)
     {
-        var textoCompleto = $"{titulo.ToLower().Trim()} {descripcion.ToLower().Trim()}";
-        var palabrasClave = ExtraerPalabrasClave(textoCompleto);
-        
+        var textoCompleto = $"{titulo.ToLowerInvariant().Trim()} {descripcion.ToLowerInvariant().Trim()}";
+        // Order-insensitive: the same keywords in a different order give the same fingerprint.
+        var palabrasClave = ExtraerPalabrasClave(textoCompleto)
+            .Distinct()
+            .OrderBy(p => p, StringComparer.Ordinal);
+
         using var sha256 = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(string.Join(" ", palabrasClave));
         var hash = sha256.ComputeHash(bytes);
@@ -193,12 +203,14 @@ public class TicketService : ITicketService
     public async Task<IEnumerable<TicketDto>> GetSinAsignarAsync() =>
         (await _ticketRepository.GetSinAsignarAsync()).ToDtos();
 
-    public async Task<TicketDto> AsignarAsync(int ticketId, int usuarioAsignadoId, int usuarioAsignadorId)
+    public async Task<TicketDto> AsignarAsync(int ticketId, int usuarioAsignadoId, int? usuarioAsignadorId)
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
             throw new TicketValidationException("Ticket no encontrado");
+        EnsureAbierto(ticket);
 
+        var asignadoAnterior = ticket.UsuarioAsignadoId;
         ticket.UsuarioAsignadoId = usuarioAsignadoId;
         ticket.FechaAsignacion = DateTime.UtcNow;
         ticket.Estado = EstadoTicket.Asignado;
@@ -212,7 +224,15 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
-        await _usuarioRepository.ActualizarCargaTrabajoAsync(usuarioAsignadoId, 1);
+
+        // Re-assigning to the same person changes nobody's workload.
+        if (asignadoAnterior != usuarioAsignadoId)
+        {
+            if (asignadoAnterior is int anterior)
+                await _usuarioRepository.ActualizarCargaTrabajoAsync(anterior, -1);
+            await _usuarioRepository.ActualizarCargaTrabajoAsync(usuarioAsignadoId, 1);
+        }
+
         await _notificationService.EnviarNotificacionTicketAsignadoAsync(ticketId, usuarioAsignadoId);
 
         return ticketActualizado.ToDto();
@@ -223,6 +243,7 @@ public class TicketService : ITicketService
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
             throw new TicketValidationException("Ticket no encontrado");
+        EnsureAbierto(ticket);
 
         ticket.SolucionAplicada = solucion;
         ticket.Estado = EstadoTicket.Resuelto;
@@ -250,7 +271,9 @@ public class TicketService : ITicketService
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
             throw new TicketValidationException("Ticket no encontrado");
+        EnsureNoFinalizado(ticket);
 
+        var estabaAbierto = EstaAbierto(ticket.Estado);
         ticket.Estado = EstadoTicket.Cerrado;
 
         ticket.Historial.Add(new HistorialTicket
@@ -262,6 +285,9 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
+        // A resolved ticket already released its workload in ResolverAsync.
+        if (estabaAbierto && ticket.UsuarioAsignadoId is int asignadoId)
+            await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, -1);
         return ticketActualizado.ToDto();
     }
 
@@ -270,6 +296,7 @@ public class TicketService : ITicketService
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
             throw new TicketValidationException("Ticket no encontrado");
+        EnsureNoFinalizado(ticket);
 
         var estadoAnterior = ticket.Estado;
         ticket.Estado = nuevoEstado;
@@ -285,6 +312,18 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
+
+        // Keep the assignee's workload in step with the ticket leaving / re-entering the open states.
+        if (ticket.UsuarioAsignadoId is int asignadoId)
+        {
+            var abiertoAntes = EstaAbierto(estadoAnterior);
+            var abiertoAhora = EstaAbierto(nuevoEstado);
+            if (abiertoAntes && !abiertoAhora)
+                await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, -1);
+            else if (!abiertoAntes && abiertoAhora)
+                await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, 1);
+        }
+
         return ticketActualizado.ToDto();
     }
 
@@ -293,14 +332,19 @@ public class TicketService : ITicketService
         var ticketsVencidos = await _ticketRepository.GetVencidosSLAAsync();
         foreach (var ticket in ticketsVencidos)
         {
+            // A resolved / closed / cancelled ticket can no longer breach its SLA.
+            if (!EstaAbierto(ticket.Estado))
+                continue;
+
             await _notificationService.EnviarNotificacionSLAVencidoAsync(ticket.Id);
-            
+
             // Auto-escalar si es crítico
             if (ticket.Prioridad == PrioridadTicket.Critica || ticket.Prioridad == PrioridadTicket.Urgente)
             {
                 try
                 {
-                    await EscalarAsync(ticket.Id, 0, "Escalamiento automático por SLA vencido");
+                    // No user is behind an automatic escalation.
+                    await EscalarAsync(ticket.Id, null, "Escalamiento automático por SLA vencido");
                 }
                 catch (AsignacionException)
                 {
@@ -308,5 +352,23 @@ public class TicketService : ITicketService
                 }
             }
         }
+    }
+
+    /// <summary>Open = still being worked on. Resuelto, Cerrado and Cancelado hold no workload.</summary>
+    private static bool EstaAbierto(EstadoTicket estado) =>
+        estado is not (EstadoTicket.Resuelto or EstadoTicket.Cerrado or EstadoTicket.Cancelado);
+
+    /// <summary>Assign, escalate and resolve only make sense on an open ticket (reopen it first).</summary>
+    private static void EnsureAbierto(Ticket ticket)
+    {
+        if (!EstaAbierto(ticket.Estado))
+            throw new TicketValidationException($"El ticket {ticket.Id} está {ticket.Estado} y no admite esta operación");
+    }
+
+    /// <summary>Closed and cancelled tickets are final; a resolved one can still be closed or reopened.</summary>
+    private static void EnsureNoFinalizado(Ticket ticket)
+    {
+        if (ticket.Estado is EstadoTicket.Cerrado or EstadoTicket.Cancelado)
+            throw new TicketValidationException($"El ticket {ticket.Id} está {ticket.Estado} y no admite cambios");
     }
 }

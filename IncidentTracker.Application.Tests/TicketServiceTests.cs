@@ -172,6 +172,203 @@ public class TicketServiceTests
         await Assert.ThrowsAsync<TicketValidationException>(() => _sut.CerrarAsync(404, 1));
     }
 
+    // ---------- Carga de trabajo ----------
+
+    [Fact]
+    public async Task Escalar_ReleasesWorkload_OfThePreviousAssignee()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 5;
+        ticket.Estado = EstadoTicket.Asignado;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Experto).Returns(new Usuario { Id = 7 });
+
+        await _sut.EscalarAsync(1, usuarioId: 10, motivo: "no se resuelve");
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(5, -1);
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, 1);
+    }
+
+    [Fact]
+    public async Task Asignar_ReleasesWorkload_OfThePreviousAssignee_WhenReassigned()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 5;
+        ticket.Estado = EstadoTicket.Asignado;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.AsignarAsync(1, usuarioAsignadoId: 7, usuarioAsignadorId: 3);
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(5, -1);
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, 1);
+    }
+
+    [Fact]
+    public async Task Asignar_DoesNotTouchWorkload_WhenAssignedToTheSameUserAgain()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.Asignado;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.AsignarAsync(1, usuarioAsignadoId: 7, usuarioAsignadorId: 3);
+
+        await _usuarios.DidNotReceiveWithAnyArgs().ActualizarCargaTrabajoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Cerrar_ReleasesWorkload_WhenTicketWasNeverResolved()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.EnProgreso;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CerrarAsync(1, usuarioId: 7);
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, -1);
+    }
+
+    [Fact]
+    public async Task Cerrar_DoesNotReleaseWorkloadTwice_AfterResolver()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.Asignado;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.ResolverAsync(1, "reinicio", usuarioId: 7);
+        await _sut.CerrarAsync(1, usuarioId: 7);
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, -1);
+    }
+
+    [Theory]
+    [InlineData(EstadoTicket.Resuelto)]
+    [InlineData(EstadoTicket.Cerrado)]
+    [InlineData(EstadoTicket.Cancelado)]
+    public async Task CambiarEstado_ToAFinalState_ReleasesWorkload(EstadoTicket final)
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.EnProgreso;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CambiarEstadoAsync(1, final, usuarioId: 7);
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, -1);
+    }
+
+    [Fact]
+    public async Task CambiarEstado_ReopeningAResolvedTicket_TakesTheWorkloadBack()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.Resuelto;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, usuarioId: 7);
+
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, 1);
+    }
+
+    // ---------- Autor de las acciones del sistema ----------
+
+    [Fact]
+    public async Task AsignarAutomatico_RecordsTheSystem_NotTheAssignee_AsAuthor()
+    {
+        var ticket = NewTicket();
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico).Returns(new Usuario { Id = 7 });
+
+        await _sut.AsignarAutomaticoAsync(1);
+
+        var entrada = ticket.Historial.Single(h => h.Accion == TipoAccionTicket.Asignacion);
+        Assert.Null(entrada.UsuarioId);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_AutoEscalation_IsNotAttributedToUserZero()
+    {
+        var critico = NewTicket(1); critico.Prioridad = PrioridadTicket.Critica;
+        _tickets.GetVencidosSLAAsync().Returns(new[] { critico });
+        _tickets.GetByIdAsync(1).Returns(critico);
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Experto).Returns(new Usuario { Id = 7 });
+
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        var escalamiento = critico.Historial.Single(h => h.Accion == TipoAccionTicket.Escalamiento);
+        Assert.Null(escalamiento.UsuarioId);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_IgnoresTicketsThatAreNoLongerOpen()
+    {
+        var resuelto = NewTicket(1); resuelto.Prioridad = PrioridadTicket.Critica; resuelto.Estado = EstadoTicket.Resuelto;
+        _tickets.GetVencidosSLAAsync().Returns(new[] { resuelto });
+        _tickets.GetByIdAsync(1).Returns(resuelto);
+
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        Assert.Equal(NivelSoporte.Tecnico, resuelto.NivelActual);
+        await _notifications.DidNotReceiveWithAnyArgs().EnviarNotificacionSLAVencidoAsync(default);
+    }
+
+    // ---------- Huella del problema ----------
+
+    [Fact]
+    public async Task Create_ProducesTheSameFingerprint_WhenKeywordsComeInADifferentOrder()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio { Id = 1, SLA = new SLA { TiempoResolucionHoras = 8 } });
+
+        var a = await CrearHash("Impresora oficina", "Atasco papel bandeja");
+        var b = await CrearHash("Bandeja papel", "Atasco impresora oficina");
+        var distinta = await CrearHash("Monitor roto", "Pantalla parpadea constantemente");
+
+        Assert.Equal(a, b);
+        Assert.NotEqual(a, distinta);
+
+        async Task<string?> CrearHash(string titulo, string descripcion)
+        {
+            await _sut.CreateAsync(new CreateTicketDto { Titulo = titulo, Descripcion = descripcion, CatalogoServicioId = 1 }, 10);
+            return _tickets.ReceivedCalls()
+                .Where(c => c.GetMethodInfo().Name == nameof(ITicketRepository.CreateAsync))
+                .Select(c => ((Ticket)c.GetArguments()[0]!).HashProblema)
+                .Last();
+        }
+    }
+
+    // ---------- Tickets cerrados / cancelados ----------
+
+    [Theory]
+    [InlineData(EstadoTicket.Cerrado)]
+    [InlineData(EstadoTicket.Cancelado)]
+    public async Task ClosedTicket_RejectsEveryMutation(EstadoTicket estado)
+    {
+        var ticket = NewTicket();
+        ticket.Estado = estado;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.AsignarAsync(1, 7, 3));
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.EscalarAsync(1, 10, "x"));
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.ResolverAsync(1, "x", 10));
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.CerrarAsync(1, 10));
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 10));
+        await _tickets.DidNotReceiveWithAnyArgs().UpdateAsync(default!);
+    }
+
+    [Fact]
+    public async Task Resolver_Throws_WhenTicketIsAlreadyResolved()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        ticket.Estado = EstadoTicket.Resuelto;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.ResolverAsync(1, "otra vez", 7));
+        await _usuarios.DidNotReceiveWithAnyArgs().ActualizarCargaTrabajoAsync(default, default);
+    }
+
     // ---------- Recurrentes y SLA ----------
 
     [Fact]
