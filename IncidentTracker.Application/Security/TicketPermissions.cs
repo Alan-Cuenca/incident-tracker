@@ -43,6 +43,13 @@ public static class TicketPermissions
     /// <summary>The requester can reopen a resolved ticket that did not really fix the problem.</summary>
     public static bool PuedeReabrir(UsuarioDto u, TicketDto t) => PuedeCerrar(u, t);
 
+    /// <summary>Anyone who can see a ticket can comment on it until it is closed or cancelled.</summary>
+    public static bool PuedeComentar(UsuarioDto u, TicketDto t) =>
+        PuedeVer(u, t) && t.Estado is not (EstadoTicket.Cerrado or EstadoTicket.Cancelado);
+
+    /// <summary>Internal notes are a support-staff channel; the requester neither reads nor writes them.</summary>
+    public static bool PuedeVerNotasInternas(UsuarioDto u) => u.VeTodosLosTickets;
+
     public static bool PuedeCancelar(UsuarioDto u, TicketDto t) =>
         t.EstaAbierto && (EsCreador(u, t) || u.EsSupervisor);
 }

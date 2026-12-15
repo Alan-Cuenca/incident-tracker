@@ -4,6 +4,7 @@
 @inject NavigationManager NavigationManager
 @inject CurrentUserService Current
 @inject ScopedServiceRunner Svc
+@inject UserNotificationHub Avisos
 @inject ILogger<NavMenu> Logger
 
 <div class="top-row ps-3 navbar navbar-dark">
@@ -35,6 +36,11 @@
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="conocimiento">
+                        <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Base de conocimiento
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
                     <NavLink class="nav-link" href="notificaciones">
                         <span class="bi bi-bell-nav-menu" aria-hidden="true"></span> Notificaciones
                         @if (noLeidas > 0)
@@ -43,6 +49,14 @@
                         }
                     </NavLink>
                 </div>
+                @if (esAdmin)
+                {
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="admin/usuarios">
+                            <span class="bi bi-gear-nav-menu" aria-hidden="true"></span> Administración
+                        </NavLink>
+                    </div>
+                }
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Manage">
                         <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
@@ -77,12 +91,35 @@
 @code {
     private string? currentUrl;
     private int noLeidas;
+    private bool esAdmin;
+    private IDisposable? suscripcion;
 
     protected override async Task OnInitializedAsync()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         NavigationManager.LocationChanged += OnLocationChanged;
         await CargarNoLeidasAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // Refresh the badge the moment a notification arrives for this user.
+        try
+        {
+            var yo = await Current.GetAsync();
+            if (yo is not null)
+                suscripcion = Avisos.Suscribir(yo.Id, () => InvokeAsync(async () =>
+                {
+                    await CargarNoLeidasAsync();
+                    StateHasChanged();
+                }));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not subscribe to live notifications");
+        }
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -101,6 +138,7 @@
         try
         {
             var yo = await Current.GetAsync();
+            esAdmin = yo is not null && yo.TiposRol.Contains(Domain.Enums.TipoRol.Administrador);
             noLeidas = yo is null
                 ? 0
                 : await Svc.RunAsync<INotificacionService, int>(s => s.ContarNoLeidasAsync(yo.Id));
@@ -115,6 +153,7 @@
 
     public void Dispose()
     {
+        suscripcion?.Dispose();
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }

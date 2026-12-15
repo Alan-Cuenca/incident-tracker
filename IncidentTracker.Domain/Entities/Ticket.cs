@@ -18,6 +18,14 @@ public class Ticket
     public DateTime? FechaAsignacion { get; set; }
     public DateTime? FechaResolucion { get; set; }
     public DateTime? FechaVencimientoSLA { get; set; }
+    /// <summary>When the first answer from support is due (SLA response time).</summary>
+    public DateTime? FechaVencimientoRespuesta { get; set; }
+    /// <summary>When support first acted on the ticket (a user other than the requester); null until then.</summary>
+    public DateTime? FechaPrimeraRespuesta { get; set; }
+    /// <summary>The resolution SLA expired and was handled (notified / escalated); keeps the monitor from repeating it.</summary>
+    public bool SlaVencidoNotificado { get; set; }
+    /// <summary>The first-response SLA expired and was notified.</summary>
+    public bool RespuestaVencidaNotificada { get; set; }
     public string? NotasInternas { get; set; }
     public string? SolucionAplicada { get; set; }
     public int ContadorEscalamiento { get; set; } = 0;

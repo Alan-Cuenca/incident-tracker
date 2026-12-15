@@ -52,6 +52,12 @@
 
             <a class="btn btn-primary" href="tickets/nuevo">Crear un ticket</a>
         }
+        @if (yo is null && cargado)
+        {
+            <div class="alert alert-warning">
+                Tu cuenta no tiene acceso a la aplicación (está desactivada). Contacta con un administrador.
+            </div>
+        }
     </Authorized>
     <NotAuthorized>
         <p>Inicia sesión o crea una cuenta para abrir y seguir tus incidentes.</p>
@@ -65,12 +71,14 @@
     private int? abiertosCreados;
     private int? abiertosAsignados;
     private int? sinAsignar;
+    private bool cargado;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             yo = await Current.GetAsync();
+            cargado = true;
             if (yo is null) return;
 
             var actor = yo;

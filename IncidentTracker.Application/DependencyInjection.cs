@@ -16,12 +16,18 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ICatalogoService, CatalogoService>();
+        services.AddScoped<IComentarioService, ComentarioService>();
+        services.AddScoped<IAdministracionService, AdministracionService>();
+        services.AddScoped<IConocimientoService, ConocimientoService>();
         services.AddScoped<INotificacionService, NotificacionService>();
         services.AddScoped<TicketWorkflow>();
 
         services.AddSingleton<IValidator<CreateTicketDto>, CreateTicketDtoValidator>();
         services.AddSingleton<IValidator<CreateUsuarioDto>, CreateUsuarioDtoValidator>();
         services.AddSingleton<IValidator<UpdateUsuarioDto>, UpdateUsuarioDtoValidator>();
+        services.AddSingleton<IValidator<SaveSlaDto>, SaveSlaDtoValidator>();
+        services.AddSingleton<IValidator<SaveArticuloDto>, SaveArticuloDtoValidator>();
+        services.AddSingleton<IValidator<SaveServicioDto>, SaveServicioDtoValidator>();
 
         return services;
     }

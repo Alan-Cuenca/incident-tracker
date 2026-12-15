@@ -3,6 +3,7 @@ using IncidentTracker.Domain.Entities;
 using IncidentTracker.Domain.Enums;
 using IncidentTracker.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace IncidentTracker.Application.Services;
 
@@ -19,14 +20,20 @@ public class NotificationService : INotificationService
     private readonly IUsuarioRepository _usuarios;
     private readonly IRolRepository _roles;
     private readonly ILogger<NotificationService> _logger;
+    private readonly IRealtimeNotifier? _tiempoReal;
+    private readonly ICorreoService? _correo;
 
     public NotificationService(
         INotificacionRepository notificaciones,
         ITicketRepository tickets,
         IUsuarioRepository usuarios,
         IRolRepository roles,
-        ILogger<NotificationService> logger)
+        ILogger<NotificationService> logger,
+        IRealtimeNotifier? tiempoReal = null,
+        ICorreoService? correo = null)
     {
+        _tiempoReal = tiempoReal;
+        _correo = correo;
         _notificaciones = notificaciones;
         _tickets = tickets;
         _usuarios = usuarios;
@@ -72,6 +79,28 @@ public class NotificationService : INotificationService
             await CrearParaTodosAsync(destinatarios, ticketId, $"Venció el SLA del ticket #{ticketId}: {ticket.Titulo}");
         });
 
+    public Task EnviarNotificacionComentarioAsync(int ticketId, int usuarioId) =>
+        SafeAsync(async () =>
+        {
+            var ticket = await _tickets.GetByIdAsync(ticketId);
+            if (ticket is null) return;
+            await CrearAsync(usuarioId, ticketId, $"Nuevo comentario en el ticket #{ticketId}: {ticket.Titulo}");
+        });
+
+    public Task EnviarNotificacionRespuestaVencidaAsync(int ticketId) =>
+        SafeAsync(async () =>
+        {
+            var ticket = await _tickets.GetByIdAsync(ticketId);
+            if (ticket is null) return;
+
+            var destinatarios = await GetSupervisoresAsync();
+            if (ticket.UsuarioAsignadoId is int asignado)
+                destinatarios.Add(asignado);
+
+            await CrearParaTodosAsync(destinatarios, ticketId,
+                $"El ticket #{ticketId} sigue sin primera respuesta y ya pasó su plazo: {ticket.Titulo}");
+        });
+
     public Task EnviarNotificacionProblemaRecurrenteAsync(int ticketId) =>
         SafeAsync(async () =>
         {
@@ -87,13 +116,56 @@ public class NotificationService : INotificationService
 
     // ---------- helpers ----------
 
-    private Task CrearAsync(int usuarioId, int? ticketId, string mensaje) =>
-        _notificaciones.CreateAsync(new Notificacion
+    private async Task CrearAsync(int usuarioId, int? ticketId, string mensaje)
+    {
+        await _notificaciones.CreateAsync(new Notificacion
         {
             UsuarioId = usuarioId,
             TicketId = ticketId,
             Mensaje = mensaje.Length > 500 ? mensaje[..497] + "..." : mensaje
         });
+
+        // Stored: now tell the user's open sessions. A failure here never loses the notification.
+        if (_tiempoReal is not null)
+        {
+            try
+            {
+                await _tiempoReal.NuevaNotificacionAsync(usuarioId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo avisar en tiempo real al usuario {UsuarioId}", usuarioId);
+            }
+        }
+
+        await EnviarCorreoAsync(usuarioId, ticketId, mensaje);
+    }
+
+    /// <summary>A copy of the notification to the user's mailbox (queued, so it never slows the operation down).</summary>
+    private async Task EnviarCorreoAsync(int usuarioId, int? ticketId, string mensaje)
+    {
+        if (_correo is not { EnviarNotificaciones: true })
+            return;
+
+        try
+        {
+            var usuario = await _usuarios.GetByIdAsync(usuarioId);
+            if (usuario is not { EsActivo: true } || string.IsNullOrWhiteSpace(usuario.Email))
+                return;
+
+            var enlace = ticketId is int id && !string.IsNullOrEmpty(_correo.UrlBase)
+                ? $"<p><a href=\"{WebUtility.HtmlEncode(_correo.UrlBase)}/tickets/{id}\">Abrir el ticket #{id}</a></p>"
+                : string.Empty;
+            var cuerpo = $"<p>{WebUtility.HtmlEncode(mensaje)}</p>{enlace}" +
+                         "<hr /><p style=\"color:#666;font-size:12px\">Mensaje automático de Incident Tracker.</p>";
+
+            await _correo.EncolarAsync(usuario.Email, $"[Incident Tracker] {mensaje}", cuerpo);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo encolar el correo de la notificación para el usuario {UsuarioId}", usuarioId);
+        }
+    }
 
     private async Task CrearParaTodosAsync(IEnumerable<int> usuarioIds, int ticketId, string mensaje)
     {

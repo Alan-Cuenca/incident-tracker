@@ -16,4 +16,6 @@ public interface IUsuarioRepository
     Task DeleteAsync(int id);
     Task<bool> ExistsAsync(int id);
     Task ActualizarCargaTrabajoAsync(int usuarioId, int delta);
+    /// <summary>Leaves the user with exactly these roles (adds the missing ones, removes the others).</summary>
+    Task ReemplazarRolesAsync(int usuarioId, IReadOnlyCollection<int> rolIds);
 }

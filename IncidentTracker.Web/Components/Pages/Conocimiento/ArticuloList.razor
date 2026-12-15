@@ -1,0 +1,137 @@
+@page "/conocimiento"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Application.Security
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<ArticuloList> Logger
+
+<PageTitle>Base de conocimiento</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Base de conocimiento</h1>
+    @if (yo is not null && ArticuloPermissions.PuedeCrear(yo))
+    {
+        <a class="btn btn-primary btn-sm" href="conocimiento/nuevo">Nuevo artículo</a>
+    }
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-7">
+        <input class="form-control" placeholder="Buscar por título, palabras clave o contenido…" aria-label="Buscar"
+               @bind="busqueda" @bind:event="oninput" @onkeydown="TeclaEnBusqueda" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" aria-label="Categoría" @bind="categoria">
+            <option value="">Todas las categorías</option>
+            @foreach (var c in categorias)
+            {
+                <option value="@c">@c</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button class="btn btn-outline-primary" @onclick="BuscarAsync">Buscar</button>
+    </div>
+</div>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (articulos.Count == 0)
+{
+    <div class="alert alert-secondary">No hay artículos que coincidan.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var a in articulos)
+        {
+            <a class="list-group-item list-group-item-action" href="conocimiento/@a.Id">
+                <div class="d-flex justify-content-between">
+                    <strong>@a.Titulo</strong>
+                    <span>
+                        <span class="badge text-bg-secondary">@a.Categoria</span>
+                        @if (!a.EsPublico)
+                        {
+                            <span class="badge text-bg-warning" title="Solo lo ve el personal de soporte">Interno</span>
+                        }
+                    </span>
+                </div>
+                <div class="text-muted small">
+                    @Resumen(a.Contenido)
+                </div>
+                <div class="small text-muted mt-1">
+                    @a.AutorNombre · @Format.Fecha(a.FechaActualizacion ?? a.FechaCreacion)
+                    @if (a.ContadorUsos > 0)
+                    {
+                        <span> · ayudó en @a.ContadorUsos @(a.ContadorUsos == 1 ? "ticket" : "tickets")</span>
+                    }
+                </div>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private UsuarioDto? yo;
+    private List<ArticuloDto> articulos = new();
+    private List<string> categorias = new();
+    private string busqueda = "";
+    private string categoria = "";
+    private bool cargando = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        if (yo is not null)
+        {
+            var actor = yo;
+            try
+            {
+                categorias = (await Svc.RunAsync<IConocimientoService, IEnumerable<string>>(s => s.CategoriasAsync(actor))).ToList();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Could not load the knowledge-base categories");
+            }
+            await BuscarAsync();
+        }
+        cargando = false;
+    }
+
+    private async Task TeclaEnBusqueda(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await BuscarAsync();
+    }
+
+    private async Task BuscarAsync()
+    {
+        if (yo is null) return;
+        error = null;
+        var actor = yo;
+        var texto = busqueda;
+        var cat = categoria;
+        try
+        {
+            articulos = (await Svc.RunAsync<IConocimientoService, IEnumerable<ArticuloDto>>(s => s.ListarAsync(actor, texto, cat))).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not search the knowledge base");
+            error = "No se pudo cargar la base de conocimiento.";
+        }
+    }
+
+    private static string Resumen(string contenido) =>
+        contenido.Length <= 160 ? contenido : contenido[..160].TrimEnd() + "…";
+}

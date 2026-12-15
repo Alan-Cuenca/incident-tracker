@@ -1,4 +1,6 @@
+using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Domain.Interfaces;
+using IncidentTracker.Infrastructure.Email;
 using IncidentTracker.Infrastructure.Data;
 using IncidentTracker.Infrastructure.Repositories;
 using IncidentTracker.Infrastructure.Seeding;
@@ -27,6 +29,15 @@ public static class DependencyInjection
         services.AddScoped<IRolRepository, RolRepository>();
         services.AddScoped<IArticuloBDCRepository, ArticuloBDCRepository>();
         services.AddScoped<INotificacionRepository, NotificacionRepository>();
+        services.AddScoped<ISlaRepository, SlaRepository>();
+        services.AddScoped<IComentarioRepository, ComentarioRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+
+        // E-mail: the queue is what the application uses; the web app runs the worker that drains it.
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<ICorreoService>(sp => sp.GetRequiredService<EmailQueue>());
+        services.AddSingleton<SmtpEmailTransport>();
 
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DatabaseInitializer>();

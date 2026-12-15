@@ -24,7 +24,8 @@ public sealed class CurrentUserService(
 
         var usuario = await runner.RunAsync<IUsuarioService, UsuarioDto?>(s => s.GetByIdentityUserIdAsync(identityId));
         if (usuario is not null)
-            return usuario;
+            // A deactivated user keeps a login but has no access to anything.
+            return usuario.EsActivo ? usuario : null;
 
         // An account without a domain user (created outside the Register page, or its creation failed): make one.
         var email = principal.FindFirstValue(ClaimTypes.Email) ?? principal.Identity.Name ?? identityId;

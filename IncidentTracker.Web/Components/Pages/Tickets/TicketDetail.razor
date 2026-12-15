@@ -60,6 +60,88 @@ else
                 </div>
             }
 
+            @if (articulos.Count > 0 || sugeridos.Count > 0)
+            {
+                <div class="card mb-4" id="articulos">
+                    <div class="card-header">Artículos de la base de conocimiento</div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var a in articulos)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <a href="conocimiento/@a.Id">@a.Titulo</a>
+                                @if (PuedeTrabajarArticulos)
+                                {
+                                    <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
+                                            @onclick="() => Desvincular(a.Id)">Quitar</button>
+                                }
+                            </li>
+                        }
+                        @if (PuedeTrabajarArticulos)
+                        {
+                            @foreach (var a in sugeridos)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                                    <span>
+                                        <span class="badge text-bg-info me-1">Sugerido</span>
+                                        <a href="conocimiento/@a.Id">@a.Titulo</a>
+                                    </span>
+                                    <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
+                                            @onclick="() => Vincular(a.Id)">Vincular</button>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="card mb-4" id="comentarios">
+                <div class="card-header">Comentarios (@comentarios.Count)</div>
+                @if (comentarios.Count == 0)
+                {
+                    <div class="card-body text-muted">Todavía no hay comentarios.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var c in comentarios)
+                        {
+                            <li class="list-group-item @(c.EsInterno ? "bg-warning-subtle" : "")">
+                                <div class="d-flex justify-content-between">
+                                    <strong>
+                                        @c.UsuarioNombre
+                                        @if (c.EsInterno)
+                                        {
+                                            <span class="badge text-bg-warning ms-1" title="Solo lo ve el personal de soporte">Nota interna</span>
+                                        }
+                                    </strong>
+                                    <small class="text-muted">@Format.Fecha(c.FechaCreacion)</small>
+                                </div>
+                                <div style="white-space: pre-wrap">@c.Texto</div>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (PuedeComentar)
+                {
+                    <div class="card-body border-top">
+                        <label class="form-label" for="comentario">Agregar un comentario</label>
+                        <textarea id="comentario" class="form-control" rows="3" maxlength="@ComentarioService.MaxLength"
+                                  @bind="textoComentario" @bind:event="oninput"></textarea>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+                            <button class="btn btn-primary btn-sm" disabled="@(comentando || string.IsNullOrWhiteSpace(textoComentario))"
+                                    @onclick="Comentar">Comentar</button>
+                            @if (PuedeVerNotasInternas)
+                            {
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="interno" @bind="comentarioInterno" />
+                                    <label class="form-check-label" for="interno">Nota interna (el solicitante no la ve)</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
             <div class="card">
                 <div class="card-header">Historial</div>
                 <ul class="list-group list-group-flush">
@@ -93,6 +175,23 @@ else
                         @if (ticket.EstaAbierto)
                         {
                             <br /><small>@Format.Sla(ticket)</small>
+                        }
+                    </dd>
+                    <dt>Primera respuesta</dt>
+                    <dd>
+                        @if (ticket.FechaPrimeraRespuesta is not null)
+                        {
+                            @Format.Fecha(ticket.FechaPrimeraRespuesta)
+                        }
+                        else if (ticket.EstaAbierto && ticket.FechaVencimientoRespuesta is not null)
+                        {
+                            <span class="@(ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
+                                Esperada para el @Format.Fecha(ticket.FechaVencimientoRespuesta)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
                         }
                     </dd>
                     @if (ticket.FechaResolucion is not null)
@@ -225,6 +324,18 @@ else
     private EstadoTicket nuevoEstado = EstadoTicket.EnProgreso;
     private string motivo = "";
     private string solucion = "";
+    private List<ComentarioDto> comentarios = new();
+    private List<ArticuloDto> articulos = new();
+    private List<ArticuloDto> sugeridos = new();
+
+    /// <summary>Support working the ticket (assigned agent or supervisor) can link solution articles.</summary>
+    private bool PuedeTrabajarArticulos => yo is not null && ticket is not null && TicketPermissions.PuedeResolver(yo, ticket);
+    private string textoComentario = "";
+    private bool comentarioInterno;
+    private bool comentando;
+
+    private bool PuedeComentar => yo is not null && ticket is not null && TicketPermissions.PuedeComentar(yo, ticket);
+    private bool PuedeVerNotasInternas => yo is not null && TicketPermissions.PuedeVerNotasInternas(yo);
 
     private bool PuedeAsignar => yo is not null && ticket is not null && TicketPermissions.PuedeAsignar(yo, ticket);
     private bool PuedeCambiarEstado => yo is not null && ticket is not null && TicketPermissions.PuedeCambiarEstado(yo, ticket);
@@ -249,6 +360,21 @@ else
             yo = await Current.GetAsync();
             ticket = yo is null ? null : await Svc.RunAsync<TicketWorkflow, TicketDto?>(w => w.GetAsync(yo!, Id));
 
+            comentarios = ticket is null
+                ? new()
+                : (await Svc.RunAsync<TicketWorkflow, IEnumerable<ComentarioDto>>(w => w.ComentariosAsync(yo!, Id))).ToList();
+
+            articulos = new();
+            sugeridos = new();
+            if (yo is not null && ticket is not null)
+            {
+                var actor = yo;
+                var ticketId = Id;
+                articulos = (await Svc.RunAsync<IConocimientoService, IEnumerable<ArticuloDto>>(s => s.DeTicketAsync(actor, ticketId))).ToList();
+                if (TicketPermissions.PuedeResolver(actor, ticket))
+                    sugeridos = (await Svc.RunAsync<IConocimientoService, IEnumerable<ArticuloDto>>(s => s.SugeridosParaTicketAsync(actor, ticketId))).ToList();
+            }
+
             agentes = new();
             if (yo is not null && ticket is not null && TicketPermissions.PuedeAsignar(yo, ticket))
             {
@@ -268,6 +394,68 @@ else
         {
             cargando = false;
         }
+    }
+
+    private Task Vincular(int articuloId) =>
+        EjecutarArticulo(s => s.VincularATicketAsync(yo!, Id, articuloId), "Artículo vinculado al ticket.");
+
+    private Task Desvincular(int articuloId) =>
+        EjecutarArticulo(s => s.DesvincularDeTicketAsync(yo!, Id, articuloId), "Artículo desvinculado.");
+
+    private async Task EjecutarArticulo(Func<IConocimientoService, Task> operacion, string mensajeOk)
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            await Svc.RunAsync<IConocimientoService>(operacion);
+            aviso = mensajeOk;
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Knowledge-base operation failed for ticket {TicketId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+
+        await CargarAsync();
+    }
+
+    private async Task Comentar()
+    {
+        error = aviso = null;
+        comentando = true;
+        try
+        {
+            var texto = textoComentario;
+            var interno = comentarioInterno && PuedeVerNotasInternas;
+            await Svc.RunAsync<TicketWorkflow, ComentarioDto>(w => w.ComentarAsync(yo!, Id, texto, interno));
+            textoComentario = "";
+            comentarioInterno = false;
+            aviso = "Comentario agregado.";
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not add a comment to ticket {TicketId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            comentando = false;
+        }
+
+        await CargarAsync();
     }
 
     private void Elegir(string? nueva)

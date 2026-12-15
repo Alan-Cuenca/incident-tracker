@@ -11,9 +11,10 @@ namespace IncidentTracker.Application.Tests;
 public class TicketWorkflowTests
 {
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
+    private readonly IComentarioService _comentarios = Substitute.For<IComentarioService>();
     private readonly TicketWorkflow _sut;
 
-    public TicketWorkflowTests() => _sut = new TicketWorkflow(_tickets);
+    public TicketWorkflowTests() => _sut = new TicketWorkflow(_tickets, _comentarios);
 
     // ---------- Actors ----------
 
@@ -244,5 +245,57 @@ public class TicketWorkflowTests
     public void AnAgentWithoutTheEscalationFlag_CannotEscalate()
     {
         Assert.False(TicketPermissions.PuedeEscalar(Proveedor(7), Ticket(asignado: 7)));
+    }
+
+    // ---------- Comentarios ----------
+
+    [Fact]
+    public async Task Comentar_TheRequesterCanCommentOnTheirOwnTicket()
+    {
+        ElTicketExiste(Ticket());
+
+        await _sut.ComentarAsync(Solicitante(10), 1, "Sigue sin funcionar");
+
+        await _comentarios.Received(1).AgregarAsync(1, 10, "Sigue sin funcionar", false);
+    }
+
+    [Fact]
+    public async Task Comentar_ARequesterCannotCommentOnSomeoneElsesTicket()
+    {
+        ElTicketExiste(Ticket());
+
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.ComentarAsync(Solicitante(11), 1, "Hola"));
+        await _comentarios.DidNotReceiveWithAnyArgs().AgregarAsync(default, default, default!, default);
+    }
+
+    [Fact]
+    public async Task Comentar_NobodyCanCommentOnAClosedTicket()
+    {
+        ElTicketExiste(Ticket(EstadoTicket.Cerrado));
+
+        await Assert.ThrowsAsync<AccesoDenegadoException>(() => _sut.ComentarAsync(Spoc(), 1, "Hola"));
+    }
+
+    [Fact]
+    public async Task Comentar_InternalNotesAreForSupportOnly()
+    {
+        ElTicketExiste(Ticket());
+
+        await Assert.ThrowsAsync<AccesoDenegadoException>(() => _sut.ComentarAsync(Solicitante(10), 1, "nota", esInterno: true));
+        await _sut.ComentarAsync(Tecnico(), 1, "nota", esInterno: true);
+
+        await _comentarios.Received(1).AgregarAsync(1, 7, "nota", true);
+    }
+
+    [Fact]
+    public async Task Comentarios_TheRequesterDoesNotGetInternalNotes_SupportDoes()
+    {
+        ElTicketExiste(Ticket());
+
+        await _sut.ComentariosAsync(Solicitante(10), 1);
+        await _sut.ComentariosAsync(Tecnico(), 1);
+
+        await _comentarios.Received(1).ListarAsync(1, false);
+        await _comentarios.Received(1).ListarAsync(1, true);
     }
 }

@@ -1,0 +1,191 @@
+@page "/admin/servicios"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Enums
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<AdminServicios> Logger
+
+<PageTitle>Administración · Servicios</PageTitle>
+
+<h1 class="h3 mb-3">Administración</h1>
+<AdminTabs />
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (!EsAdmin)
+{
+    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+}
+else
+{
+    @if (aviso is not null)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-primary btn-sm" @onclick="Nuevo">Nuevo servicio</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Servicio</th><th>Área</th><th>Responsable</th><th>SLA</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in servicios)
+                {
+                    <tr class="@(s.EsActivo ? "" : "text-muted")">
+                        <td>@s.Nombre<div class="small text-muted">@s.Descripcion</div></td>
+                        <td>@s.Area</td>
+                        <td>@s.ResponsableNombre</td>
+                        <td>@s.SlaNombre</td>
+                        <td>@(s.EsActivo ? "Activo" : "Inactivo")</td>
+                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">Editar</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (form is not null)
+    {
+        <div class="card mt-3">
+            <div class="card-header">@(form.Id == 0 ? "Nuevo servicio" : $"Editar {form.Nombre}")</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="nombre">Nombre</label>
+                        <input id="nombre" class="form-control" @bind="form.Nombre" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="area">Área</label>
+                        <input id="area" class="form-control" @bind="form.Area" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="descripcion">Descripción</label>
+                        <input id="descripcion" class="form-control" @bind="form.Descripcion" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="responsable">Responsable</label>
+                        <select id="responsable" class="form-select" @bind="form.ResponsableId">
+                            <option value="0">Selecciona…</option>
+                            @foreach (var u in usuarios.Where(u => u.EsActivo || u.Id == form.ResponsableId))
+                            {
+                                <option value="@u.Id">@u.NombreCompleto</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="sla">SLA por defecto</label>
+                        <select id="sla" class="form-select" @bind="form.SlaId">
+                            <option value="0">Selecciona…</option>
+                            @foreach (var s in slas)
+                            {
+                                <option value="@s.Id">@s.Nombre (@s.TiempoResolucionHoras h)</option>
+                            }
+                        </select>
+                        <div class="form-text">Se usa cuando la prioridad del ticket no tiene un SLA propio.</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="activo" class="form-check-input" type="checkbox" @bind="form.EsActivo" />
+                            <label class="form-check-label" for="activo">Activo (aparece al crear un ticket)</label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">Cancelar</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private UsuarioDto? yo;
+    private List<ServicioAdminDto> servicios = new();
+    private List<SlaDto> slas = new();
+    private List<UsuarioAdminDto> usuarios = new();
+    private SaveServicioDto? form;
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+    private string? aviso;
+
+    private bool EsAdmin => yo is not null && yo.TiposRol.Contains(TipoRol.Administrador);
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        if (EsAdmin)
+            await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            servicios = (await Svc.RunAsync<IAdministracionService, IEnumerable<ServicioAdminDto>>(s => s.ListarServiciosAsync(yo!))).ToList();
+            slas = (await Svc.RunAsync<IAdministracionService, IEnumerable<SlaDto>>(s => s.ListarSlasAsync(yo!))).ToList();
+            usuarios = (await Svc.RunAsync<IAdministracionService, IEnumerable<UsuarioAdminDto>>(s => s.ListarUsuariosAsync(yo!))).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the service catalog");
+            error = "No se pudo cargar el catálogo.";
+        }
+    }
+
+    private void Nuevo()
+    {
+        error = aviso = null;
+        form = new SaveServicioDto();
+    }
+
+    private void Editar(ServicioAdminDto s)
+    {
+        error = aviso = null;
+        form = new SaveServicioDto
+        {
+            Id = s.Id, Nombre = s.Nombre, Descripcion = s.Descripcion, Area = s.Area,
+            ResponsableId = s.ResponsableId, SlaId = s.SlaId, EsActivo = s.EsActivo
+        };
+    }
+
+    private async Task Guardar()
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            var dto = form!;
+            var guardado = await Svc.RunAsync<IAdministracionService, ServicioAdminDto>(s => s.GuardarServicioAsync(yo!, dto));
+            aviso = $"Servicio «{guardado.Nombre}» guardado.";
+            form = null;
+            await CargarAsync();
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the service");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

@@ -31,3 +31,35 @@ jobs:
 
       - name: Build the container image
         run: docker build --tag incident-tracker:ci .
+
+  # Drives the real app in Chrome against a SQL Server container (the tests are skipped without E2E_CONNECTION_STRING).
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Ci-Str0ng!Passw0rd
+        ports:
+          - 1433:1433
+    env:
+      E2E_CONNECTION_STRING: Server=localhost,1433;User Id=sa;Password=Ci-Str0ng!Passw0rd;TrustServerCertificate=True;Encrypt=False
+      E2E_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: dotnet build IncidentTracker.E2E.Tests --configuration Debug
+
+      - name: Wait for SQL Server
+        run: |
+          timeout 120 bash -c 'until (echo > /dev/tcp/localhost/1433) 2>/dev/null; do sleep 2; done'
+          sleep 15
+
+      - name: Browser tests
+        run: dotnet test IncidentTracker.E2E.Tests --configuration Debug --no-build --verbosity normal

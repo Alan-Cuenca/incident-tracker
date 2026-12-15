@@ -58,3 +58,8 @@ h1:focus {
 .text-bg-warning { color: #000; background-color: #ffc107; }
 .text-bg-info { color: #000; background-color: #0dcaf0; }
 .text-bg-light { color: #000; background-color: #f8f9fa; }
+
+/* Bootstrap 5.1 (bundled) has no *-subtle utilities; internal notes use this soft highlight. */
+.bg-warning-subtle {
+    background-color: #fff8e1;
+}

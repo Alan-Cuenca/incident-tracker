@@ -1,0 +1,205 @@
+@page "/admin/usuarios"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Enums
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<AdminUsuarios> Logger
+
+<PageTitle>Administración · Usuarios</PageTitle>
+
+<h1 class="h3 mb-3">Administración</h1>
+<AdminTabs />
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (!EsAdmin)
+{
+    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+}
+else
+{
+    @if (aviso is not null)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Nombre</th><th>Correo</th><th>Roles</th><th class="text-end">Carga</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var u in usuarios)
+                {
+                    <tr class="@(u.EsActivo ? "" : "text-muted")">
+                        <td>@u.NombreCompleto</td>
+                        <td>@u.Email</td>
+                        <td>
+                            @foreach (var r in u.Roles)
+                            {
+                                <span class="badge text-bg-secondary me-1">@r</span>
+                            }
+                        </td>
+                        <td class="text-end">@u.CargaTrabajoActual</td>
+                        <td>@(u.EsActivo ? "Activo" : "Inactivo")</td>
+                        <td class="text-end">
+                            <button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(u)">Editar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (edicion is not null)
+    {
+        <div class="card mt-3">
+            <div class="card-header">Editar a @edicion.NombreCompleto <small class="text-muted">(@edicion.Email)</small></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="nombres">Nombres</label>
+                        <input id="nombres" class="form-control" @bind="perfil.Nombres" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="apellidos">Apellidos</label>
+                        <input id="apellidos" class="form-control" @bind="perfil.Apellidos" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="telefono">Teléfono</label>
+                        <input id="telefono" class="form-control" @bind="perfil.Telefono" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="departamento">Departamento</label>
+                        <input id="departamento" class="form-control" @bind="perfil.Departamento" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="cargo">Cargo</label>
+                        <input id="cargo" class="form-control" @bind="perfil.Cargo" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="activo" class="form-check-input" type="checkbox" @bind="perfil.EsActivo" />
+                            <label class="form-check-label" for="activo">Cuenta activa (un usuario inactivo no puede usar la aplicación ni recibir tickets)</label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarPerfil">Guardar datos</button>
+
+                <hr />
+                <h2 class="h6">Roles</h2>
+                @foreach (var r in roles)
+                {
+                    <div class="form-check">
+                        <input id="rol-@r.Id" class="form-check-input" type="checkbox"
+                               checked="@rolesElegidos.Contains(r.Id)" @onchange="e => AlternarRol(r.Id, (bool)e.Value!)" />
+                        <label class="form-check-label" for="rol-@r.Id">
+                            @r.Nombre <small class="text-muted">— @r.Descripcion</small>
+                        </label>
+                    </div>
+                }
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarRoles">Guardar roles</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => edicion = null">Cerrar</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private UsuarioDto? yo;
+    private List<UsuarioAdminDto> usuarios = new();
+    private List<RolDto> roles = new();
+    private UsuarioAdminDto? edicion;
+    private UpdateUsuarioDto perfil = new();
+    private HashSet<int> rolesElegidos = new();
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+    private string? aviso;
+
+    private bool EsAdmin => yo is not null && yo.TiposRol.Contains(TipoRol.Administrador);
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        if (EsAdmin)
+            await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            usuarios = (await Svc.RunAsync<IAdministracionService, IEnumerable<UsuarioAdminDto>>(s => s.ListarUsuariosAsync(yo!))).ToList();
+            roles = (await Svc.RunAsync<IAdministracionService, IEnumerable<RolDto>>(s => s.ListarRolesAsync(yo!))).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the users");
+            error = "No se pudieron cargar los usuarios.";
+        }
+    }
+
+    private void Editar(UsuarioAdminDto u)
+    {
+        error = aviso = null;
+        edicion = u;
+        perfil = new UpdateUsuarioDto
+        {
+            Nombres = u.Nombres, Apellidos = u.Apellidos, Telefono = u.Telefono,
+            Departamento = u.Departamento, Cargo = u.Cargo, EsActivo = u.EsActivo
+        };
+        rolesElegidos = u.RolIds.ToHashSet();
+    }
+
+    private void AlternarRol(int id, bool marcado)
+    {
+        if (marcado) rolesElegidos.Add(id); else rolesElegidos.Remove(id);
+    }
+
+    private Task GuardarPerfil() => Ejecutar(
+        s => s.ActualizarUsuarioAsync(yo!, edicion!.Id, perfil), "Datos guardados.");
+
+    private Task GuardarRoles()
+    {
+        var ids = rolesElegidos.ToList();
+        return Ejecutar(s => s.CambiarRolesAsync(yo!, edicion!.Id, ids), "Roles guardados.");
+    }
+
+    private async Task Ejecutar(Func<IAdministracionService, Task<UsuarioAdminDto>> operacion, string mensajeOk)
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            var actualizado = await Svc.RunAsync<IAdministracionService, UsuarioAdminDto>(operacion);
+            aviso = mensajeOk;
+            await CargarAsync();
+            Editar(usuarios.First(u => u.Id == actualizado.Id));
+            aviso = mensajeOk;
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Admin user operation failed");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

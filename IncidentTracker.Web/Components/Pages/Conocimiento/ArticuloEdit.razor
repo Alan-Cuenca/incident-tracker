@@ -1,0 +1,141 @@
+@page "/conocimiento/nuevo"
+@page "/conocimiento/{Id:int}/editar"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Application.Security
+@using IncidentTracker.Application.Validators
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject NavigationManager Navigation
+@inject ILogger<ArticuloEdit> Logger
+
+<PageTitle>@(Id is null ? "Nuevo artículo" : "Editar artículo")</PageTitle>
+
+<h1 class="h3 mb-3">@(Id is null ? "Nuevo artículo" : "Editar artículo")</h1>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (yo is null || !ArticuloPermissions.PuedeCrear(yo) || (Id is not null && form is null))
+{
+    <div class="alert alert-warning">No puedes escribir ni editar este artículo.</div>
+    <a href="conocimiento">Volver a la base de conocimiento</a>
+}
+else
+{
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label" for="titulo">Título</label>
+            <input id="titulo" class="form-control" maxlength="200" @bind="form!.Titulo" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="categoria">Categoría</label>
+            <input id="categoria" class="form-control" list="categorias" maxlength="100" @bind="form.Categoria" />
+            <datalist id="categorias">
+                @foreach (var c in categorias)
+                {
+                    <option value="@c"></option>
+                }
+            </datalist>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="contenido">Contenido</label>
+            <textarea id="contenido" class="form-control" rows="12" maxlength="@SaveArticuloDtoValidator.MaxContenido" @bind="form.Contenido"></textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="claves">Palabras clave</label>
+            <input id="claves" class="form-control" maxlength="500" @bind="form.PalabrasClave" />
+            <div class="form-text">Separadas por espacios; ayudan a encontrar el artículo y a sugerirlo en tickets parecidos.</div>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input id="publico" class="form-check-input" type="checkbox" @bind="form.EsPublico" />
+                <label class="form-check-label" for="publico">Público (si no, solo lo ve el personal de soporte)</label>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
+    <a class="btn btn-link mt-3" href="@(Id is null ? "conocimiento" : $"conocimiento/{Id}")">Cancelar</a>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private UsuarioDto? yo;
+    private SaveArticuloDto? form;
+    private List<string> categorias = new();
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        error = null;
+        try
+        {
+            yo = await Current.GetAsync();
+            var actor = yo;
+            if (actor is null) { cargando = false; return; }
+
+            categorias = (await Svc.RunAsync<IConocimientoService, IEnumerable<string>>(s => s.CategoriasAsync(actor))).ToList();
+
+            if (Id is int id)
+            {
+                var existente = await Svc.RunAsync<IConocimientoService, ArticuloDto?>(s => s.GetAsync(actor, id));
+                form = existente is null || !ArticuloPermissions.PuedeEditar(actor, existente)
+                    ? null
+                    : new SaveArticuloDto
+                    {
+                        Id = existente.Id, Titulo = existente.Titulo, Contenido = existente.Contenido,
+                        PalabrasClave = existente.PalabrasClave, Categoria = existente.Categoria, EsPublico = existente.EsPublico
+                    };
+            }
+            else
+            {
+                form = new SaveArticuloDto();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not open the article editor");
+            form = null;
+        }
+        cargando = false;
+    }
+
+    private async Task Guardar()
+    {
+        error = null;
+        ocupado = true;
+        try
+        {
+            var actor = yo!;
+            var dto = form!;
+            var guardado = await Svc.RunAsync<IConocimientoService, ArticuloDto>(s => s.GuardarAsync(actor, dto));
+            Navigation.NavigateTo($"conocimiento/{guardado.Id}");
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the article");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

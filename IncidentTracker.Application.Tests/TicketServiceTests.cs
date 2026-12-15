@@ -16,6 +16,7 @@ public class TicketServiceTests
     private readonly IUsuarioRepository _usuarios = Substitute.For<IUsuarioRepository>();
     private readonly ICatalogoServicioRepository _catalogos = Substitute.For<ICatalogoServicioRepository>();
     private readonly INotificationService _notifications = Substitute.For<INotificationService>();
+    private readonly ISlaRepository _slas = Substitute.For<ISlaRepository>();
     private readonly TicketService _sut;
 
     public TicketServiceTests()
@@ -25,7 +26,7 @@ public class TicketServiceTests
         _tickets.UpdateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
         // Any user id resolves to an active user, unless a test says otherwise.
         _usuarios.GetByIdAsync(Arg.Any<int>()).Returns(c => new Usuario { Id = c.Arg<int>(), Nombres = "Agente", Apellidos = c.Arg<int>().ToString() });
-        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator());
+        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator(), new InProcessUnitOfWork(), _slas);
     }
 
     private static Ticket NewTicket(int id = 1, NivelSoporte nivel = NivelSoporte.Tecnico) => new()
@@ -472,6 +473,7 @@ public class TicketServiceTests
         var bajo = NewTicket(2); bajo.Prioridad = PrioridadTicket.Baja;
         _tickets.GetVencidosSLAAsync().Returns(new[] { critico, bajo });
         _tickets.GetByIdAsync(1).Returns(critico);
+        _tickets.GetByIdAsync(2).Returns(bajo);
         _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Experto).Returns(new Usuario { Id = 7 });
 
         await _sut.ProcesarTicketsVencidosAsync();
@@ -492,5 +494,121 @@ public class TicketServiceTests
         var ex = await Record.ExceptionAsync(() => _sut.ProcesarTicketsVencidosAsync());
 
         Assert.Null(ex);
+    }
+
+    // ---------- SLA por prioridad y primera respuesta ----------
+
+    [Fact]
+    public async Task Create_UsesTheSlaOfTheTicketPriority_WhenOneIsDefined()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio { Id = 1, SLA = new SLA { TiempoRespuestaHoras = 4, TiempoResolucionHoras = 24 } });
+        _slas.GetActivoPorPrioridadAsync(PrioridadTicket.Urgente).Returns(new SLA { TiempoRespuestaHoras = 1, TiempoResolucionHoras = 2 });
+
+        var dto = await _sut.CreateAsync(new CreateTicketDto { Titulo = "Caída total", Descripcion = "Nada funciona ahora", CatalogoServicioId = 1, Prioridad = PrioridadTicket.Urgente }, 10);
+
+        Assert.Equal(dto.FechaCreacion.AddHours(2), dto.FechaVencimientoSLA);
+        Assert.Equal(dto.FechaCreacion.AddHours(1), dto.FechaVencimientoRespuesta);
+    }
+
+    [Fact]
+    public async Task Create_FallsBackToTheCatalogSla_WhenThePriorityHasNone()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio { Id = 1, SLA = new SLA { TiempoRespuestaHoras = 4, TiempoResolucionHoras = 24 } });
+
+        var dto = await _sut.CreateAsync(new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 1 }, 10);
+
+        Assert.Equal(dto.FechaCreacion.AddHours(24), dto.FechaVencimientoSLA);
+        Assert.Equal(dto.FechaCreacion.AddHours(4), dto.FechaVencimientoRespuesta);
+    }
+
+    [Fact]
+    public async Task SupportAction_StopsTheResponseClock_ButTheRequestersOwnActionDoesNot()
+    {
+        var ticket = NewTicket(1); // requester is user 10
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 10);
+        Assert.Null(ticket.FechaPrimeraRespuesta);
+
+        await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 20);
+        Assert.NotNull(ticket.FechaPrimeraRespuesta);
+    }
+
+    [Fact]
+    public async Task AutomaticAssignment_DoesNotCountAsAFirstResponse()
+    {
+        var ticket = NewTicket(1);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.AsignarAsync(1, 20, null);
+
+        Assert.Null(ticket.FechaPrimeraRespuesta);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_NotifiesAnExpiredTicketOnlyOnce()
+    {
+        var bajo = NewTicket(1); bajo.Prioridad = PrioridadTicket.Baja;
+        _tickets.GetVencidosSLAAsync().Returns(_ => new[] { bajo }); // the repository would filter it out the 2nd time; the flag guards anyway
+        _tickets.GetByIdAsync(1).Returns(bajo);
+
+        await _sut.ProcesarTicketsVencidosAsync();
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        Assert.True(bajo.SlaVencidoNotificado);
+        await _notifications.Received(1).EnviarNotificacionSLAVencidoAsync(1);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_FlagsTheTicket_EvenWhenThereIsNobodyToEscalateTo()
+    {
+        var critico = NewTicket(1); critico.Prioridad = PrioridadTicket.Critica;
+        _tickets.GetVencidosSLAAsync().Returns(new[] { critico });
+        _tickets.GetByIdAsync(1).Returns(critico);
+        // No expert available: GetSiguienteParaAsignacionAsync returns null.
+
+        var ex = await Record.ExceptionAsync(() => _sut.ProcesarTicketsVencidosAsync());
+
+        Assert.Null(ex);
+        Assert.True(critico.SlaVencidoNotificado);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_NotifiesTicketsWithoutAFirstResponseInTime()
+    {
+        var sinRespuesta = NewTicket(1);
+        _tickets.GetRespuestaVencidaAsync().Returns(new[] { sinRespuesta });
+        _tickets.GetByIdAsync(1).Returns(sinRespuesta);
+
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        Assert.True(sinRespuesta.RespuestaVencidaNotificada);
+        await _notifications.Received(1).EnviarNotificacionRespuestaVencidaAsync(1);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_DoesNotNotifyResponseExpiry_WhenSupportAlreadyAnswered()
+    {
+        var atendido = NewTicket(1); atendido.FechaPrimeraRespuesta = DateTime.UtcNow;
+        _tickets.GetRespuestaVencidaAsync().Returns(new[] { atendido });
+        _tickets.GetByIdAsync(1).Returns(atendido);
+
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        await _notifications.DidNotReceiveWithAnyArgs().EnviarNotificacionRespuestaVencidaAsync(default);
+    }
+
+    // ---------- Unidad de trabajo ----------
+
+    [Fact]
+    public async Task Notifications_AreNotSent_WhenTheOperationFails()
+    {
+        var ticket = NewTicket(1);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _tickets.UpdateAsync(Arg.Any<Ticket>()).Returns<Task<Ticket>>(_ => throw new InvalidOperationException("db down"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.ResolverAsync(1, "Listo", 20));
+
+        await _notifications.DidNotReceiveWithAnyArgs().EnviarNotificacionTicketResueltoAsync(default, default);
     }
 }

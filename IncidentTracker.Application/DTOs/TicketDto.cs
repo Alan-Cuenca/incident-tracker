@@ -20,6 +20,10 @@ public class TicketDto
     public DateTime? FechaAsignacion { get; set; }
     public DateTime? FechaResolucion { get; set; }
     public DateTime? FechaVencimientoSLA { get; set; }
+    /// <summary>When the first answer from support is due.</summary>
+    public DateTime? FechaVencimientoRespuesta { get; set; }
+    /// <summary>When support first acted on the ticket; null while nobody has.</summary>
+    public DateTime? FechaPrimeraRespuesta { get; set; }
     public string? NotasInternas { get; set; }
     public string? SolucionAplicada { get; set; }
     public int ContadorEscalamiento { get; set; }

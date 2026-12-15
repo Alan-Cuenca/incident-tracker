@@ -65,6 +65,19 @@ public class UsuarioRepository(ApplicationDbContext db) : IUsuarioRepository
         await db.SaveChangesAsync();
     }
 
+    public async Task ReemplazarRolesAsync(int usuarioId, IReadOnlyCollection<int> rolIds)
+    {
+        var actuales = await db.UsuarioRoles.Where(ur => ur.UsuarioId == usuarioId).ToListAsync();
+
+        db.UsuarioRoles.RemoveRange(actuales.Where(ur => !rolIds.Contains(ur.RolId)));
+        foreach (var existente in actuales.Where(ur => rolIds.Contains(ur.RolId) && !ur.EsActivo))
+            existente.EsActivo = true;
+        foreach (var rolId in rolIds.Except(actuales.Select(ur => ur.RolId)))
+            db.UsuarioRoles.Add(new UsuarioRol { UsuarioId = usuarioId, RolId = rolId });
+
+        await db.SaveChangesAsync();
+    }
+
     public Task<bool> ExistsAsync(int id) => db.Usuarios.AnyAsync(u => u.Id == id);
 
     /// <summary>

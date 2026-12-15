@@ -25,8 +25,13 @@ public enum VistaTickets
 public class TicketWorkflow
 {
     private readonly ITicketService _tickets;
+    private readonly IComentarioService _comentarios;
 
-    public TicketWorkflow(ITicketService tickets) => _tickets = tickets;
+    public TicketWorkflow(ITicketService tickets, IComentarioService comentarios)
+    {
+        _tickets = tickets;
+        _comentarios = comentarios;
+    }
 
     /// <summary>Null when the ticket does not exist or the user may not see it (the same answer, on purpose).</summary>
     public async Task<TicketDto?> GetAsync(UsuarioDto actor, int ticketId)
@@ -110,6 +115,22 @@ public class TicketWorkflow
 
         await RequireAsync(actor, ticketId, TicketPermissions.PuedeCambiarEstado);
         return await _tickets.CambiarEstadoAsync(ticketId, nuevoEstado, actor.Id);
+    }
+
+    /// <summary>The comment thread, without internal notes unless the user is support staff.</summary>
+    public async Task<IEnumerable<ComentarioDto>> ComentariosAsync(UsuarioDto actor, int ticketId)
+    {
+        var ticket = await GetAsync(actor, ticketId) ?? throw new TicketValidationException("Ticket no encontrado");
+        return await _comentarios.ListarAsync(ticket.Id, TicketPermissions.PuedeVerNotasInternas(actor));
+    }
+
+    public async Task<ComentarioDto> ComentarAsync(UsuarioDto actor, int ticketId, string texto, bool esInterno = false)
+    {
+        await RequireAsync(actor, ticketId, TicketPermissions.PuedeComentar);
+        if (esInterno && !TicketPermissions.PuedeVerNotasInternas(actor))
+            throw new AccesoDenegadoException();
+
+        return await _comentarios.AgregarAsync(ticketId, actor.Id, texto, esInterno);
     }
 
     private async Task RequireAsync(UsuarioDto actor, int ticketId, Func<UsuarioDto, TicketDto, bool> permiso)

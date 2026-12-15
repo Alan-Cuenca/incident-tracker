@@ -1,6 +1,7 @@
 using IncidentTracker.Application;
 using IncidentTracker.Infrastructure;
 using IncidentTracker.Infrastructure.Data;
+using IncidentTracker.Infrastructure.Email;
 using IncidentTracker.Infrastructure.Seeding;
 using IncidentTracker.Web.Components;
 using IncidentTracker.Web.Components.Account;
@@ -37,18 +38,30 @@ public class Program
         builder.Services.AddApplication();
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-        // Without a real e-mail sender nobody can click a confirmation link, so confirmation is
-        // opt-in: turn it on (Identity:RequireConfirmedAccount) once IEmailSender is implemented.
-        var requireConfirmedAccount = builder.Configuration.GetValue("Identity:RequireConfirmedAccount", false);
+        // Confirming the address needs a mailbox that works, so it is on by default only when SMTP is configured
+        // (section "Email"); Identity:RequireConfirmedAccount overrides that either way.
+        var smtpConfigurado = builder.Configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>()?.Habilitado ?? false;
+        var requireConfirmedAccount = builder.Configuration.GetValue("Identity:RequireConfirmedAccount", smtpConfigurado);
         builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = requireConfirmedAccount)
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddSignInManager()
             .AddDefaultTokenProviders();
 
-        builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+        // Real e-mail when SMTP is configured; otherwise the development sender that shows the link on screen.
+        if (smtpConfigurado)
+        {
+            builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityEmailSender>();
+            builder.Services.AddHostedService<EmailDispatcherService>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+        }
 
         // Per-user helpers for the pages.
         builder.Services.AddScoped<CurrentUserService>();
+        builder.Services.AddSingleton<UserNotificationHub>();
+        builder.Services.AddSingleton<IncidentTracker.Application.Interfaces.IRealtimeNotifier>(sp => sp.GetRequiredService<UserNotificationHub>());
         builder.Services.AddScoped<ScopedServiceRunner>();
         builder.Services.AddHostedService<SlaMonitorService>();
 

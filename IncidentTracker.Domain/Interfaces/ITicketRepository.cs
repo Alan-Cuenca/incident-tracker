@@ -13,7 +13,10 @@ public interface ITicketRepository
     Task<IEnumerable<Ticket>> GetByPrioridadAsync(PrioridadTicket prioridad);
     Task<IEnumerable<Ticket>> GetByNivelSoporteAsync(NivelSoporte nivel);
     Task<IEnumerable<Ticket>> GetSinAsignarAsync();
+    /// <summary>Open tickets past their resolution deadline that have not been handled yet (SlaVencidoNotificado is false).</summary>
     Task<IEnumerable<Ticket>> GetVencidosSLAAsync();
+    /// <summary>Open tickets nobody has answered whose first-response deadline passed and was not notified yet.</summary>
+    Task<IEnumerable<Ticket>> GetRespuestaVencidaAsync();
     Task<IEnumerable<Ticket>> GetRecurrentesAsync();
     Task<Ticket> CreateAsync(Ticket ticket);
     Task<Ticket> UpdateAsync(Ticket ticket);

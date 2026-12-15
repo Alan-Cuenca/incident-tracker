@@ -21,11 +21,15 @@ public class ArticuloBDCRepository(ApplicationDbContext db) : IArticuloBDCReposi
         if (string.IsNullOrWhiteSpace(termino))
             return [];
 
-        termino = termino.Trim();
-        return await ConAutor()
-            .Where(a => a.Titulo.Contains(termino) || a.PalabrasClave.Contains(termino) || a.Contenido.Contains(termino))
-            .OrderByDescending(a => a.ContadorUsos)
-            .AsNoTracking().ToListAsync();
+        // Every word must appear somewhere in the title, keywords or content.
+        var query = ConAutor();
+        foreach (var palabra in termino.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct())
+        {
+            var p = palabra;
+            query = query.Where(a => a.Titulo.Contains(p) || a.PalabrasClave.Contains(p) || a.Contenido.Contains(p));
+        }
+
+        return await query.OrderByDescending(a => a.ContadorUsos).ThenByDescending(a => a.FechaCreacion).AsNoTracking().ToListAsync();
     }
 
     public async Task<IEnumerable<ArticuloBDC>> GetByCategoriaAsync(string categoria) =>
@@ -59,6 +63,43 @@ public class ArticuloBDCRepository(ApplicationDbContext db) : IArticuloBDCReposi
     }
 
     public Task<bool> ExistsAsync(int id) => db.ArticulosBDC.AnyAsync(a => a.Id == id);
+
+    public async Task<IEnumerable<string>> GetCategoriasAsync() =>
+        await db.ArticulosBDC.Select(a => a.Categoria).Distinct().OrderBy(c => c).ToListAsync();
+
+    public async Task<IEnumerable<ArticuloBDC>> GetByTicketAsync(int ticketId) =>
+        await ConAutor().Where(a => a.TicketsRelacionados.Any(t => t.Id == ticketId))
+            .OrderBy(a => a.Titulo).AsNoTracking().ToListAsync();
+
+    public async Task<bool> VincularATicketAsync(int articuloId, int ticketId)
+    {
+        var articulo = await db.ArticulosBDC
+            .Include(a => a.TicketsRelacionados.Where(t => t.Id == ticketId))
+            .FirstOrDefaultAsync(a => a.Id == articuloId);
+        if (articulo is null || articulo.TicketsRelacionados.Count > 0)
+            return false;
+
+        var ticket = await db.Tickets.FindAsync(ticketId);
+        if (ticket is null)
+            return false;
+
+        articulo.TicketsRelacionados.Add(ticket);
+        articulo.ContadorUsos++;
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task DesvincularDeTicketAsync(int articuloId, int ticketId)
+    {
+        var articulo = await db.ArticulosBDC
+            .Include(a => a.TicketsRelacionados.Where(t => t.Id == ticketId))
+            .FirstOrDefaultAsync(a => a.Id == articuloId);
+        if (articulo is null || articulo.TicketsRelacionados.Count == 0)
+            return;
+
+        articulo.TicketsRelacionados.Clear();
+        await db.SaveChangesAsync();
+    }
 
     public Task IncrementarContadorUsoAsync(int id) => db.ArticulosBDC
         .Where(a => a.Id == id)

@@ -16,6 +16,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<CatalogoServicio> CatalogosServicio => Set<CatalogoServicio>();
     public DbSet<ArticuloBDC> ArticulosBDC => Set<ArticuloBDC>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<ComentarioTicket> ComentariosTicket => Set<ComentarioTicket>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

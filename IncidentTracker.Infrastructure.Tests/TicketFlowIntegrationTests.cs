@@ -22,7 +22,8 @@ public sealed class TicketFlowIntegrationTests : IDisposable
         var usuarios = new UsuarioRepository(db);
         var notifications = new NotificationService(
             new NotificacionRepository(db), tickets, usuarios, new RolRepository(db), NullLogger<NotificationService>.Instance);
-        var service = new TicketService(tickets, usuarios, new CatalogoServicioRepository(db), notifications, new CreateTicketDtoValidator());
+        var service = new TicketService(tickets, usuarios, new CatalogoServicioRepository(db), notifications,
+            new CreateTicketDtoValidator(), new EfUnitOfWork(db), new SlaRepository(db));
         return new Scope(service, db);
     }
 
@@ -163,5 +164,151 @@ public sealed class TicketFlowIntegrationTests : IDisposable
         using (var scope = NewScope())
             await scope.Service.DetectarRecurrentesAsync();
         Assert.Equal(avisos, _testDb.NewContext().Notificaciones.Count());
+    }
+
+    [Fact]
+    public async Task ExpiredTicket_IsNotifiedOnlyOnce_AcrossRuns()
+    {
+        int creadorId, catalogoId;
+        using (var db = _testDb.NewContext())
+        {
+            var creador = _testDb.AddUsuario(db, "Ulises");
+            creadorId = creador.Id;
+            catalogoId = _testDb.AddCatalogo(db, creador).Id;
+            _testDb.AddUsuario(db, "Tomas", _testDb.AddRolSoporte(db, NivelSoporte.Tecnico));
+        }
+
+        int ticketId;
+        using (var scope = NewScope())
+            ticketId = (await scope.Service.CreateAsync(new CreateTicketDto { Titulo = "Pantalla rota", Descripcion = "Monitor con la pantalla rota", CatalogoServicioId = catalogoId, Prioridad = PrioridadTicket.Baja }, creadorId)).Id;
+
+        using (var db = _testDb.NewContext())
+        {
+            var t = await db.Tickets.FindAsync(ticketId);
+            t!.FechaVencimientoSLA = DateTime.UtcNow.AddMinutes(-5);
+            await db.SaveChangesAsync();
+        }
+
+        for (var i = 0; i < 3; i++)
+            using (var scope = NewScope())
+                await scope.Service.ProcesarTicketsVencidosAsync();
+
+        using var verificacion = _testDb.NewContext();
+        Assert.Equal(1, verificacion.Notificaciones.Count(n => n.TicketId == ticketId && n.Mensaje.Contains("SLA")));
+        Assert.True((await verificacion.Tickets.FindAsync(ticketId))!.SlaVencidoNotificado);
+    }
+
+    [Fact]
+    public async Task TicketWithoutAFirstResponse_IsFlaggedOnce_AndAnAnsweredOneIsNot()
+    {
+        int creadorId, catalogoId, tecnico;
+        using (var db = _testDb.NewContext())
+        {
+            var creador = _testDb.AddUsuario(db, "Ulises");
+            creadorId = creador.Id;
+            catalogoId = _testDb.AddCatalogo(db, creador).Id;
+            tecnico = _testDb.AddUsuario(db, "Tomas", _testDb.AddRolSoporte(db, NivelSoporte.Tecnico)).Id;
+        }
+
+        int sinAtender, atendido;
+        using (var scope = NewScope())
+        {
+            sinAtender = (await scope.Service.CreateAsync(new CreateTicketDto { Titulo = "Teclado roto", Descripcion = "El teclado no responde", CatalogoServicioId = catalogoId }, creadorId)).Id;
+            atendido = (await scope.Service.CreateAsync(new CreateTicketDto { Titulo = "Mouse roto", Descripcion = "El mouse no responde", CatalogoServicioId = catalogoId }, creadorId)).Id;
+        }
+        using (var scope = NewScope())
+            await scope.Service.CambiarEstadoAsync(atendido, EstadoTicket.EnProgreso, tecnico);
+
+        using (var db = _testDb.NewContext())
+        {
+            foreach (var t in db.Tickets)
+                t.FechaVencimientoRespuesta = DateTime.UtcNow.AddMinutes(-5);
+            await db.SaveChangesAsync();
+        }
+
+        for (var i = 0; i < 2; i++)
+            using (var scope = NewScope())
+                await scope.Service.ProcesarTicketsVencidosAsync();
+
+        using var verificacion = _testDb.NewContext();
+        Assert.Equal(1, verificacion.Notificaciones.Count(n => n.TicketId == sinAtender && n.Mensaje.Contains("primera respuesta")));
+        Assert.Equal(0, verificacion.Notificaciones.Count(n => n.TicketId == atendido && n.Mensaje.Contains("primera respuesta")));
+    }
+
+    [Fact]
+    public async Task TicketGetsTheDeadlinesOfItsPrioritySla()
+    {
+        int creadorId, catalogoId;
+        using (var db = _testDb.NewContext())
+        {
+            var creador = _testDb.AddUsuario(db, "Ulises");
+            creadorId = creador.Id;
+            catalogoId = _testDb.AddCatalogo(db, creador, horasSla: 24).Id; // catalog SLA: 24 h
+            db.SLAs.Add(new SLA { Nombre = "Urgente", Descripcion = "test", TiempoRespuestaHoras = 1, TiempoResolucionHoras = 2, PrioridadAplicable = PrioridadTicket.Urgente });
+            db.SaveChanges();
+        }
+
+        using var scope = NewScope();
+        var urgente = await scope.Service.CreateAsync(new CreateTicketDto { Titulo = "Todo caído", Descripcion = "Sin servicio para todos", CatalogoServicioId = catalogoId, Prioridad = PrioridadTicket.Urgente }, creadorId);
+        var media = await scope.Service.CreateAsync(new CreateTicketDto { Titulo = "Lentitud leve", Descripcion = "Un programa va lento", CatalogoServicioId = catalogoId, Prioridad = PrioridadTicket.Media }, creadorId);
+
+        Assert.Equal(urgente.FechaCreacion.AddHours(2), urgente.FechaVencimientoSLA);
+        Assert.Equal(urgente.FechaCreacion.AddHours(1), urgente.FechaVencimientoRespuesta);
+        Assert.Equal(media.FechaCreacion.AddHours(24), media.FechaVencimientoSLA); // no Media SLA: the catalog's applies
+    }
+
+    [Fact]
+    public async Task UnitOfWork_RollsBackEverythingTheOperationSaved_WhenItFails()
+    {
+        int usuarioId;
+        using (var db = _testDb.NewContext())
+            usuarioId = _testDb.AddUsuario(db, "Ana", carga: 3).Id;
+
+        using (var db = _testDb.NewContext())
+        {
+            var uow = new EfUnitOfWork(db);
+            var notified = false;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => uow.ExecuteAsync(async () =>
+            {
+                await new UsuarioRepository(db).ActualizarCargaTrabajoAsync(usuarioId, 5);   // direct SQL update
+                db.Notificaciones.Add(new Notificacion { UsuarioId = usuarioId, Mensaje = "no debe quedar" });
+                await db.SaveChangesAsync();                                                 // tracked insert
+                await uow.AfterCommitAsync(() => { notified = true; return Task.CompletedTask; });
+                throw new InvalidOperationException("falló a mitad de la operación");
+            }));
+
+            Assert.False(notified);
+            Assert.Empty(db.ChangeTracker.Entries()); // nothing is left to be saved by accident later
+        }
+
+        using var verificacion = _testDb.NewContext();
+        Assert.Equal(3, verificacion.Usuarios.Find(usuarioId)!.CargaTrabajoActual);
+        Assert.Empty(verificacion.Notificaciones);
+    }
+
+    [Fact]
+    public async Task UnitOfWork_Commits_AndRunsAfterCommitActionsAfterwards()
+    {
+        int usuarioId;
+        using (var db = _testDb.NewContext())
+            usuarioId = _testDb.AddUsuario(db, "Ana").Id;
+
+        using var ctx = _testDb.NewContext();
+        var uow = new EfUnitOfWork(ctx);
+        var vistoDesdeOtraConexion = -1;
+
+        await uow.ExecuteAsync(async () =>
+        {
+            await new UsuarioRepository(ctx).ActualizarCargaTrabajoAsync(usuarioId, 2);
+            await uow.AfterCommitAsync(() =>
+            {
+                using var otra = _testDb.NewContext();
+                vistoDesdeOtraConexion = otra.Usuarios.Find(usuarioId)!.CargaTrabajoActual;
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal(2, vistoDesdeOtraConexion); // the notification step sees committed data
     }
 }

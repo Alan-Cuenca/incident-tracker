@@ -152,3 +152,17 @@ internal sealed class NotificacionConfiguration : IEntityTypeConfiguration<Notif
         b.HasIndex(n => new { n.UsuarioId, n.Leida });
     }
 }
+
+internal sealed class ComentarioTicketConfiguration : IEntityTypeConfiguration<ComentarioTicket>
+{
+    public void Configure(EntityTypeBuilder<ComentarioTicket> b)
+    {
+        b.ToTable("ComentariosTicket");
+        b.Property(c => c.Texto).HasMaxLength(2000).IsRequired();
+
+        b.HasOne(c => c.Ticket).WithMany().HasForeignKey(c => c.TicketId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(c => c.Usuario).WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+
+        b.HasIndex(c => c.TicketId);
+    }
+}

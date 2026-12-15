@@ -27,6 +27,8 @@ public static class TicketMappings
         FechaAsignacion = ticket.FechaAsignacion,
         FechaResolucion = ticket.FechaResolucion,
         FechaVencimientoSLA = ticket.FechaVencimientoSLA,
+        FechaVencimientoRespuesta = ticket.FechaVencimientoRespuesta,
+        FechaPrimeraRespuesta = ticket.FechaPrimeraRespuesta,
         NotasInternas = ticket.NotasInternas,
         SolucionAplicada = ticket.SolucionAplicada,
         ContadorEscalamiento = ticket.ContadorEscalamiento,

@@ -45,6 +45,19 @@ public sealed class DatabaseInitializer(
         ("Cuentas y accesos", "Contraseñas, permisos y cuentas bloqueadas", "Seguridad", "Crítico"),
     ];
 
+    // Title, category, keywords, content (public)
+    private static readonly (string Titulo, string Categoria, string Claves, string Contenido)[] Articulos =
+    [
+        ("Restablecer la contraseña institucional", "Cuentas y accesos", "contraseña clave acceso bloqueada cuenta",
+         "1. Entra al portal de autoservicio y elige «Olvidé mi contraseña».\n2. Confirma tu identidad con el código enviado a tu correo alterno.\n3. Elige una contraseña nueva de al menos 10 caracteres.\n\nSi la cuenta sigue bloqueada tras 15 minutos, abre un ticket en «Cuentas y accesos»."),
+        ("Sin conexión Wi-Fi: primeros pasos", "Red e Internet", "wifi red internet conexion sin señal",
+         "1. Comprueba que el Wi-Fi esté activado y que elegiste la red institucional.\n2. Olvida la red y vuelve a conectarte con tus credenciales.\n3. Prueba en otro punto del edificio.\n4. Si afecta a varias personas a la vez, abre un ticket con prioridad Alta indicando el lugar."),
+        ("Conectarse a la VPN desde casa", "Red e Internet", "vpn remoto acceso casa teletrabajo",
+         "1. Instala el cliente VPN desde el portal de software.\n2. Inicia sesión con tu correo institucional.\n3. Elige el perfil «Corporativo» y conecta.\n\nSi aparece un error de certificado, comprueba que la fecha y hora del equipo sean correctas."),
+        ("La impresora no imprime", "Equipos y laboratorios", "impresora imprimir cola atasco papel",
+         "1. Revisa que tenga papel y que no haya atascos.\n2. Cancela los trabajos atascados en la cola de impresión.\n3. Apaga la impresora 30 segundos y vuelve a encenderla.\n4. Si el problema continúa, abre un ticket indicando el modelo y la ubicación.")
+    ];
+
     // Email local part, names, role
     private static readonly (string Local, string Nombres, string Apellidos, string Rol)[] UsuariosDemo =
     [
@@ -74,7 +87,10 @@ public sealed class DatabaseInitializer(
             await SeedDemoUsersAsync(ct);
 
         if (admin is not null)
+        {
             await SeedServiciosAsync(admin, ct);
+            await SeedArticulosAsync(admin, ct);
+        }
         else
             logger.LogInformation("No admin account configured: the service catalog was not seeded");
     }
@@ -148,6 +164,24 @@ public sealed class DatabaseInitializer(
                 Area = s.Area,
                 ResponsableId = responsable.Id,
                 SLAId = slas[s.Sla].Id
+            });
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task SeedArticulosAsync(Usuario autor, CancellationToken ct)
+    {
+        var existentes = await db.ArticulosBDC.Select(a => a.Titulo).ToListAsync(ct);
+        foreach (var a in Articulos.Where(a => !existentes.Contains(a.Titulo)))
+        {
+            db.ArticulosBDC.Add(new ArticuloBDC
+            {
+                Titulo = a.Titulo,
+                Categoria = a.Categoria,
+                PalabrasClave = a.Claves,
+                Contenido = a.Contenido,
+                AutorId = autor.Id,
+                EsPublico = true
             });
         }
         await db.SaveChangesAsync(ct);

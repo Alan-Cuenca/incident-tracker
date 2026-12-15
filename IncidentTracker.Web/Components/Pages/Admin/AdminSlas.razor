@@ -1,0 +1,184 @@
+@page "/admin/slas"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Enums
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<AdminSlas> Logger
+
+<PageTitle>Administración · SLAs</PageTitle>
+
+<h1 class="h3 mb-3">Administración</h1>
+<AdminTabs />
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (!EsAdmin)
+{
+    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+}
+else
+{
+    <p class="text-muted">
+        El plazo de un ticket lo fija el SLA activo de su prioridad (si la prioridad no tiene uno, el del servicio).
+        Los cambios solo afectan a los tickets que se abran después.
+    </p>
+
+    @if (aviso is not null)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-primary btn-sm" @onclick="Nuevo">Nuevo SLA</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Nombre</th><th>Prioridad</th><th class="text-end">1.ª respuesta</th><th class="text-end">Resolución</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in slas)
+                {
+                    <tr class="@(s.EsActivo ? "" : "text-muted")">
+                        <td>@s.Nombre<div class="small text-muted">@s.Descripcion</div></td>
+                        <td><PrioridadBadge Prioridad="s.PrioridadAplicable" /></td>
+                        <td class="text-end">@s.TiempoRespuestaHoras h</td>
+                        <td class="text-end">@s.TiempoResolucionHoras h</td>
+                        <td>@(s.EsActivo ? "Activo" : "Inactivo")</td>
+                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">Editar</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (form is not null)
+    {
+        <div class="card mt-3">
+            <div class="card-header">@(form.Id == 0 ? "Nuevo SLA" : $"Editar {form.Nombre}")</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="nombre">Nombre</label>
+                        <input id="nombre" class="form-control" @bind="form.Nombre" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="prioridad">Prioridad a la que aplica</label>
+                        <select id="prioridad" class="form-select" @bind="form.PrioridadAplicable">
+                            @foreach (var p in Enum.GetValues<PrioridadTicket>().OrderByDescending(p => (int)p))
+                            {
+                                <option value="@p">@p</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="descripcion">Descripción</label>
+                        <input id="descripcion" class="form-control" @bind="form.Descripcion" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="respuesta">Primera respuesta (horas)</label>
+                        <input id="respuesta" type="number" min="1" class="form-control" @bind="form.TiempoRespuestaHoras" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="resolucion">Resolución (horas)</label>
+                        <input id="resolucion" type="number" min="1" class="form-control" @bind="form.TiempoResolucionHoras" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="activo" class="form-check-input" type="checkbox" @bind="form.EsActivo" />
+                            <label class="form-check-label" for="activo">Activo (solo puede haber uno activo por prioridad)</label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">Cancelar</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private UsuarioDto? yo;
+    private List<SlaDto> slas = new();
+    private SaveSlaDto? form;
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+    private string? aviso;
+
+    private bool EsAdmin => yo is not null && yo.TiposRol.Contains(TipoRol.Administrador);
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        if (EsAdmin)
+            await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            slas = (await Svc.RunAsync<IAdministracionService, IEnumerable<SlaDto>>(s => s.ListarSlasAsync(yo!))).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load the SLAs");
+            error = "No se pudieron cargar los SLAs.";
+        }
+    }
+
+    private void Nuevo()
+    {
+        error = aviso = null;
+        form = new SaveSlaDto();
+    }
+
+    private void Editar(SlaDto s)
+    {
+        error = aviso = null;
+        form = new SaveSlaDto
+        {
+            Id = s.Id, Nombre = s.Nombre, Descripcion = s.Descripcion, TiempoRespuestaHoras = s.TiempoRespuestaHoras,
+            TiempoResolucionHoras = s.TiempoResolucionHoras, PrioridadAplicable = s.PrioridadAplicable, EsActivo = s.EsActivo
+        };
+    }
+
+    private async Task Guardar()
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            var dto = form!;
+            var guardado = await Svc.RunAsync<IAdministracionService, SlaDto>(s => s.GuardarSlaAsync(yo!, dto));
+            aviso = $"SLA «{guardado.Nombre}» guardado.";
+            form = null;
+            await CargarAsync();
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the SLA");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

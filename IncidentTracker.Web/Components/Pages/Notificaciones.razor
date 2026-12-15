@@ -1,9 +1,11 @@
 @page "/notificaciones"
 @attribute [Authorize]
+@implements IDisposable
 @using IncidentTracker.Application.DTOs
 @using IncidentTracker.Application.Interfaces
 @inject CurrentUserService Current
 @inject ScopedServiceRunner Svc
+@inject UserNotificationHub Avisos
 
 <PageTitle>Notificaciones</PageTitle>
 
@@ -53,13 +55,24 @@ else
     private UsuarioDto? yo;
     private List<NotificacionDto> notificaciones = new();
     private bool cargando = true;
+    private IDisposable? suscripcion;
 
     protected override async Task OnInitializedAsync()
     {
         yo = await Current.GetAsync();
         await CargarAsync();
         cargando = false;
+
+        // New notifications show up here as they arrive.
+        if (yo is not null)
+            suscripcion = Avisos.Suscribir(yo.Id, () => InvokeAsync(async () =>
+            {
+                await CargarAsync();
+                StateHasChanged();
+            }));
     }
+
+    public void Dispose() => suscripcion?.Dispose();
 
     private async Task CargarAsync()
     {

@@ -136,6 +136,40 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.ToTable("CatalogosServicio", (string)null);
                 });
 
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.ComentarioTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EsInterno")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("ComentariosTicket", (string)null);
+                });
+
             modelBuilder.Entity("IncidentTracker.Domain.Entities.HistorialTicket", b =>
                 {
                     b.Property<int>("Id")
@@ -322,7 +356,13 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaPrimeraRespuesta")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("FechaResolucion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaVencimientoRespuesta")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaVencimientoSLA")
@@ -341,6 +381,12 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
 
                     b.Property<int>("Prioridad")
                         .HasColumnType("int");
+
+                    b.Property<bool>("RespuestaVencidaNotificada")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SlaVencidoNotificado")
+                        .HasColumnType("bit");
 
                     b.Property<string>("SolucionAplicada")
                         .HasMaxLength(4000)
@@ -696,6 +742,25 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.Navigation("Responsable");
 
                     b.Navigation("SLA");
+                });
+
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.ComentarioTicket", b =>
+                {
+                    b.HasOne("IncidentTracker.Domain.Entities.Ticket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IncidentTracker.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ticket");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("IncidentTracker.Domain.Entities.HistorialTicket", b =>

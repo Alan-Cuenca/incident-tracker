@@ -6,7 +6,7 @@ namespace IncidentTracker.Infrastructure.Repositories;
 
 public class CatalogoServicioRepository(ApplicationDbContext db) : ICatalogoServicioRepository
 {
-    private IQueryable<CatalogoServicio> ConSla() => db.CatalogosServicio.Include(c => c.SLA);
+    private IQueryable<CatalogoServicio> ConSla() => db.CatalogosServicio.Include(c => c.SLA).Include(c => c.Responsable);
 
     public Task<CatalogoServicio?> GetByIdAsync(int id) => ConSla().FirstOrDefaultAsync(c => c.Id == id);
 

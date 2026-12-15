@@ -1,0 +1,131 @@
+@page "/conocimiento/{Id:int}"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Application.Security
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject NavigationManager Navigation
+@inject ILogger<ArticuloDetail> Logger
+
+<PageTitle>@(articulo?.Titulo ?? "Artículo")</PageTitle>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (articulo is null || yo is null)
+{
+    <div class="alert alert-warning">No se encontró el artículo #@Id, o no tienes acceso a él.</div>
+    <a href="conocimiento">Volver a la base de conocimiento</a>
+}
+else
+{
+    <a href="conocimiento" class="small">&larr; Base de conocimiento</a>
+    <h1 class="h3 mt-1">
+        @articulo.Titulo
+        <span class="badge text-bg-secondary">@articulo.Categoria</span>
+        @if (!articulo.EsPublico)
+        {
+            <span class="badge text-bg-warning" title="Solo lo ve el personal de soporte">Interno</span>
+        }
+    </h1>
+    <p class="text-muted small">
+        @articulo.AutorNombre · publicado @Format.Fecha(articulo.FechaCreacion)
+        @if (articulo.FechaActualizacion is not null)
+        {
+            <span> · actualizado @Format.Fecha(articulo.FechaActualizacion)</span>
+        }
+        @if (articulo.ContadorUsos > 0)
+        {
+            <span> · ayudó en @articulo.ContadorUsos @(articulo.ContadorUsos == 1 ? "ticket" : "tickets")</span>
+        }
+    </p>
+
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="card mb-3">
+        <div class="card-body" style="white-space: pre-wrap">@articulo.Contenido</div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(articulo.PalabrasClave))
+    {
+        <p class="small text-muted">Palabras clave: @articulo.PalabrasClave</p>
+    }
+
+    @if (ArticuloPermissions.PuedeEditar(yo, articulo))
+    {
+        @if (confirmando)
+        {
+            <span class="me-2">¿Eliminar este artículo? No se puede deshacer.</span>
+            <button class="btn btn-danger btn-sm" disabled="@ocupado" @onclick="Eliminar">Sí, eliminar</button>
+            <button class="btn btn-link btn-sm" @onclick="() => confirmando = false">No</button>
+        }
+        else
+        {
+            <a class="btn btn-outline-primary btn-sm" href="conocimiento/@Id/editar">Editar</a>
+            <button class="btn btn-outline-danger btn-sm" @onclick="() => confirmando = true">Eliminar</button>
+        }
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private UsuarioDto? yo;
+    private ArticuloDto? articulo;
+    private bool cargando = true;
+    private bool ocupado;
+    private bool confirmando;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        error = null;
+        confirmando = false;
+        try
+        {
+            yo = await Current.GetAsync();
+            var actor = yo;
+            articulo = actor is null ? null : await Svc.RunAsync<IConocimientoService, ArticuloDto?>(s => s.GetAsync(actor, Id));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load article {ArticleId}", Id);
+            articulo = null;
+        }
+        cargando = false;
+    }
+
+    private async Task Eliminar()
+    {
+        ocupado = true;
+        error = null;
+        try
+        {
+            var actor = yo!;
+            await Svc.RunAsync<IConocimientoService>(s => s.EliminarAsync(actor, Id));
+            Navigation.NavigateTo("conocimiento");
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+            confirmando = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not delete article {ArticleId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            confirmando = false;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

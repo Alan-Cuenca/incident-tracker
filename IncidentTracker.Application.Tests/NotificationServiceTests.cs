@@ -1,3 +1,4 @@
+using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Application.Services;
 using IncidentTracker.Domain.Entities;
 using IncidentTracker.Domain.Enums;
@@ -94,5 +95,126 @@ public class NotificationServiceTests
         await _sut.NotificarEnTiempoRealAsync(7, new string('x', 900));
 
         await _notificaciones.Received(1).CreateAsync(Arg.Is<Notificacion>(n => n.Mensaje.Length == 500 && n.TicketId == null));
+    }
+
+    // ---------- Tiempo real ----------
+
+    [Fact]
+    public async Task StoredNotification_IsAnnouncedToTheRecipientInRealTime_AfterItIsSaved()
+    {
+        var tiempoReal = Substitute.For<IRealtimeNotifier>();
+        var sut = new NotificationService(_notificaciones, _tickets, _usuarios, _roles, NullLogger<NotificationService>.Instance, tiempoReal);
+
+        await sut.EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        Received.InOrder(() =>
+        {
+            _notificaciones.CreateAsync(Arg.Any<Notificacion>());
+            tiempoReal.NuevaNotificacionAsync(7);
+        });
+    }
+
+    [Fact]
+    public async Task RealTimeFailure_DoesNotLoseTheNotification_NorStopTheOthers()
+    {
+        HayUnSupervisor(TipoRol.SPOC, 1, 3);
+        _tickets.GetByIdAsync(1).Returns(new Ticket { Id = 1, Titulo = "Sin red", UsuarioAsignadoId = 7 });
+        var tiempoReal = Substitute.For<IRealtimeNotifier>();
+        tiempoReal.NuevaNotificacionAsync(Arg.Any<int>()).ThrowsAsync(new InvalidOperationException("circuito cerrado"));
+        var sut = new NotificationService(_notificaciones, _tickets, _usuarios, _roles, NullLogger<NotificationService>.Instance, tiempoReal);
+
+        var ex = await Record.ExceptionAsync(() => sut.EnviarNotificacionSLAVencidoAsync(1));
+
+        Assert.Null(ex);
+        await _notificaciones.Received(2).CreateAsync(Arg.Any<Notificacion>()); // supervisor and assignee
+    }
+
+    [Fact]
+    public async Task WithoutARealTimeChannel_NotificationsStillWork()
+    {
+        var ex = await Record.ExceptionAsync(() => _sut.EnviarNotificacionTicketAsignadoAsync(1, 7));
+
+        Assert.Null(ex);
+        await _notificaciones.Received(1).CreateAsync(Arg.Any<Notificacion>());
+    }
+
+    // ---------- Correo ----------
+
+    private NotificationService ConCorreo(ICorreoService correo) =>
+        new(_notificaciones, _tickets, _usuarios, _roles, NullLogger<NotificationService>.Instance, null, correo);
+
+    private static ICorreoService UnCorreo(bool notificaciones = true, string urlBase = "https://soporte.test")
+    {
+        var correo = Substitute.For<ICorreoService>();
+        correo.Habilitado.Returns(true);
+        correo.EnviarNotificaciones.Returns(notificaciones);
+        correo.UrlBase.Returns(urlBase);
+        return correo;
+    }
+
+    [Fact]
+    public async Task Email_EachNotificationIsAlsoQueuedForTheRecipientsMailbox_WithALinkToTheTicket()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true });
+
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        await correo.Received(1).EncolarAsync("tomas@test.local",
+            Arg.Is<string>(a => a.Contains("Sin red")),
+            Arg.Is<string>(c => c.Contains("https://soporte.test/tickets/1")));
+    }
+
+    [Fact]
+    public async Task Email_TextTypedByUsersIsHtmlEncoded()
+    {
+        var correo = UnCorreo();
+        _tickets.GetByIdAsync(1).Returns(new Ticket { Id = 1, Titulo = "<script>alert(1)</script>", UsuarioAsignadoId = 7 });
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true });
+
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        await correo.Received(1).EncolarAsync(Arg.Any<string>(), Arg.Any<string>(),
+            Arg.Is<string>(c => !c.Contains("<script>") && c.Contains("&lt;script&gt;")));
+    }
+
+    [Fact]
+    public async Task Email_WithoutABaseUrl_TheMessageGoesOutWithoutALink()
+    {
+        var correo = UnCorreo(urlBase: "");
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true });
+
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        await correo.Received(1).EncolarAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Is<string>(c => !c.Contains("<a ")));
+    }
+
+    [Fact]
+    public async Task Email_IsSkippedWhenNotificationMailIsOff_OrTheUserCannotReceiveIt()
+    {
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true });
+        var apagado = UnCorreo(notificaciones: false);
+        await ConCorreo(apagado).EnviarNotificacionTicketAsignadoAsync(1, 7);
+        await apagado.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = false });
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "", EsActivo = true });
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+        await correo.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task Email_FailureDoesNotLoseTheStoredNotification()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true });
+        correo.EncolarAsync(default!, default!, default!).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("cola cerrada")));
+
+        var ex = await Record.ExceptionAsync(() => ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7));
+
+        Assert.Null(ex);
+        await _notificaciones.Received(1).CreateAsync(Arg.Any<Notificacion>());
     }
 }

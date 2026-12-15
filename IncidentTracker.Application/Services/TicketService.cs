@@ -11,6 +11,10 @@ using System.Text;
 
 namespace IncidentTracker.Application.Services;
 
+/// <summary>
+/// Ticket use cases. Every operation that changes data runs inside <see cref="IUnitOfWork"/>: all its saves
+/// (ticket, history, workload) commit or roll back together, and notifications go out only after the commit.
+/// </summary>
 public class TicketService : ITicketService
 {
     private readonly ITicketRepository _ticketRepository;
@@ -18,19 +22,25 @@ public class TicketService : ITicketService
     private readonly ICatalogoServicioRepository _catalogoRepository;
     private readonly INotificationService _notificationService;
     private readonly IValidator<CreateTicketDto> _createValidator;
+    private readonly IUnitOfWork _uow;
+    private readonly ISlaRepository _slaRepository;
 
     public TicketService(
         ITicketRepository ticketRepository,
         IUsuarioRepository usuarioRepository,
         ICatalogoServicioRepository catalogoRepository,
         INotificationService notificationService,
-        IValidator<CreateTicketDto> createValidator)
+        IValidator<CreateTicketDto> createValidator,
+        IUnitOfWork unitOfWork,
+        ISlaRepository slaRepository)
     {
         _ticketRepository = ticketRepository;
         _usuarioRepository = usuarioRepository;
         _catalogoRepository = catalogoRepository;
         _notificationService = notificationService;
         _createValidator = createValidator;
+        _uow = unitOfWork;
+        _slaRepository = slaRepository;
     }
 
     public async Task<TicketDto?> GetByIdAsync(int id)
@@ -51,48 +61,54 @@ public class TicketService : ITicketService
         if (!validacion.IsValid)
             throw new TicketValidationException(string.Join("; ", validacion.Errors.Select(e => e.ErrorMessage)));
 
-        var catalogo = await _catalogoRepository.GetByIdAsync(createTicketDto.CatalogoServicioId);
-        if (catalogo == null)
-            throw new TicketValidationException("Catálogo de servicio no encontrado");
-
-        var ticket = new Ticket
+        return await _uow.ExecuteAsync(async () =>
         {
-            Titulo = createTicketDto.Titulo,
-            Descripcion = createTicketDto.Descripcion,
-            UsuarioCreadorId = usuarioCreadorId,
-            CatalogoServicioId = createTicketDto.CatalogoServicioId,
-            Prioridad = createTicketDto.Prioridad,
-            Estado = EstadoTicket.Nuevo,
-            NivelActual = NivelSoporte.Tecnico,
-            HashProblema = GenerarHashProblema(createTicketDto.Titulo, createTicketDto.Descripcion)
-        };
+            var catalogo = await _catalogoRepository.GetByIdAsync(createTicketDto.CatalogoServicioId);
+            if (catalogo == null)
+                throw new TicketValidationException("Catálogo de servicio no encontrado");
 
-        // Calcular fecha de vencimiento SLA
-        ticket.FechaVencimientoSLA = ticket.FechaCreacion.AddHours(catalogo.SLA.TiempoResolucionHoras);
+            var ticket = new Ticket
+            {
+                Titulo = createTicketDto.Titulo,
+                Descripcion = createTicketDto.Descripcion,
+                UsuarioCreadorId = usuarioCreadorId,
+                CatalogoServicioId = createTicketDto.CatalogoServicioId,
+                Prioridad = createTicketDto.Prioridad,
+                Estado = EstadoTicket.Nuevo,
+                NivelActual = NivelSoporte.Tecnico,
+                HashProblema = GenerarHashProblema(createTicketDto.Titulo, createTicketDto.Descripcion)
+            };
 
-        var ticketCreado = await _ticketRepository.CreateAsync(ticket);
-        
-        // Agregar al historial
-        ticketCreado.Historial.Add(new HistorialTicket
-        {
-            TicketId = ticketCreado.Id,
-            UsuarioId = usuarioCreadorId,
-            Accion = TipoAccionTicket.Creacion,
-            Descripcion = "Ticket creado"
+            // The SLA of the ticket's priority sets the deadlines; a priority without an SLA of its own
+            // falls back to the SLA of the catalog service.
+            var sla = await _slaRepository.GetActivoPorPrioridadAsync(ticket.Prioridad) ?? catalogo.SLA;
+            ticket.FechaVencimientoSLA = ticket.FechaCreacion.AddHours(sla.TiempoResolucionHoras);
+            if (sla.TiempoRespuestaHoras > 0)
+                ticket.FechaVencimientoRespuesta = ticket.FechaCreacion.AddHours(sla.TiempoRespuestaHoras);
+
+            var ticketCreado = await _ticketRepository.CreateAsync(ticket);
+
+            ticketCreado.Historial.Add(new HistorialTicket
+            {
+                TicketId = ticketCreado.Id,
+                UsuarioId = usuarioCreadorId,
+                Accion = TipoAccionTicket.Creacion,
+                Descripcion = "Ticket creado"
+            });
+
+            await _ticketRepository.UpdateAsync(ticketCreado);
+
+            // Hand the ticket to the least-loaded first-tier agent. With nobody available it stays
+            // "Nuevo" and unassigned, so a SPOC can pick it up from the unassigned list.
+            var agente = await _usuarioRepository.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico);
+            if (agente is not null)
+                return await AsignarAsync(ticketCreado.Id, agente.Id, null);
+
+            return ticketCreado.ToDto();
         });
-
-        await _ticketRepository.UpdateAsync(ticketCreado);
-
-        // Hand the ticket to the least-loaded first-tier agent. With nobody available it stays
-        // "Nuevo" and unassigned, so a SPOC can pick it up from the unassigned list.
-        var agente = await _usuarioRepository.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico);
-        if (agente is not null)
-            return await AsignarAsync(ticketCreado.Id, agente.Id, null);
-
-        return ticketCreado.ToDto();
     }
 
-    public async Task<TicketDto> AsignarAutomaticoAsync(int ticketId)
+    public Task<TicketDto> AsignarAutomaticoAsync(int ticketId) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -105,9 +121,9 @@ public class TicketService : ITicketService
 
         // Automatic assignment is done by the system, not by the assignee.
         return await AsignarAsync(ticketId, usuarioDisponible.Id, null);
-    }
+    });
 
-    public async Task<TicketDto> EscalarAsync(int ticketId, int? usuarioId, string motivo)
+    public Task<TicketDto> EscalarAsync(int ticketId, int? usuarioId, string motivo) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -129,8 +145,8 @@ public class TicketService : ITicketService
         ticket.ContadorEscalamiento++;
         ticket.Estado = EstadoTicket.Escalado;
         ticket.UsuarioAsignadoId = null; // Se reasignará automáticamente
+        RegistrarPrimeraRespuesta(ticket, usuarioId);
 
-        // Agregar al historial
         ticket.Historial.Add(new HistorialTicket
         {
             TicketId = ticketId,
@@ -149,13 +165,14 @@ public class TicketService : ITicketService
 
         // Asignar automáticamente en el nuevo nivel
         var ticketAsignado = await AsignarAutomaticoAsync(ticketId);
-        
-        await _notificationService.EnviarNotificacionTicketEscaladoAsync(ticketId, ticketAsignado.UsuarioAsignadoId!.Value);
+
+        var nuevoAsignado = ticketAsignado.UsuarioAsignadoId!.Value;
+        await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionTicketEscaladoAsync(ticketId, nuevoAsignado));
 
         return ticketAsignado;
-    }
+    });
 
-    public async Task<IEnumerable<TicketDto>> DetectarRecurrentesAsync()
+    public Task<IEnumerable<TicketDto>> DetectarRecurrentesAsync() => _uow.ExecuteAsync(async () =>
     {
         var todosLosTickets = await _ticketRepository.GetAllAsync();
         var ticketsRecurrentes = new List<Ticket>();
@@ -173,14 +190,15 @@ public class TicketService : ITicketService
                 {
                     ticket.EsRecurrente = true;
                     await _ticketRepository.UpdateAsync(ticket);
-                    await _notificationService.EnviarNotificacionProblemaRecurrenteAsync(ticket.Id);
+                    var ticketId = ticket.Id;
+                    await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionProblemaRecurrenteAsync(ticketId));
                 }
                 ticketsRecurrentes.Add(ticket);
             }
         }
 
         return ticketsRecurrentes.ToDtos();
-    }
+    });
 
     private string GenerarHashProblema(string titulo, string descripcion)
     {
@@ -200,14 +218,13 @@ public class TicketService : ITicketService
     {
         // Implementación simple - en producción usarías NLP más sofisticado
         var palabrasComunes = new HashSet<string> { "el", "la", "los", "las", "un", "una", "de", "del", "en", "con", "por", "para", "que", "se", "es", "no", "tiene", "hay" };
-        
+
         return texto.Split(new[] { ' ', '.', ',', ';', ':', '!', '?' }, StringSplitOptions.RemoveEmptyEntries)
             .Where(p => p.Length > 3 && !palabrasComunes.Contains(p))
             .Take(10)
             .ToList();
     }
 
-    // Implementar los métodos restantes...
     public async Task<IEnumerable<TicketDto>> GetByUsuarioAsync(int usuarioId) =>
         (await _ticketRepository.GetByUsuarioCreadorAsync(usuarioId)).ToDtos();
 
@@ -217,7 +234,7 @@ public class TicketService : ITicketService
     public async Task<IEnumerable<TicketDto>> GetSinAsignarAsync() =>
         (await _ticketRepository.GetSinAsignarAsync()).ToDtos();
 
-    public async Task<TicketDto> AsignarAsync(int ticketId, int usuarioAsignadoId, int? usuarioAsignadorId)
+    public Task<TicketDto> AsignarAsync(int ticketId, int usuarioAsignadoId, int? usuarioAsignadorId) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -254,12 +271,12 @@ public class TicketService : ITicketService
             await _usuarioRepository.ActualizarCargaTrabajoAsync(usuarioAsignadoId, 1);
         }
 
-        await _notificationService.EnviarNotificacionTicketAsignadoAsync(ticketId, usuarioAsignadoId);
+        await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionTicketAsignadoAsync(ticketId, usuarioAsignadoId));
 
         return ticketActualizado.ToDto();
-    }
+    });
 
-    public async Task<TicketDto> ResolverAsync(int ticketId, string solucion, int usuarioId)
+    public Task<TicketDto> ResolverAsync(int ticketId, string solucion, int usuarioId) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -269,6 +286,7 @@ public class TicketService : ITicketService
         ticket.SolucionAplicada = solucion;
         ticket.Estado = EstadoTicket.Resuelto;
         ticket.FechaResolucion = DateTime.UtcNow;
+        RegistrarPrimeraRespuesta(ticket, usuarioId);
 
         ticket.Historial.Add(new HistorialTicket
         {
@@ -282,12 +300,14 @@ public class TicketService : ITicketService
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
         if (ticket.UsuarioAsignadoId is int asignadoId)
             await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, -1);
-        await _notificationService.EnviarNotificacionTicketResueltoAsync(ticketId, ticket.UsuarioCreadorId);
+
+        var creadorId = ticket.UsuarioCreadorId;
+        await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionTicketResueltoAsync(ticketId, creadorId));
 
         return ticketActualizado.ToDto();
-    }
+    });
 
-    public async Task<TicketDto> CerrarAsync(int ticketId, int usuarioId)
+    public Task<TicketDto> CerrarAsync(int ticketId, int usuarioId) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -296,6 +316,7 @@ public class TicketService : ITicketService
 
         var estabaAbierto = EstaAbierto(ticket.Estado);
         ticket.Estado = EstadoTicket.Cerrado;
+        RegistrarPrimeraRespuesta(ticket, usuarioId);
 
         ticket.Historial.Add(new HistorialTicket
         {
@@ -310,9 +331,9 @@ public class TicketService : ITicketService
         if (estabaAbierto && ticket.UsuarioAsignadoId is int asignadoId)
             await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, -1);
         return ticketActualizado.ToDto();
-    }
+    });
 
-    public async Task<TicketDto> CambiarEstadoAsync(int ticketId, EstadoTicket nuevoEstado, int usuarioId)
+    public Task<TicketDto> CambiarEstadoAsync(int ticketId, EstadoTicket nuevoEstado, int usuarioId) => _uow.ExecuteAsync(async () =>
     {
         var ticket = await _ticketRepository.GetByIdAsync(ticketId);
         if (ticket == null)
@@ -321,6 +342,7 @@ public class TicketService : ITicketService
 
         var estadoAnterior = ticket.Estado;
         ticket.Estado = nuevoEstado;
+        RegistrarPrimeraRespuesta(ticket, usuarioId);
 
         ticket.Historial.Add(new HistorialTicket
         {
@@ -346,33 +368,68 @@ public class TicketService : ITicketService
         }
 
         return ticketActualizado.ToDto();
-    }
+    });
 
     public async Task ProcesarTicketsVencidosAsync()
     {
-        var ticketsVencidos = await _ticketRepository.GetVencidosSLAAsync();
-        foreach (var ticket in ticketsVencidos)
+        // Each ticket is handled on its own, so one failure never blocks the rest, and a ticket is
+        // flagged as handled so the next run does not notify (or escalate) it again.
+        var vencidos = (await _ticketRepository.GetVencidosSLAAsync()).Select(t => t.Id).ToList();
+        foreach (var ticketId in vencidos)
         {
-            // A resolved / closed / cancelled ticket can no longer breach its SLA.
-            if (!EstaAbierto(ticket.Estado))
-                continue;
+            var escalar = await _uow.ExecuteAsync(async () =>
+            {
+                var ticket = await _ticketRepository.GetByIdAsync(ticketId);
+                // A resolved / closed / cancelled ticket can no longer breach its SLA.
+                if (ticket is null || !EstaAbierto(ticket.Estado) || ticket.SlaVencidoNotificado)
+                    return false;
 
-            await _notificationService.EnviarNotificacionSLAVencidoAsync(ticket.Id);
+                ticket.SlaVencidoNotificado = true;
+                await _ticketRepository.UpdateAsync(ticket);
+                await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionSLAVencidoAsync(ticketId));
 
-            // Auto-escalar si es crítico
-            if (ticket.Prioridad == PrioridadTicket.Critica || ticket.Prioridad == PrioridadTicket.Urgente)
+                return ticket.Prioridad is PrioridadTicket.Critica or PrioridadTicket.Urgente;
+            });
+
+            // Auto-escalar si es crítico. A separate unit of work: if there is nowhere to escalate to,
+            // that attempt rolls back without losing the "SLA expired" flag above.
+            if (escalar)
             {
                 try
                 {
                     // No user is behind an automatic escalation.
-                    await EscalarAsync(ticket.Id, null, "Escalamiento automático por SLA vencido");
+                    await EscalarAsync(ticketId, null, "Escalamiento automático por SLA vencido");
                 }
                 catch (AsignacionException)
                 {
-                    // Ya está en el nivel máximo
+                    // Ya está en el nivel máximo, o no hay nadie disponible en el siguiente nivel
                 }
             }
         }
+
+        // First-response deadline: nobody from support has acted on the ticket in time.
+        var sinRespuesta = (await _ticketRepository.GetRespuestaVencidaAsync()).Select(t => t.Id).ToList();
+        foreach (var ticketId in sinRespuesta)
+        {
+            await _uow.ExecuteAsync(async () =>
+            {
+                var ticket = await _ticketRepository.GetByIdAsync(ticketId);
+                if (ticket is null || !EstaAbierto(ticket.Estado)
+                    || ticket.FechaPrimeraRespuesta is not null || ticket.RespuestaVencidaNotificada)
+                    return;
+
+                ticket.RespuestaVencidaNotificada = true;
+                await _ticketRepository.UpdateAsync(ticket);
+                await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionRespuestaVencidaAsync(ticketId));
+            });
+        }
+    }
+
+    /// <summary>Support's first action on a ticket (by someone other than the requester) stops the response clock.</summary>
+    private static void RegistrarPrimeraRespuesta(Ticket ticket, int? usuarioId)
+    {
+        if (ticket.FechaPrimeraRespuesta is null && usuarioId is int id && id != ticket.UsuarioCreadorId)
+            ticket.FechaPrimeraRespuesta = DateTime.UtcNow;
     }
 
     /// <summary>Open = still being worked on. Resuelto, Cerrado and Cancelado hold no workload.</summary>

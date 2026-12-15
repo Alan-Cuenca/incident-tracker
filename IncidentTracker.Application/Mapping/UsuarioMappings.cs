@@ -14,6 +14,7 @@ public static class UsuarioMappings
         Telefono = usuario.Telefono,
         Departamento = usuario.Departamento,
         Cargo = usuario.Cargo,
+        EsActivo = usuario.EsActivo,
         CargaTrabajoActual = usuario.CargaTrabajoActual,
         Roles = RolesActivos(usuario).Select(r => r.Nombre).ToList(),
         TiposRol = RolesActivos(usuario).Select(r => r.Tipo).Distinct().ToList(),

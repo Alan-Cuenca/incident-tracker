@@ -41,7 +41,7 @@ else
 
         <div class="mb-3">
             <label class="form-label" for="servicio">Servicio</label>
-            <InputSelect id="servicio" class="form-select" @bind-Value="modelo.CatalogoServicioId">
+            <InputSelect id="servicio" class="form-select" @bind-Value="modelo.CatalogoServicioId" @bind-Value:after="ActualizarPlazoAsync">
                 <option value="0">Selecciona un servicio…</option>
                 @foreach (var grupo in catalogo.GroupBy(c => c.Area))
                 {
@@ -55,7 +55,7 @@ else
             </InputSelect>
             @if (Seleccionado is { } s)
             {
-                <div class="form-text">@s.Descripcion — objetivo de resolución: @s.TiempoResolucionHoras h (SLA @s.SlaNombre).</div>
+                <div class="form-text">@s.Descripcion</div>
             }
         </div>
 
@@ -72,12 +72,18 @@ else
 
         <div class="mb-4">
             <label class="form-label" for="prioridad">Prioridad</label>
-            <InputSelect id="prioridad" class="form-select" @bind-Value="modelo.Prioridad">
+            <InputSelect id="prioridad" class="form-select" @bind-Value="modelo.Prioridad" @bind-Value:after="ActualizarPlazoAsync">
                 @foreach (var p in Enum.GetValues<PrioridadTicket>())
                 {
                     <option value="@p">@p</option>
                 }
             </InputSelect>
+            @if (plazo is not null)
+            {
+                <div class="form-text" id="plazo">
+                    Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h (SLA «@plazo.SlaNombre»).
+                </div>
+            }
         </div>
 
         <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? "Enviando…" : "Crear ticket")</button>
@@ -90,11 +96,21 @@ else
     private readonly List<string> errores = new();
     private List<CatalogoServicioDto>? catalogo;
     private bool enviando;
+    private PlazoSlaDto? plazo;
 
     private CatalogoServicioDto? Seleccionado => catalogo?.FirstOrDefault(c => c.Id == modelo.CatalogoServicioId);
 
     protected override async Task OnInitializedAsync() =>
         catalogo = (await Svc.RunAsync<ICatalogoService, IEnumerable<CatalogoServicioDto>>(s => s.GetActivosAsync())).ToList();
+
+    private async Task ActualizarPlazoAsync()
+    {
+        var id = modelo.CatalogoServicioId;
+        var prioridad = modelo.Prioridad;
+        plazo = id <= 0
+            ? null
+            : await Svc.RunAsync<ICatalogoService, PlazoSlaDto?>(s => s.GetPlazoAsync(id, prioridad));
+    }
 
     private async Task EnviarAsync()
     {

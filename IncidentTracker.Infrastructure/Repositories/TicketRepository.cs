@@ -53,8 +53,20 @@ public class TicketRepository(ApplicationDbContext db) : ITicketRepository
         var ahora = DateTime.UtcNow;
         // Tracked on purpose: the service may escalate these tickets straight away.
         return await ConReferencias()
-            .Where(t => t.FechaVencimientoSLA != null && t.FechaVencimientoSLA < ahora && !EstadosFinales.Contains(t.Estado))
+            .Where(t => t.FechaVencimientoSLA != null && t.FechaVencimientoSLA < ahora
+                        && !t.SlaVencidoNotificado && !EstadosFinales.Contains(t.Estado))
             .OrderBy(t => t.FechaVencimientoSLA)
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<Ticket>> GetRespuestaVencidaAsync()
+    {
+        var ahora = DateTime.UtcNow;
+        return await ConReferencias()
+            .Where(t => t.FechaVencimientoRespuesta != null && t.FechaVencimientoRespuesta < ahora
+                        && t.FechaPrimeraRespuesta == null && !t.RespuestaVencidaNotificada
+                        && !EstadosFinales.Contains(t.Estado))
+            .OrderBy(t => t.FechaVencimientoRespuesta)
             .ToListAsync();
     }
 
