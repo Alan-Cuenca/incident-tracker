@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36414.22
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Application", "IncidentTracker.Application\IncidentTracker.Application.csproj", "{48CD0A2C-A4B3-E898-C429-BF4355AF6410}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Domain", "IncidentTracker.Domain\IncidentTracker.Domain.csproj", "{54680A82-B1D8-3079-ADFE-C3DD8EC7CACB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Application.Tests", "IncidentTracker.Application.Tests\IncidentTracker.Application.Tests.csproj", "{DC071BD7-7130-44EF-A461-3365E734CACC}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{54680A82-B1D8-3079-ADFE-C3DD8EC7CACB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{54680A82-B1D8-3079-ADFE-C3DD8EC7CACB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{54680A82-B1D8-3079-ADFE-C3DD8EC7CACB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DC071BD7-7130-44EF-A461-3365E734CACC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DC071BD7-7130-44EF-A461-3365E734CACC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DC071BD7-7130-44EF-A461-3365E734CACC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DC071BD7-7130-44EF-A461-3365E734CACC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

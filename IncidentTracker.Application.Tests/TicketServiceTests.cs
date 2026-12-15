@@ -1,0 +1,222 @@
+using IncidentTracker.Application.DTOs;
+using IncidentTracker.Application.Interfaces;
+using IncidentTracker.Application.Services;
+using IncidentTracker.Domain.Entities;
+using IncidentTracker.Domain.Enums;
+using IncidentTracker.Domain.Exceptions;
+using IncidentTracker.Domain.Interfaces;
+using NSubstitute;
+
+namespace IncidentTracker.Application.Tests;
+
+public class TicketServiceTests
+{
+    private readonly ITicketRepository _tickets = Substitute.For<ITicketRepository>();
+    private readonly IUsuarioRepository _usuarios = Substitute.For<IUsuarioRepository>();
+    private readonly ICatalogoServicioRepository _catalogos = Substitute.For<ICatalogoServicioRepository>();
+    private readonly INotificationService _notifications = Substitute.For<INotificationService>();
+    private readonly TicketService _sut;
+
+    public TicketServiceTests()
+    {
+        // Repositories echo back whatever they are asked to persist.
+        _tickets.CreateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
+        _tickets.UpdateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
+        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications);
+    }
+
+    private static Ticket NewTicket(int id = 1, NivelSoporte nivel = NivelSoporte.Tecnico) => new()
+    {
+        Id = id,
+        Titulo = "No hay internet",
+        Descripcion = "La red del laboratorio no responde",
+        UsuarioCreadorId = 10,
+        CatalogoServicioId = 1,
+        NivelActual = nivel
+    };
+
+    // ---------- CreateAsync ----------
+
+    [Fact]
+    public async Task Create_Throws_WhenServiceCatalogDoesNotExist()
+    {
+        _catalogos.GetByIdAsync(99).Returns((CatalogoServicio?)null);
+
+        await Assert.ThrowsAsync<TicketValidationException>(() =>
+            _sut.CreateAsync(new CreateTicketDto { Titulo = "x", Descripcion = "y", CatalogoServicioId = 99 }, 10));
+    }
+
+    [Fact]
+    public async Task Create_SetsSlaDeadline_InitialState_AndHistory()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio
+        {
+            Id = 1,
+            Nombre = "Red",
+            SLA = new SLA { TiempoResolucionHoras = 24 }
+        });
+
+        var dto = await _sut.CreateAsync(
+            new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 1, Prioridad = PrioridadTicket.Alta },
+            usuarioCreadorId: 10);
+
+        Assert.Equal(EstadoTicket.Nuevo, dto.Estado);
+        Assert.Equal(NivelSoporte.Tecnico, dto.NivelActual);
+        Assert.Equal(PrioridadTicket.Alta, dto.Prioridad);
+        Assert.Equal(dto.FechaCreacion.AddHours(24), dto.FechaVencimientoSLA);
+        await _tickets.Received(1).UpdateAsync(Arg.Is<Ticket>(t =>
+            t.Historial.Count == 1 && t.Historial[0].Accion == TipoAccionTicket.Creacion));
+    }
+
+    // ---------- Escalamiento ----------
+
+    [Theory]
+    [InlineData(NivelSoporte.Tecnico, NivelSoporte.Experto)]
+    [InlineData(NivelSoporte.Experto, NivelSoporte.Proveedor)]
+    public async Task Escalar_MovesToNextLevel_AndRecordsThePreviousOne(NivelSoporte desde, NivelSoporte hacia)
+    {
+        var ticket = NewTicket(nivel: desde);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _usuarios.GetSiguienteParaAsignacionAsync(hacia).Returns(new Usuario { Id = 7 });
+
+        await _sut.EscalarAsync(1, usuarioId: 10, motivo: "no se resuelve");
+
+        Assert.Equal(hacia, ticket.NivelActual);
+        Assert.Equal(1, ticket.ContadorEscalamiento);
+        var escalamiento = ticket.Historial.Single(h => h.Accion == TipoAccionTicket.Escalamiento);
+        // Regression: ValorAnterior used to be overwritten with the NEW level.
+        Assert.Equal(desde.ToString(), escalamiento.ValorAnterior);
+        Assert.Equal(hacia.ToString(), escalamiento.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task Escalar_Throws_WhenAlreadyAtProviderLevel()
+    {
+        _tickets.GetByIdAsync(1).Returns(NewTicket(nivel: NivelSoporte.Proveedor));
+
+        await Assert.ThrowsAsync<AsignacionException>(() => _sut.EscalarAsync(1, 10, "x"));
+    }
+
+    // ---------- Asignacion ----------
+
+    [Fact]
+    public async Task AsignarAutomatico_Throws_WhenNobodyIsAvailable()
+    {
+        _tickets.GetByIdAsync(1).Returns(NewTicket());
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico).Returns((Usuario?)null);
+
+        await Assert.ThrowsAsync<AsignacionException>(() => _sut.AsignarAutomaticoAsync(1));
+    }
+
+    [Fact]
+    public async Task Asignar_UpdatesState_Workload_AndNotifies()
+    {
+        var ticket = NewTicket();
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        var dto = await _sut.AsignarAsync(1, usuarioAsignadoId: 7, usuarioAsignadorId: 3);
+
+        Assert.Equal(EstadoTicket.Asignado, dto.Estado);
+        Assert.Equal(7, dto.UsuarioAsignadoId);
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, 1);
+        await _notifications.Received(1).EnviarNotificacionTicketAsignadoAsync(1, 7);
+    }
+
+    // ---------- Resolucion ----------
+
+    [Fact]
+    public async Task Resolver_ReleasesWorkload_OfTheAssignee()
+    {
+        var ticket = NewTicket();
+        ticket.UsuarioAsignadoId = 7;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        var dto = await _sut.ResolverAsync(1, "reinicio del switch", usuarioId: 7);
+
+        Assert.Equal(EstadoTicket.Resuelto, dto.Estado);
+        Assert.NotNull(dto.FechaResolucion);
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, -1);
+    }
+
+    [Fact]
+    public async Task Resolver_DoesNotCrash_WhenTicketWasNeverAssigned()
+    {
+        // Regression: used to throw InvalidOperationException on UsuarioAsignadoId!.Value
+        _tickets.GetByIdAsync(1).Returns(NewTicket());
+
+        var dto = await _sut.ResolverAsync(1, "resuelto por el usuario", usuarioId: 10);
+
+        Assert.Equal(EstadoTicket.Resuelto, dto.Estado);
+        await _usuarios.DidNotReceiveWithAnyArgs().ActualizarCargaTrabajoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task CambiarEstado_RecordsBothStatesInHistory()
+    {
+        var ticket = NewTicket();
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, usuarioId: 7);
+
+        var entrada = ticket.Historial.Single();
+        Assert.Equal(TipoAccionTicket.CambioEstado, entrada.Accion);
+        Assert.Equal(nameof(EstadoTicket.Nuevo), entrada.ValorAnterior);
+        Assert.Equal(nameof(EstadoTicket.EnProgreso), entrada.ValorNuevo);
+    }
+
+    [Fact]
+    public async Task Cerrar_Throws_WhenTicketDoesNotExist()
+    {
+        _tickets.GetByIdAsync(404).Returns((Ticket?)null);
+
+        await Assert.ThrowsAsync<TicketValidationException>(() => _sut.CerrarAsync(404, 1));
+    }
+
+    // ---------- Recurrentes y SLA ----------
+
+    [Fact]
+    public async Task DetectarRecurrentes_Flags_GroupsOfThreeOrMore_WithSameHash()
+    {
+        var iguales = Enumerable.Range(1, 3).Select(i => { var t = NewTicket(i); t.HashProblema = "A"; return t; }).ToList();
+        var distinto = NewTicket(9); distinto.HashProblema = "B";
+        var otro = NewTicket(10); otro.HashProblema = "A";
+        _tickets.GetAllAsync().Returns(iguales.Append(distinto).Append(otro).ToList());
+
+        var resultado = (await _sut.DetectarRecurrentesAsync()).ToList();
+
+        // 3 + 1 tickets share hash "A" (four in total), "B" is alone.
+        Assert.Equal(4, resultado.Count);
+        Assert.All(resultado, r => Assert.True(r.EsRecurrente));
+        Assert.False(distinto.EsRecurrente);
+        await _notifications.Received(4).EnviarNotificacionProblemaRecurrenteAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_EscalatesOnlyCriticalOrUrgent()
+    {
+        var critico = NewTicket(1); critico.Prioridad = PrioridadTicket.Critica;
+        var bajo = NewTicket(2); bajo.Prioridad = PrioridadTicket.Baja;
+        _tickets.GetVencidosSLAAsync().Returns(new[] { critico, bajo });
+        _tickets.GetByIdAsync(1).Returns(critico);
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Experto).Returns(new Usuario { Id = 7 });
+
+        await _sut.ProcesarTicketsVencidosAsync();
+
+        Assert.Equal(NivelSoporte.Experto, critico.NivelActual);
+        Assert.Equal(NivelSoporte.Tecnico, bajo.NivelActual);
+        await _notifications.Received(1).EnviarNotificacionSLAVencidoAsync(1);
+        await _notifications.Received(1).EnviarNotificacionSLAVencidoAsync(2);
+    }
+
+    [Fact]
+    public async Task ProcesarVencidos_Survives_WhenCriticalTicketIsAlreadyAtTopLevel()
+    {
+        var critico = NewTicket(1, NivelSoporte.Proveedor); critico.Prioridad = PrioridadTicket.Urgente;
+        _tickets.GetVencidosSLAAsync().Returns(new[] { critico });
+        _tickets.GetByIdAsync(1).Returns(critico);
+
+        var ex = await Record.ExceptionAsync(() => _sut.ProcesarTicketsVencidosAsync());
+
+        Assert.Null(ex);
+    }
+}
