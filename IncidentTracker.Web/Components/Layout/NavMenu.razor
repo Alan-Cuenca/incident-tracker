@@ -1,0 +1,120 @@
+@implements IDisposable
+
+@using IncidentTracker.Application.Interfaces
+@inject NavigationManager NavigationManager
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<NavMenu> Logger
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">Incident Tracker</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+            </NavLink>
+        </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="tickets" Match="NavLinkMatch.All">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Tickets
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="tickets/nuevo">
+                        <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Nuevo ticket
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="notificaciones">
+                        <span class="bi bi-bell-nav-menu" aria-hidden="true"></span> Notificaciones
+                        @if (noLeidas > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-danger ms-2">@noLeidas</span>
+                        }
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="Account/Manage">
+                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <form action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <button type="submit" class="nav-link">
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Cerrar sesión
+                        </button>
+                    </form>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="Account/Register">
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registrarse
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="Account/Login">
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Iniciar sesión
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</div>
+
+@code {
+    private string? currentUrl;
+    private int noLeidas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+        await CargarNoLeidasAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        // The count may have changed (a notification was read, or the user navigated after an action).
+        await InvokeAsync(async () =>
+        {
+            await CargarNoLeidasAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task CargarNoLeidasAsync()
+    {
+        try
+        {
+            var yo = await Current.GetAsync();
+            noLeidas = yo is null
+                ? 0
+                : await Svc.RunAsync<INotificacionService, int>(s => s.ContarNoLeidasAsync(yo.Id));
+        }
+        catch (Exception ex)
+        {
+            // A broken counter must never take the whole layout down.
+            Logger.LogWarning(ex, "Could not load the unread-notification count");
+            noLeidas = 0;
+        }
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

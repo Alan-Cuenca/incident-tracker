@@ -1,0 +1,6 @@
+@using IncidentTracker.Domain.Enums
+<span class="badge @Format.EstadoClase(Estado)">@Format.Estado(Estado)</span>
+
+@code {
+    [Parameter, EditorRequired] public EstadoTicket Estado { get; set; }
+}

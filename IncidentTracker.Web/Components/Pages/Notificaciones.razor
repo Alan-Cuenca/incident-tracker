@@ -1,0 +1,86 @@
+@page "/notificaciones"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+
+<PageTitle>Notificaciones</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Notificaciones</h1>
+    @if (notificaciones.Any(n => !n.Leida))
+    {
+        <button class="btn btn-outline-secondary btn-sm" @onclick="MarcarTodasAsync">Marcar todas como leídas</button>
+    }
+</div>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (notificaciones.Count == 0)
+{
+    <div class="alert alert-secondary">No tienes notificaciones.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var n in notificaciones)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-start @(n.Leida ? "" : "list-group-item-primary")">
+                <div>
+                    @if (n.TicketId is int ticketId)
+                    {
+                        <a href="tickets/@ticketId" @onclick="() => MarcarAsync(n)">@n.Mensaje</a>
+                    }
+                    else
+                    {
+                        @n.Mensaje
+                    }
+                    <div><small class="text-muted">@Format.Fecha(n.FechaCreacion)</small></div>
+                </div>
+                @if (!n.Leida)
+                {
+                    <button class="btn btn-link btn-sm" @onclick="() => MarcarAsync(n)">Marcar como leída</button>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private UsuarioDto? yo;
+    private List<NotificacionDto> notificaciones = new();
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        if (yo is null) return;
+        var id = yo.Id;
+        notificaciones = (await Svc.RunAsync<INotificacionService, IEnumerable<NotificacionDto>>(s => s.GetDeUsuarioAsync(id))).ToList();
+    }
+
+    private async Task MarcarAsync(NotificacionDto n)
+    {
+        if (yo is null) return;
+        var id = yo.Id;
+        await Svc.RunAsync<INotificacionService>(s => s.MarcarLeidaAsync(n.Id, id));
+        await CargarAsync();
+    }
+
+    private async Task MarcarTodasAsync()
+    {
+        if (yo is null) return;
+        var id = yo.Id;
+        await Svc.RunAsync<INotificacionService>(s => s.MarcarTodasLeidasAsync(id));
+        await CargarAsync();
+    }
+}

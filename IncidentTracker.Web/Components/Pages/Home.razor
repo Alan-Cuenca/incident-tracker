@@ -1,0 +1,93 @@
+@page "/"
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Services
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<Home> Logger
+
+<PageTitle>Incident Tracker</PageTitle>
+
+<h1>Incident Tracker</h1>
+
+<p class="lead">
+    Gestión de incidentes de mesa de ayuda: tickets con SLA, niveles de soporte con escalamiento
+    y detección de problemas recurrentes.
+</p>
+
+<AuthorizeView>
+    <Authorized>
+        @if (yo is not null)
+        {
+            <p>Hola, <strong>@yo.NombreCompleto</strong> <span class="text-muted">(@string.Join(", ", yo.Roles))</span>.</p>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <a class="card text-decoration-none h-100" href="tickets?vista=creados">
+                        <div class="card-body">
+                            <div class="display-6">@(abiertosCreados?.ToString() ?? "–")</div>
+                            <div class="text-muted">Mis solicitudes abiertas</div>
+                        </div>
+                    </a>
+                </div>
+                @if (yo.VeTodosLosTickets)
+                {
+                    <div class="col-md-4">
+                        <a class="card text-decoration-none h-100" href="tickets?vista=asignados">
+                            <div class="card-body">
+                                <div class="display-6">@(abiertosAsignados?.ToString() ?? "–")</div>
+                                <div class="text-muted">Asignados a mí</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a class="card text-decoration-none h-100" href="tickets?vista=sinasignar">
+                            <div class="card-body">
+                                <div class="display-6">@(sinAsignar?.ToString() ?? "–")</div>
+                                <div class="text-muted">Sin asignar</div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <a class="btn btn-primary" href="tickets/nuevo">Crear un ticket</a>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p>Inicia sesión o crea una cuenta para abrir y seguir tus incidentes.</p>
+        <a class="btn btn-primary me-2" href="Account/Login">Iniciar sesión</a>
+        <a class="btn btn-outline-primary" href="Account/Register">Registrarse</a>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private UsuarioDto? yo;
+    private int? abiertosCreados;
+    private int? abiertosAsignados;
+    private int? sinAsignar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            yo = await Current.GetAsync();
+            if (yo is null) return;
+
+            var actor = yo;
+            abiertosCreados = await Contar(actor, VistaTickets.Creados);
+            if (actor.VeTodosLosTickets)
+            {
+                abiertosAsignados = await Contar(actor, VistaTickets.Asignados);
+                sinAsignar = await Contar(actor, VistaTickets.SinAsignar);
+            }
+        }
+        catch (Exception ex)
+        {
+            // The home page still works without the counters.
+            Logger.LogWarning(ex, "Could not load the home counters");
+        }
+    }
+
+    private async Task<int> Contar(UsuarioDto actor, VistaTickets vista) =>
+        (await Svc.RunAsync<TicketWorkflow, IEnumerable<TicketDto>>(w => w.ListarAsync(actor, vista))).Count(t => t.EstaAbierto);
+}

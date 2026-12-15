@@ -5,13 +5,15 @@ VisualStudioVersion = 17.14.36414.22
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Web", "IncidentTracker.Web\IncidentTracker.Web.csproj", "{9332A2CC-299E-4D04-8AD0-87098514327E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Web.Client", "IncidentTracker.Web.Client\IncidentTracker.Web.Client.csproj", "{E7227284-39B2-4338-BD8C-214871CD83F3}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Application", "IncidentTracker.Application\IncidentTracker.Application.csproj", "{48CD0A2C-A4B3-E898-C429-BF4355AF6410}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Domain", "IncidentTracker.Domain\IncidentTracker.Domain.csproj", "{54680A82-B1D8-3079-ADFE-C3DD8EC7CACB}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Application.Tests", "IncidentTracker.Application.Tests\IncidentTracker.Application.Tests.csproj", "{DC071BD7-7130-44EF-A461-3365E734CACC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Infrastructure", "IncidentTracker.Infrastructure\IncidentTracker.Infrastructure.csproj", "{A4CEFF97-43DE-4564-8448-C76150263241}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncidentTracker.Infrastructure.Tests", "IncidentTracker.Infrastructure.Tests\IncidentTracker.Infrastructure.Tests.csproj", "{6E34D055-B621-4F45-84C6-E5B7922350F1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,10 +25,6 @@ Global
 		{9332A2CC-299E-4D04-8AD0-87098514327E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9332A2CC-299E-4D04-8AD0-87098514327E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9332A2CC-299E-4D04-8AD0-87098514327E}.Release|Any CPU.Build.0 = Release|Any CPU
-		{E7227284-39B2-4338-BD8C-214871CD83F3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{E7227284-39B2-4338-BD8C-214871CD83F3}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{E7227284-39B2-4338-BD8C-214871CD83F3}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{E7227284-39B2-4338-BD8C-214871CD83F3}.Release|Any CPU.Build.0 = Release|Any CPU
 		{48CD0A2C-A4B3-E898-C429-BF4355AF6410}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{48CD0A2C-A4B3-E898-C429-BF4355AF6410}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{48CD0A2C-A4B3-E898-C429-BF4355AF6410}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -39,6 +37,14 @@ Global
 		{DC071BD7-7130-44EF-A461-3365E734CACC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DC071BD7-7130-44EF-A461-3365E734CACC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DC071BD7-7130-44EF-A461-3365E734CACC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4CEFF97-43DE-4564-8448-C76150263241}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4CEFF97-43DE-4564-8448-C76150263241}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4CEFF97-43DE-4564-8448-C76150263241}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4CEFF97-43DE-4564-8448-C76150263241}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6E34D055-B621-4F45-84C6-E5B7922350F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6E34D055-B621-4F45-84C6-E5B7922350F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6E34D055-B621-4F45-84C6-E5B7922350F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6E34D055-B621-4F45-84C6-E5B7922350F1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

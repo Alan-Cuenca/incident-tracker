@@ -23,3 +23,11 @@ jobs:
 
       - name: Test
         run: dotnet test IncidentTracker.sln --configuration Release --no-build --verbosity normal
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the container image
+        run: docker build --tag incident-tracker:ci .

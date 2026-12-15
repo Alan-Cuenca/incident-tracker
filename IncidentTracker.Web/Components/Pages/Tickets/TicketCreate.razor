@@ -1,0 +1,133 @@
+@page "/tickets/nuevo"
+@attribute [Authorize]
+@using FluentValidation
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Application.Services
+@using IncidentTracker.Domain.Enums
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject IValidator<CreateTicketDto> Validator
+@inject NavigationManager Nav
+@inject ILogger<TicketCreate> Logger
+
+<PageTitle>Nuevo ticket</PageTitle>
+
+<h1 class="h3 mb-3">Nuevo ticket</h1>
+
+@if (catalogo is null)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (catalogo.Count == 0)
+{
+    <div class="alert alert-warning">No hay servicios en el catálogo. Pide a un administrador que los configure.</div>
+}
+else
+{
+    <EditForm Model="modelo" OnSubmit="EnviarAsync" FormName="nuevo-ticket" class="col-lg-8">
+        @if (errores.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                    @foreach (var e in errores)
+                    {
+                        <li>@e</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label" for="servicio">Servicio</label>
+            <InputSelect id="servicio" class="form-select" @bind-Value="modelo.CatalogoServicioId">
+                <option value="0">Selecciona un servicio…</option>
+                @foreach (var grupo in catalogo.GroupBy(c => c.Area))
+                {
+                    <optgroup label="@grupo.Key">
+                        @foreach (var c in grupo)
+                        {
+                            <option value="@c.Id">@c.Nombre</option>
+                        }
+                    </optgroup>
+                }
+            </InputSelect>
+            @if (Seleccionado is { } s)
+            {
+                <div class="form-text">@s.Descripcion — objetivo de resolución: @s.TiempoResolucionHoras h (SLA @s.SlaNombre).</div>
+            }
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="titulo">Título</label>
+            <InputText id="titulo" class="form-control" @bind-Value="modelo.Titulo" maxlength="200" placeholder="Resume el problema en una línea" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="descripcion">Descripción</label>
+            <InputTextArea id="descripcion" class="form-control" rows="6" @bind-Value="modelo.Descripcion" maxlength="4000"
+                           placeholder="¿Qué ocurre? ¿Desde cuándo? ¿A quién afecta?" />
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label" for="prioridad">Prioridad</label>
+            <InputSelect id="prioridad" class="form-select" @bind-Value="modelo.Prioridad">
+                @foreach (var p in Enum.GetValues<PrioridadTicket>())
+                {
+                    <option value="@p">@p</option>
+                }
+            </InputSelect>
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? "Enviando…" : "Crear ticket")</button>
+        <a class="btn btn-link" href="tickets">Cancelar</a>
+    </EditForm>
+}
+
+@code {
+    private readonly CreateTicketDto modelo = new();
+    private readonly List<string> errores = new();
+    private List<CatalogoServicioDto>? catalogo;
+    private bool enviando;
+
+    private CatalogoServicioDto? Seleccionado => catalogo?.FirstOrDefault(c => c.Id == modelo.CatalogoServicioId);
+
+    protected override async Task OnInitializedAsync() =>
+        catalogo = (await Svc.RunAsync<ICatalogoService, IEnumerable<CatalogoServicioDto>>(s => s.GetActivosAsync())).ToList();
+
+    private async Task EnviarAsync()
+    {
+        errores.Clear();
+
+        var validacion = await Validator.ValidateAsync(modelo);
+        if (!validacion.IsValid)
+        {
+            errores.AddRange(validacion.Errors.Select(e => e.ErrorMessage).Distinct());
+            return;
+        }
+
+        enviando = true;
+        try
+        {
+            var yo = await Current.GetAsync();
+            if (yo is null) return;
+
+            var ticket = await Svc.RunAsync<TicketWorkflow, TicketDto>(w => w.CrearAsync(yo, modelo));
+            Nav.NavigateTo($"tickets/{ticket.Id}");
+        }
+        catch (DomainException ex)
+        {
+            errores.Add(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not create a ticket");
+            errores.Add("Ocurrió un error inesperado. Inténtalo de nuevo.");
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}

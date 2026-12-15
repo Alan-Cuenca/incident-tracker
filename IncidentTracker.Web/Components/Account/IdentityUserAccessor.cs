@@ -1,4 +1,4 @@
-using IncidentTracker.Web.Data;
+using IncidentTracker.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 
 namespace IncidentTracker.Web.Components.Account

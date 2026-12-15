@@ -30,7 +30,21 @@ public static class TicketMappings
         NotasInternas = ticket.NotasInternas,
         SolucionAplicada = ticket.SolucionAplicada,
         ContadorEscalamiento = ticket.ContadorEscalamiento,
-        EsRecurrente = ticket.EsRecurrente
+        EsRecurrente = ticket.EsRecurrente,
+        Historial = ticket.Historial
+            .OrderBy(h => h.FechaAccion).ThenBy(h => h.Id)
+            .Select(h => new HistorialTicketDto
+            {
+                Id = h.Id,
+                UsuarioId = h.UsuarioId,
+                UsuarioNombre = NombreCompleto(h.Usuario) ?? "Sistema",
+                Accion = h.Accion,
+                Descripcion = h.Descripcion,
+                ValorAnterior = h.ValorAnterior,
+                ValorNuevo = h.ValorNuevo,
+                FechaAccion = h.FechaAccion
+            })
+            .ToList()
     };
 
     public static IEnumerable<TicketDto> ToDtos(this IEnumerable<Ticket> tickets) =>

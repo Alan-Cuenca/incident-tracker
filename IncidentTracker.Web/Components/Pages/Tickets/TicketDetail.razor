@@ -1,0 +1,307 @@
+@page "/tickets/{Id:int}"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Application.Security
+@using IncidentTracker.Application.Services
+@using IncidentTracker.Domain.Enums
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<TicketDetail> Logger
+
+<PageTitle>Ticket #@Id</PageTitle>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (ticket is null || yo is null)
+{
+    <div class="alert alert-warning">No se encontró el ticket #@Id, o no tienes acceso a él.</div>
+    <a href="tickets">Volver a la lista</a>
+}
+else
+{
+    <div class="mb-3">
+        <a href="tickets" class="small">&larr; Tickets</a>
+        <h1 class="h3 mt-1">
+            #@ticket.Id · @ticket.Titulo
+            <EstadoBadge Estado="ticket.Estado" />
+            <PrioridadBadge Prioridad="ticket.Prioridad" />
+            @if (ticket.EsRecurrente)
+            {
+                <span class="badge text-bg-warning" title="Forma parte de un problema recurrente">Recurrente</span>
+            }
+        </h1>
+    </div>
+
+    @if (aviso is not null)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">Descripción</div>
+                <div class="card-body" style="white-space: pre-wrap">@ticket.Descripcion</div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(ticket.SolucionAplicada))
+            {
+                <div class="card border-success mb-4">
+                    <div class="card-header text-bg-success">Solución aplicada</div>
+                    <div class="card-body" style="white-space: pre-wrap">@ticket.SolucionAplicada</div>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header">Historial</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var h in ticket.Historial)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <strong>@Format.Accion(h.Accion)</strong>
+                                <small class="text-muted">@Format.Fecha(h.FechaAccion)</small>
+                            </div>
+                            <div>@h.Descripcion</div>
+                            <small class="text-muted">@h.UsuarioNombre</small>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">Detalles</div>
+                <dl class="card-body mb-0">
+                    <dt>Servicio</dt><dd>@ticket.CatalogoServicioNombre</dd>
+                    <dt>Solicitante</dt><dd>@ticket.UsuarioCreadorNombre</dd>
+                    <dt>Asignado a</dt><dd>@(ticket.UsuarioAsignadoNombre ?? "Sin asignar")</dd>
+                    <dt>Nivel de soporte</dt><dd>@Format.Nivel(ticket.NivelActual) @(ticket.ContadorEscalamiento > 0 ? $"· escalado {ticket.ContadorEscalamiento} {(ticket.ContadorEscalamiento == 1 ? "vez" : "veces")}" : "")</dd>
+                    <dt>Creado</dt><dd>@Format.Fecha(ticket.FechaCreacion)</dd>
+                    <dt>Vencimiento SLA</dt>
+                    <dd class="@(Format.SlaVencido(ticket) ? "text-danger fw-semibold" : "")">
+                        @Format.Fecha(ticket.FechaVencimientoSLA)
+                        @if (ticket.EstaAbierto)
+                        {
+                            <br /><small>@Format.Sla(ticket)</small>
+                        }
+                    </dd>
+                    @if (ticket.FechaResolucion is not null)
+                    {
+                        <dt>Resuelto</dt><dd>@Format.Fecha(ticket.FechaResolucion)</dd>
+                    }
+                </dl>
+            </div>
+
+            @if (HayAcciones)
+            {
+                <div class="card">
+                    <div class="card-header">Acciones</div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @if (PuedeAsignar)
+                            {
+                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("asignar")'>Asignar</button>
+                            }
+                            @if (PuedeCambiarEstado)
+                            {
+                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("estado")'>Cambiar estado</button>
+                            }
+                            @if (PuedeEscalar)
+                            {
+                                <button class="btn btn-outline-warning btn-sm" @onclick='() => Elegir("escalar")'>Escalar</button>
+                            }
+                            @if (PuedeResolver)
+                            {
+                                <button class="btn btn-outline-success btn-sm" @onclick='() => Elegir("resolver")'>Resolver</button>
+                            }
+                            @if (TicketPermissions.PuedeCerrar(yo, ticket))
+                            {
+                                <button class="btn btn-success btn-sm" disabled="@ocupado"
+                                        @onclick='() => Ejecutar(w => w.CerrarAsync(yo!, Id), "Ticket cerrado.")'>Confirmar y cerrar</button>
+                            }
+                            @if (TicketPermissions.PuedeReabrir(yo, ticket))
+                            {
+                                <button class="btn btn-outline-secondary btn-sm" disabled="@ocupado"
+                                        @onclick='() => Ejecutar(w => w.ReabrirAsync(yo!, Id), "Ticket reabierto.")'>Reabrir</button>
+                            }
+                            @if (TicketPermissions.PuedeCancelar(yo, ticket))
+                            {
+                                <button class="btn btn-outline-danger btn-sm" disabled="@ocupado"
+                                        @onclick='() => Elegir("cancelar")'>Cancelar ticket</button>
+                            }
+                        </div>
+
+                        @switch (accion)
+                        {
+                            case "asignar":
+                                <div class="mb-2">
+                                    <label class="form-label" for="agente">Asignar a</label>
+                                    <select id="agente" class="form-select" @bind="agenteId">
+                                        @foreach (var a in agentes)
+                                        {
+                                            <option value="@a.Id">@a.NombreCompleto (carga: @a.CargaTrabajoActual)</option>
+                                        }
+                                    </select>
+                                    @if (agentes.Count == 0)
+                                    {
+                                        <div class="form-text text-danger">No hay agentes activos en el nivel @Format.Nivel(ticket.NivelActual).</div>
+                                    }
+                                </div>
+                                <button class="btn btn-primary btn-sm" disabled="@(ocupado || agentes.Count == 0)"
+                                        @onclick='() => Ejecutar(w => w.AsignarAsync(yo!, Id, agenteId), "Ticket asignado.")'>Asignar</button>
+                                <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
+                                        @onclick='() => Ejecutar(w => w.AsignarAutomaticoAsync(yo!, Id), "Ticket asignado automáticamente.")'>Automático (menor carga)</button>
+                                break;
+
+                            case "estado":
+                                <div class="mb-2">
+                                    <label class="form-label" for="nuevoEstado">Nuevo estado</label>
+                                    <select id="nuevoEstado" class="form-select" @bind="nuevoEstado">
+                                        @foreach (var e in TicketPermissions.EstadosManuales)
+                                        {
+                                            <option value="@e">@Format.Estado(e)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary btn-sm" disabled="@ocupado"
+                                        @onclick='() => Ejecutar(w => w.CambiarEstadoAsync(yo!, Id, nuevoEstado), "Estado actualizado.")'>Guardar</button>
+                                break;
+
+                            case "escalar":
+                                <div class="mb-2">
+                                    <label class="form-label" for="motivo">Motivo del escalamiento</label>
+                                    <textarea id="motivo" class="form-control" rows="3" @bind="motivo" @bind:event="oninput"></textarea>
+                                    <div class="form-text">Pasará al siguiente nivel y se reasignará al agente con menos carga.</div>
+                                </div>
+                                <button class="btn btn-warning btn-sm" disabled="@(ocupado || string.IsNullOrWhiteSpace(motivo))"
+                                        @onclick='() => Ejecutar(w => w.EscalarAsync(yo!, Id, motivo), "Ticket escalado.")'>Escalar</button>
+                                break;
+
+                            case "resolver":
+                                <div class="mb-2">
+                                    <label class="form-label" for="solucion">Solución aplicada</label>
+                                    <textarea id="solucion" class="form-control" rows="4" @bind="solucion" @bind:event="oninput"></textarea>
+                                </div>
+                                <button class="btn btn-success btn-sm" disabled="@(ocupado || string.IsNullOrWhiteSpace(solucion))"
+                                        @onclick='() => Ejecutar(w => w.ResolverAsync(yo!, Id, solucion), "Ticket resuelto.")'>Marcar como resuelto</button>
+                                break;
+
+                            case "cancelar":
+                                <p class="mb-2">¿Seguro que quieres cancelar este ticket? No se puede deshacer.</p>
+                                <button class="btn btn-danger btn-sm" disabled="@ocupado"
+                                        @onclick='() => Ejecutar(w => w.CancelarAsync(yo!, Id), "Ticket cancelado.")'>Sí, cancelar</button>
+                                <button class="btn btn-link btn-sm" @onclick='() => Elegir(null)'>No</button>
+                                break;
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private UsuarioDto? yo;
+    private TicketDto? ticket;
+    private List<UsuarioDto> agentes = new();
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+    private string? aviso;
+    private string? accion;
+    private int agenteId;
+    private EstadoTicket nuevoEstado = EstadoTicket.EnProgreso;
+    private string motivo = "";
+    private string solucion = "";
+
+    private bool PuedeAsignar => yo is not null && ticket is not null && TicketPermissions.PuedeAsignar(yo, ticket);
+    private bool PuedeCambiarEstado => yo is not null && ticket is not null && TicketPermissions.PuedeCambiarEstado(yo, ticket);
+    private bool PuedeEscalar => yo is not null && ticket is not null && TicketPermissions.PuedeEscalar(yo, ticket);
+    private bool PuedeResolver => yo is not null && ticket is not null && TicketPermissions.PuedeResolver(yo, ticket);
+
+    private bool HayAcciones => yo is not null && ticket is not null && (
+        PuedeAsignar || PuedeCambiarEstado || PuedeEscalar || PuedeResolver ||
+        TicketPermissions.PuedeCerrar(yo, ticket) || TicketPermissions.PuedeReabrir(yo, ticket) ||
+        TicketPermissions.PuedeCancelar(yo, ticket));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        aviso = error = accion = null;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            yo = await Current.GetAsync();
+            ticket = yo is null ? null : await Svc.RunAsync<TicketWorkflow, TicketDto?>(w => w.GetAsync(yo!, Id));
+
+            agentes = new();
+            if (yo is not null && ticket is not null && TicketPermissions.PuedeAsignar(yo, ticket))
+            {
+                var nivel = ticket.NivelActual;
+                agentes = (await Svc.RunAsync<IUsuarioService, IEnumerable<UsuarioDto>>(s => s.GetSoporteTecnicoAsync(nivel))).ToList();
+                if (agentes.All(a => a.Id != agenteId))
+                    agenteId = agentes.FirstOrDefault()?.Id ?? 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load ticket {TicketId}", Id);
+            ticket = null;
+            error = "No se pudo cargar el ticket.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void Elegir(string? nueva)
+    {
+        accion = accion == nueva ? null : nueva;
+        error = aviso = null;
+    }
+
+    private async Task Ejecutar(Func<TicketWorkflow, Task<TicketDto>> operacion, string mensajeOk)
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            await Svc.RunAsync<TicketWorkflow, TicketDto>(operacion);
+            aviso = mensajeOk;
+            accion = null;
+            motivo = solucion = "";
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Ticket operation failed for {TicketId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+
+        // Show what really is stored, also after a failure (someone else may have changed the ticket).
+        await CargarAsync();
+    }
+}

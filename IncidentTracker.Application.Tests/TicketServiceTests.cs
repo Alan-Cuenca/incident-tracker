@@ -1,6 +1,7 @@
 using IncidentTracker.Application.DTOs;
 using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Application.Services;
+using IncidentTracker.Application.Validators;
 using IncidentTracker.Domain.Entities;
 using IncidentTracker.Domain.Enums;
 using IncidentTracker.Domain.Exceptions;
@@ -22,7 +23,9 @@ public class TicketServiceTests
         // Repositories echo back whatever they are asked to persist.
         _tickets.CreateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
         _tickets.UpdateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
-        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications);
+        // Any user id resolves to an active user, unless a test says otherwise.
+        _usuarios.GetByIdAsync(Arg.Any<int>()).Returns(c => new Usuario { Id = c.Arg<int>(), Nombres = "Agente", Apellidos = c.Arg<int>().ToString() });
+        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator());
     }
 
     private static Ticket NewTicket(int id = 1, NivelSoporte nivel = NivelSoporte.Tecnico) => new()
@@ -43,7 +46,52 @@ public class TicketServiceTests
         _catalogos.GetByIdAsync(99).Returns((CatalogoServicio?)null);
 
         await Assert.ThrowsAsync<TicketValidationException>(() =>
-            _sut.CreateAsync(new CreateTicketDto { Titulo = "x", Descripcion = "y", CatalogoServicioId = 99 }, 10));
+            _sut.CreateAsync(new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 99 }, 10));
+        await _tickets.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+    }
+
+    [Theory]
+    [InlineData("", "descripcion", 1, "título")]
+    [InlineData("   ", "descripcion", 1, "título")]
+    [InlineData("titulo", "", 1, "descripción")]
+    [InlineData("titulo", "descripcion", 0, "servicio")]
+    public async Task Create_Throws_AndSavesNothing_WhenTheDtoIsInvalid(string titulo, string descripcion, int catalogoId, string campo)
+    {
+        var ex = await Assert.ThrowsAsync<TicketValidationException>(() =>
+            _sut.CreateAsync(new CreateTicketDto { Titulo = titulo, Descripcion = descripcion, CatalogoServicioId = catalogoId }, 10));
+
+        Assert.Contains(campo, ex.Message, StringComparison.OrdinalIgnoreCase);
+        await _tickets.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+    }
+
+    [Fact]
+    public async Task Create_AssignsTheTicketToTheNextFirstTierAgent()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio { Id = 1, SLA = new SLA { TiempoResolucionHoras = 8 } });
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico).Returns(new Usuario { Id = 7 });
+        // The repository hands back the stored ticket when the service reloads it to assign it.
+        _tickets.CreateAsync(Arg.Any<Ticket>()).Returns(c => { var t = c.Arg<Ticket>(); t.Id = 42; _tickets.GetByIdAsync(42).Returns(t); return t; });
+
+        var dto = await _sut.CreateAsync(
+            new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 1 }, 10);
+
+        Assert.Equal(EstadoTicket.Asignado, dto.Estado);
+        Assert.Equal(7, dto.UsuarioAsignadoId);
+        await _usuarios.Received(1).ActualizarCargaTrabajoAsync(7, 1);
+    }
+
+    [Fact]
+    public async Task Create_LeavesTheTicketNew_WhenNoAgentIsAvailable()
+    {
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio { Id = 1, SLA = new SLA { TiempoResolucionHoras = 8 } });
+        _usuarios.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico).Returns((Usuario?)null);
+
+        var dto = await _sut.CreateAsync(
+            new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 1 }, 10);
+
+        Assert.Equal(EstadoTicket.Nuevo, dto.Estado);
+        Assert.Null(dto.UsuarioAsignadoId);
+        await _usuarios.DidNotReceiveWithAnyArgs().ActualizarCargaTrabajoAsync(default, default);
     }
 
     [Fact]
@@ -170,6 +218,35 @@ public class TicketServiceTests
         _tickets.GetByIdAsync(404).Returns((Ticket?)null);
 
         await Assert.ThrowsAsync<TicketValidationException>(() => _sut.CerrarAsync(404, 1));
+    }
+
+    [Fact]
+    public async Task Asignar_Throws_WhenTheAssigneeDoesNotExistOrIsInactive()
+    {
+        var ticket = NewTicket();
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _usuarios.GetByIdAsync(404).Returns((Usuario?)null);
+        _usuarios.GetByIdAsync(8).Returns(new Usuario { Id = 8, EsActivo = false });
+
+        await Assert.ThrowsAsync<AsignacionException>(() => _sut.AsignarAsync(1, 404, 3));
+        await Assert.ThrowsAsync<AsignacionException>(() => _sut.AsignarAsync(1, 8, 3));
+        await _tickets.DidNotReceiveWithAnyArgs().UpdateAsync(default!);
+        await _usuarios.DidNotReceiveWithAnyArgs().ActualizarCargaTrabajoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Asignar_RecordsWhoWasAssigned_ByName_AndWhetherItWasAutomatic()
+    {
+        var ticket = NewTicket();
+        _tickets.GetByIdAsync(1).Returns(ticket);
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Nombres = "Tomás", Apellidos = "Nivel1" });
+
+        await _sut.AsignarAsync(1, 7, usuarioAsignadorId: 3);
+        await _sut.AsignarAsync(1, 7, usuarioAsignadorId: null);
+
+        var descripciones = ticket.Historial.Select(h => h.Descripcion).ToList();
+        Assert.Equal("Ticket asignado a Tomás Nivel1", descripciones[0]);
+        Assert.Equal("Ticket asignado automáticamente a Tomás Nivel1", descripciones[1]);
     }
 
     // ---------- Carga de trabajo ----------

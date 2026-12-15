@@ -1,3 +1,4 @@
+using FluentValidation;
 using IncidentTracker.Application.DTOs;
 using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Application.Mapping;
@@ -16,17 +17,20 @@ public class TicketService : ITicketService
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly ICatalogoServicioRepository _catalogoRepository;
     private readonly INotificationService _notificationService;
+    private readonly IValidator<CreateTicketDto> _createValidator;
 
     public TicketService(
         ITicketRepository ticketRepository,
         IUsuarioRepository usuarioRepository,
         ICatalogoServicioRepository catalogoRepository,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IValidator<CreateTicketDto> createValidator)
     {
         _ticketRepository = ticketRepository;
         _usuarioRepository = usuarioRepository;
         _catalogoRepository = catalogoRepository;
         _notificationService = notificationService;
+        _createValidator = createValidator;
     }
 
     public async Task<TicketDto?> GetByIdAsync(int id)
@@ -43,6 +47,10 @@ public class TicketService : ITicketService
 
     public async Task<TicketDto> CreateAsync(CreateTicketDto createTicketDto, int usuarioCreadorId)
     {
+        var validacion = await _createValidator.ValidateAsync(createTicketDto);
+        if (!validacion.IsValid)
+            throw new TicketValidationException(string.Join("; ", validacion.Errors.Select(e => e.ErrorMessage)));
+
         var catalogo = await _catalogoRepository.GetByIdAsync(createTicketDto.CatalogoServicioId);
         if (catalogo == null)
             throw new TicketValidationException("Catálogo de servicio no encontrado");
@@ -74,6 +82,12 @@ public class TicketService : ITicketService
         });
 
         await _ticketRepository.UpdateAsync(ticketCreado);
+
+        // Hand the ticket to the least-loaded first-tier agent. With nobody available it stays
+        // "Nuevo" and unassigned, so a SPOC can pick it up from the unassigned list.
+        var agente = await _usuarioRepository.GetSiguienteParaAsignacionAsync(NivelSoporte.Tecnico);
+        if (agente is not null)
+            return await AsignarAsync(ticketCreado.Id, agente.Id, null);
 
         return ticketCreado.ToDto();
     }
@@ -210,6 +224,11 @@ public class TicketService : ITicketService
             throw new TicketValidationException("Ticket no encontrado");
         EnsureAbierto(ticket);
 
+        // A ticket can only go to an existing, active user (otherwise the foreign key would fail later).
+        var asignado = await _usuarioRepository.GetByIdAsync(usuarioAsignadoId);
+        if (asignado is null || !asignado.EsActivo)
+            throw new AsignacionException("El usuario no existe o está inactivo");
+
         var asignadoAnterior = ticket.UsuarioAsignadoId;
         ticket.UsuarioAsignadoId = usuarioAsignadoId;
         ticket.FechaAsignacion = DateTime.UtcNow;
@@ -220,7 +239,9 @@ public class TicketService : ITicketService
             TicketId = ticketId,
             UsuarioId = usuarioAsignadorId,
             Accion = TipoAccionTicket.Asignacion,
-            Descripcion = $"Ticket asignado al usuario {usuarioAsignadoId}"
+            Descripcion = usuarioAsignadorId is null
+                ? $"Ticket asignado automáticamente a {asignado.Nombres} {asignado.Apellidos}".Trim()
+                : $"Ticket asignado a {asignado.Nombres} {asignado.Apellidos}".Trim()
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);

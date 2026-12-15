@@ -24,4 +24,8 @@ public class TicketDto
     public string? SolucionAplicada { get; set; }
     public int ContadorEscalamiento { get; set; }
     public bool EsRecurrente { get; set; }
+    /// <summary>Still being worked on (not resolved, closed or cancelled).</summary>
+    public bool EstaAbierto => Estado is not (EstadoTicket.Resuelto or EstadoTicket.Cerrado or EstadoTicket.Cancelado);
+    /// <summary>Only filled when a single ticket is loaded (detail view), oldest entry first.</summary>
+    public List<HistorialTicketDto> Historial { get; set; } = new();
 }
