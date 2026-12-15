@@ -9,9 +9,9 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -27,7 +27,7 @@ jobs:
   docker-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build the container image
         run: docker build --tag incident-tracker:ci .
@@ -47,9 +47,9 @@ jobs:
       E2E_CONNECTION_STRING: Server=localhost,1433;User Id=sa;Password=Ci-Str0ng!Passw0rd;TrustServerCertificate=True;Encrypt=False
       E2E_BROWSER_CHANNEL: chrome
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
