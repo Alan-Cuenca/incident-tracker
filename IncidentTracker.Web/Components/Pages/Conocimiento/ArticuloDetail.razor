@@ -57,6 +57,33 @@ else
         <p class="small text-muted">Palabras clave: @articulo.PalabrasClave</p>
     }
 
+    <div class="mb-3" id="calificacion">
+        <div class="small text-muted mb-1">
+            @if (articulo.NumeroCalificaciones == 0)
+            {
+                <span>Todavía nadie lo calificó.</span>
+            }
+            else
+            {
+                <span>Calificación: <strong>@Format.Decimal(articulo.CalificacionPromedio)</strong> de 5 (@articulo.NumeroCalificaciones @(articulo.NumeroCalificaciones == 1 ? "voto" : "votos"))</span>
+            }
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <span class="me-2">¿Te sirvió?</span>
+            @for (var estrella = 1; estrella <= 5; estrella++)
+            {
+                var valor = estrella;
+                <button type="button" class="btn btn-sm @(articulo.MiCalificacion >= valor ? "btn-warning" : "btn-outline-secondary")"
+                        aria-label="@valor @(valor == 1 ? "estrella" : "estrellas")" aria-pressed="@(articulo.MiCalificacion == valor)"
+                        disabled="@ocupado" @onclick="() => CalificarAsync(valor)">★</button>
+            }
+            @if (articulo.MiCalificacion is int mia)
+            {
+                <span class="small text-muted ms-2">Tu voto: @mia</span>
+            }
+        </div>
+    </div>
+
     @if (ArticuloPermissions.PuedeEditar(yo, articulo))
     {
         @if (confirmando)
@@ -100,6 +127,30 @@ else
             articulo = null;
         }
         cargando = false;
+    }
+
+    private async Task CalificarAsync(int valor)
+    {
+        ocupado = true;
+        error = null;
+        try
+        {
+            var actor = yo!;
+            articulo = await Svc.RunAsync<IConocimientoService, ArticuloDto>(s => s.CalificarAsync(actor, Id, valor));
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not rate article {ArticleId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
     }
 
     private async Task Eliminar()

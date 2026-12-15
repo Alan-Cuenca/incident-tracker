@@ -23,7 +23,7 @@ public sealed class TicketFlowIntegrationTests : IDisposable
         var notifications = new NotificationService(
             new NotificacionRepository(db), tickets, usuarios, new RolRepository(db), NullLogger<NotificationService>.Instance);
         var service = new TicketService(tickets, usuarios, new CatalogoServicioRepository(db), notifications,
-            new CreateTicketDtoValidator(), new EfUnitOfWork(db), new SlaRepository(db));
+            new CreateTicketDtoValidator(), new EfUnitOfWork(db), new SlaRepository(db), new HorarioLaboral());
         return new Scope(service, db);
     }
 

@@ -8,9 +8,8 @@ using System.Net;
 namespace IncidentTracker.Application.Services;
 
 /// <summary>
-/// Stores in-app notifications (shown on the Notificaciones page). There is no e-mail or push channel yet;
-/// <see cref="NotificarEnTiempoRealAsync"/> only persists the message, so a SignalR/e-mail sender can be
-/// added behind the same interface without touching <see cref="TicketService"/>.
+/// Stores in-app notifications (shown on the Notificaciones page), pings the user's open sessions and
+/// queues an e-mail copy when the user wants it (<see cref="Usuario.NotificarPorCorreo"/>).
 /// A notification failure is logged and never undoes the ticket operation that triggered it.
 /// </summary>
 public class NotificationService : INotificationService
@@ -84,6 +83,11 @@ public class NotificationService : INotificationService
         {
             var ticket = await _tickets.GetByIdAsync(ticketId);
             if (ticket is null) return;
+
+            // Comment notices can be switched off per user.
+            var destino = await _usuarios.GetByIdAsync(usuarioId);
+            if (destino is { NotificarComentarios: false }) return;
+
             await CrearAsync(usuarioId, ticketId, $"Nuevo comentario en el ticket #{ticketId}: {ticket.Titulo}");
         });
 
@@ -150,7 +154,7 @@ public class NotificationService : INotificationService
         try
         {
             var usuario = await _usuarios.GetByIdAsync(usuarioId);
-            if (usuario is not { EsActivo: true } || string.IsNullOrWhiteSpace(usuario.Email))
+            if (usuario is not { EsActivo: true, NotificarPorCorreo: true } || string.IsNullOrWhiteSpace(usuario.Email))
                 return;
 
             var enlace = ticketId is int id && !string.IsNullOrEmpty(_correo.UrlBase)

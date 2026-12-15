@@ -14,6 +14,10 @@ public class Usuario
     public bool EsActivo { get; set; } = true;
     public int CargaTrabajoActual { get; set; } = 0; // Para distribución equitativa
     public DateTime? UltimaAsignacion { get; set; } // Para Round Robin
+    /// <summary>Also e-mail the user's notifications (when the server has e-mail configured).</summary>
+    public bool NotificarPorCorreo { get; set; } = true;
+    /// <summary>Notify the user about new comments on their tickets.</summary>
+    public bool NotificarComentarios { get; set; } = true;
     
     // Relaciones
     public List<UsuarioRol> UsuarioRoles { get; set; } = new();

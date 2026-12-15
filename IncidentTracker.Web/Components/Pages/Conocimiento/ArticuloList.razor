@@ -70,6 +70,10 @@ else
                 </div>
                 <div class="small text-muted mt-1">
                     @a.AutorNombre · @Format.Fecha(a.FechaActualizacion ?? a.FechaCreacion)
+                    @if (a.NumeroCalificaciones > 0)
+                    {
+                        <span> · ★ @Format.Decimal(a.CalificacionPromedio) (@a.NumeroCalificaciones)</span>
+                    }
                     @if (a.ContadorUsos > 0)
                     {
                         <span> · ayudó en @a.ContadorUsos @(a.ContadorUsos == 1 ? "ticket" : "tickets")</span>

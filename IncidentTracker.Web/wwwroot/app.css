@@ -1,23 +1,290 @@
+/* Design tokens. Direction chosen with 21st: light app shell, metric cards, soft status chips. */
+:root {
+    --it-bg: #f6f7f9;
+    --it-surface: #ffffff;
+    --it-border: #e4e7ec;
+    --it-border-strong: #d0d5dd;
+    --it-text: #101828;
+    --it-muted: #667085;
+    --it-accent: #1b6ec2;
+    --it-accent-strong: #1861ac;
+    --it-accent-soft: #e8f1fb;
+    --it-radius: 10px;
+    --it-radius-sm: 6px;
+    --it-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--it-bg);
+    color: var(--it-text);
+    font-size: 0.95rem;
 }
 
 a, .btn-link {
-    color: #006bb7;
+    color: var(--it-accent);
+}
+
+.text-muted {
+    color: var(--it-muted) !important;
+}
+
+h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5 {
+    letter-spacing: -0.01em;
+    font-weight: 600;
+}
+
+.btn {
+    border-radius: var(--it-radius-sm);
+    font-weight: 500;
 }
 
 .btn-primary {
     color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    background-color: var(--it-accent);
+    border-color: var(--it-accent-strong);
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.btn-primary:hover {
+    background-color: var(--it-accent-strong);
+    border-color: var(--it-accent-strong);
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-select:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+a:focus-visible, button:focus-visible {
+    outline: 2px solid #258cfb;
+    outline-offset: 2px;
 }
 
 .content {
-    padding-top: 1.1rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+    max-width: 1180px;
+}
+
+/* Page header: title on the left, actions on the right. */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.page-header p {
+    margin: 0.15rem 0 0;
+    color: var(--it-muted);
+}
+
+/* Cards, forms and tables share one surface. */
+.card, .list-group {
+    background-color: var(--it-surface);
+    border: 1px solid var(--it-border);
+    border-radius: var(--it-radius);
+    box-shadow: var(--it-shadow);
+}
+
+.card-header {
+    background-color: transparent;
+    border-bottom: 1px solid var(--it-border);
+    font-weight: 600;
+}
+
+.list-group-item {
+    border-color: var(--it-border);
+}
+
+.form-control, .form-select {
+    border-color: var(--it-border-strong);
+    border-radius: var(--it-radius-sm);
+}
+
+.table-responsive {
+    background-color: var(--it-surface);
+    border: 1px solid var(--it-border);
+    border-radius: var(--it-radius);
+    box-shadow: var(--it-shadow);
+}
+
+.table {
+    margin-bottom: 0;
+    --bs-table-hover-bg: #f9fafb;
+}
+
+.table > thead > tr > th {
+    background-color: #f9fafb;
+    color: var(--it-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--it-border);
+}
+
+.table > tbody > tr > td {
+    border-color: var(--it-border);
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+}
+
+.table a {
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.table a:hover {
+    text-decoration: underline;
+}
+
+/* Underline tabs turn into pill tabs. */
+.nav-tabs {
+    border-bottom: 0;
+    gap: 0.35rem;
+}
+
+.nav-tabs .nav-link {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--it-muted);
+    padding: 0.3rem 0.9rem;
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--it-text);
+    background-color: #eceff3;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--it-text);
+    background-color: var(--it-surface);
+    border-color: var(--it-border-strong);
+    box-shadow: var(--it-shadow);
+}
+
+/* Metric cards on the home page. */
+.metric-card {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.metric-card:hover {
+    border-color: var(--it-border-strong);
+    box-shadow: 0 2px 6px rgba(16, 24, 40, 0.08);
+}
+
+.metric-label {
+    color: var(--it-muted);
+    font-size: 0.85rem;
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.metric-icon {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--it-radius-sm);
+    background-color: var(--it-accent-soft);
+    color: var(--it-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+/* Activity timeline (ticket history and comments). */
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.timeline > li {
+    position: relative;
+    padding: 0 0 1.1rem 2.5rem;
+}
+
+.timeline > li::before {
+    content: "";
+    position: absolute;
+    left: 0.95rem;
+    top: 2rem;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--it-border);
+}
+
+.timeline > li:last-child {
+    padding-bottom: 0;
+}
+
+.timeline > li:last-child::before {
+    display: none;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background-color: var(--it-accent-soft);
+    color: var(--it-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.timeline-dot.is-internal {
+    background-color: #fff3cd;
+    color: #7a5b00;
+}
+
+.timeline-meta {
+    color: var(--it-muted);
+    font-size: 0.8rem;
+}
+
+.timeline-body {
+    margin-top: 0.15rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .metric-card {
+        transition: none;
+    }
 }
 
 h1:focus {
@@ -50,14 +317,21 @@ h1:focus {
     border-color: #929292;
 }
 
-/* The bundled Bootstrap (5.1) predates the text-bg-* helpers used for the status badges. */
-.text-bg-primary { color: #fff; background-color: #0d6efd; }
-.text-bg-secondary { color: #fff; background-color: #6c757d; }
-.text-bg-success { color: #fff; background-color: #198754; }
-.text-bg-danger { color: #fff; background-color: #dc3545; }
-.text-bg-warning { color: #000; background-color: #ffc107; }
-.text-bg-info { color: #000; background-color: #0dcaf0; }
-.text-bg-light { color: #000; background-color: #f8f9fa; }
+/* The bundled Bootstrap (5.1) predates the text-bg-* helpers used for the status badges.
+   They are defined here as soft chips (tinted background, dark text) instead of solid blocks. */
+.badge {
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 0.75rem;
+    padding: 0.3em 0.7em;
+}
+.text-bg-primary { color: #1d4ed8; background-color: #e0ebff; }
+.text-bg-secondary { color: #475467; background-color: #eceff3; }
+.text-bg-success { color: #067647; background-color: #dcf5e7; }
+.text-bg-danger { color: #b42318; background-color: #fde7e4; }
+.text-bg-warning { color: #93370d; background-color: #fff1c9; }
+.text-bg-info { color: #0e6e8a; background-color: #dff3fa; }
+.text-bg-light { color: #475467; background-color: #fff; }
 
 /* Bootstrap 5.1 (bundled) has no *-subtle utilities; internal notes use this soft highlight. */
 .bg-warning-subtle {

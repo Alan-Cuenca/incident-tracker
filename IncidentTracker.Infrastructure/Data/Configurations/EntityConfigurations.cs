@@ -166,3 +166,33 @@ internal sealed class ComentarioTicketConfiguration : IEntityTypeConfiguration<C
         b.HasIndex(c => c.TicketId);
     }
 }
+
+internal sealed class CalificacionArticuloConfiguration : IEntityTypeConfiguration<CalificacionArticulo>
+{
+    public void Configure(EntityTypeBuilder<CalificacionArticulo> b)
+    {
+        b.ToTable("CalificacionesArticulo");
+        b.HasOne(c => c.Articulo).WithMany()
+            .HasForeignKey(c => c.ArticuloId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(c => c.Usuario).WithMany()
+            .HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        // One rating per user and article.
+        b.HasIndex(c => new { c.ArticuloId, c.UsuarioId }).IsUnique();
+    }
+}
+
+internal sealed class AdjuntoTicketConfiguration : IEntityTypeConfiguration<AdjuntoTicket>
+{
+    public void Configure(EntityTypeBuilder<AdjuntoTicket> b)
+    {
+        b.ToTable("AdjuntosTicket");
+        b.Property(a => a.NombreArchivo).HasMaxLength(150).IsRequired();
+        b.Property(a => a.TipoContenido).HasMaxLength(100).IsRequired();
+        b.Property(a => a.Contenido).IsRequired();
+        b.HasOne(a => a.Ticket).WithMany(t => t.Adjuntos)
+            .HasForeignKey(a => a.TicketId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(a => a.SubidoPor).WithMany()
+            .HasForeignKey(a => a.SubidoPorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(a => a.TicketId);
+    }
+}

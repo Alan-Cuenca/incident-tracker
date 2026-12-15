@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using IncidentTracker.Application;
+using IncidentTracker.Application.Interfaces;
+using IncidentTracker.Application.Services;
 using IncidentTracker.Infrastructure;
 using IncidentTracker.Infrastructure.Data;
 using IncidentTracker.Infrastructure.Email;
@@ -36,6 +39,9 @@ public class Program
         // Persistence (EF Core + repositories) and the application services.
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddApplication();
+        // Business hours for the SLAs that only count working time (section "BusinessHours"; defaults: Mon-Fri 08:00-17:00, UTC-5).
+        builder.Services.AddSingleton<IHorarioLaboral>(new HorarioLaboral(
+            builder.Configuration.GetSection("BusinessHours").Get<HorarioLaboralOptions>()));
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
         // Confirming the address needs a mailbox that works, so it is on by default only when SMTP is configured
@@ -96,6 +102,24 @@ public class Program
 
         // Additional endpoints required by the Identity /Account Razor components.
         app.MapAdditionalIdentityEndpoints();
+
+        // Attachment download. Always sent as a download (never rendered by the browser) and only to people who can see the ticket.
+        app.MapGet("/tickets/{ticketId:int}/adjuntos/{adjuntoId:int}", async (
+            int ticketId, int adjuntoId, ClaimsPrincipal user, HttpContext http,
+            IUsuarioService usuarios, IAdjuntoService adjuntos) =>
+        {
+            var identityId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            var actor = identityId is null ? null : await usuarios.GetByIdentityUserIdAsync(identityId);
+            if (actor is not { EsActivo: true })
+                return Results.NotFound();
+
+            var archivo = await adjuntos.DescargarAsync(actor, ticketId, adjuntoId);
+            if (archivo is null)
+                return Results.NotFound();
+
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
+        }).RequireAuthorization();
 
         await app.RunAsync();
     }

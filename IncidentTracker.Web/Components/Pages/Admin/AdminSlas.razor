@@ -25,7 +25,8 @@ else
 {
     <p class="text-muted">
         El plazo de un ticket lo fija el SLA activo de su prioridad (si la prioridad no tiene uno, el del servicio).
-        Los cambios solo afectan a los tickets que se abran después.
+        Los cambios solo afectan a los tickets que se abran después. Mientras un ticket espera al solicitante
+        («Pendiente usuario») su reloj de SLA está detenido.
     </p>
 
     @if (aviso is not null)
@@ -44,7 +45,7 @@ else
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
-                <tr><th>Nombre</th><th>Prioridad</th><th class="text-end">1.ª respuesta</th><th class="text-end">Resolución</th><th>Estado</th><th></th></tr>
+                <tr><th>Nombre</th><th>Prioridad</th><th class="text-end">1.ª respuesta</th><th class="text-end">Resolución</th><th>Cuenta</th><th>Estado</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var s in slas)
@@ -54,6 +55,7 @@ else
                         <td><PrioridadBadge Prioridad="s.PrioridadAplicable" /></td>
                         <td class="text-end">@s.TiempoRespuestaHoras h</td>
                         <td class="text-end">@s.TiempoResolucionHoras h</td>
+                        <td>@(s.UsaHorarioLaboral ? "Horas laborables" : "Horas corridas")</td>
                         <td>@(s.EsActivo ? "Activo" : "Inactivo")</td>
                         <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">Editar</button></td>
                     </tr>
@@ -92,6 +94,14 @@ else
                     <div class="col-md-6">
                         <label class="form-label" for="resolucion">Resolución (horas)</label>
                         <input id="resolucion" type="number" min="1" class="form-control" @bind="form.TiempoResolucionHoras" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="laboral" class="form-check-input" type="checkbox" @bind="form.UsaHorarioLaboral" />
+                            <label class="form-check-label" for="laboral">
+                                Contar solo horas laborables (el reloj se detiene fuera del horario de atención y en fines de semana y festivos)
+                            </label>
+                        </div>
                     </div>
                     <div class="col-12">
                         <div class="form-check">
@@ -151,7 +161,8 @@ else
         form = new SaveSlaDto
         {
             Id = s.Id, Nombre = s.Nombre, Descripcion = s.Descripcion, TiempoRespuestaHoras = s.TiempoRespuestaHoras,
-            TiempoResolucionHoras = s.TiempoResolucionHoras, PrioridadAplicable = s.PrioridadAplicable, EsActivo = s.EsActivo
+            TiempoResolucionHoras = s.TiempoResolucionHoras, PrioridadAplicable = s.PrioridadAplicable, EsActivo = s.EsActivo,
+            UsaHorarioLaboral = s.UsaHorarioLaboral
         };
     }
 

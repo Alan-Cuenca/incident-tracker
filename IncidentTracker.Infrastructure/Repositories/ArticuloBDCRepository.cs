@@ -101,6 +101,36 @@ public class ArticuloBDCRepository(ApplicationDbContext db) : IArticuloBDCReposi
         await db.SaveChangesAsync();
     }
 
+    public async Task<int?> GetCalificacionAsync(int articuloId, int usuarioId) =>
+        await db.CalificacionesArticulo
+            .Where(c => c.ArticuloId == articuloId && c.UsuarioId == usuarioId)
+            .Select(c => (int?)c.Valor)
+            .FirstOrDefaultAsync();
+
+    public async Task CalificarAsync(int articuloId, int usuarioId, int valor)
+    {
+        var existente = await db.CalificacionesArticulo
+            .FirstOrDefaultAsync(c => c.ArticuloId == articuloId && c.UsuarioId == usuarioId);
+        if (existente is null)
+            db.CalificacionesArticulo.Add(new CalificacionArticulo { ArticuloId = articuloId, UsuarioId = usuarioId, Valor = valor });
+        else
+        {
+            existente.Valor = valor;
+            existente.Fecha = DateTime.UtcNow;
+        }
+        await db.SaveChangesAsync();
+
+        // Keep the article's summary in step (the list screens read it without joining the ratings).
+        var notas = await db.CalificacionesArticulo.Where(c => c.ArticuloId == articuloId).Select(c => c.Valor).ToListAsync();
+        var promedio = notas.Count == 0 ? 0 : Math.Round(notas.Average(), 2);
+        // Through the tracked entity (not a bulk update), so the copy this context already holds is current too.
+        var articulo = await db.ArticulosBDC.FindAsync(articuloId);
+        if (articulo is null) return;
+        articulo.CalificacionPromedio = promedio;
+        articulo.NumeroCalificaciones = notas.Count;
+        await db.SaveChangesAsync();
+    }
+
     public Task IncrementarContadorUsoAsync(int id) => db.ArticulosBDC
         .Where(a => a.Id == id)
         .ExecuteUpdateAsync(s => s.SetProperty(a => a.ContadorUsos, a => a.ContadorUsos + 1));

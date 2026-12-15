@@ -37,6 +37,49 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.ToTable("TicketsArticulosBDC", (string)null);
                 });
 
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.AdjuntoTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("SubidoPorId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Tamano")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubidoPorId");
+
+                    b.HasIndex("TicketId");
+
+                    b.ToTable("AdjuntosTicket", (string)null);
+                });
+
             modelBuilder.Entity("IncidentTracker.Domain.Entities.ArticuloBDC", b =>
                 {
                     b.Property<int>("Id")
@@ -72,6 +115,9 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("NumeroCalificaciones")
+                        .HasColumnType("int");
+
                     b.Property<string>("PalabrasClave")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -87,6 +133,36 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.HasIndex("AutorId");
 
                     b.ToTable("ArticulosBDC", (string)null);
+                });
+
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.CalificacionArticulo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticuloId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Valor")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ArticuloId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("CalificacionesArticulo", (string)null);
                 });
 
             modelBuilder.Entity("IncidentTracker.Domain.Entities.CatalogoServicio", b =>
@@ -317,6 +393,9 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                     b.Property<int>("TiempoRespuestaHoras")
                         .HasColumnType("int");
 
+                    b.Property<bool>("UsaHorarioLaboral")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Nombre")
@@ -354,6 +433,9 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaInicioPausaSla")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaPrimeraRespuesta")
@@ -396,6 +478,9 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("UsaHorarioLaboral")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("UsuarioAsignadoId")
                         .HasColumnType("int");
@@ -462,6 +547,12 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("NotificarComentarios")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotificarPorCorreo")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Telefono")
                         .HasMaxLength(30)
@@ -714,6 +805,25 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.AdjuntoTicket", b =>
+                {
+                    b.HasOne("IncidentTracker.Domain.Entities.Usuario", "SubidoPor")
+                        .WithMany()
+                        .HasForeignKey("SubidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IncidentTracker.Domain.Entities.Ticket", "Ticket")
+                        .WithMany("Adjuntos")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SubidoPor");
+
+                    b.Navigation("Ticket");
+                });
+
             modelBuilder.Entity("IncidentTracker.Domain.Entities.ArticuloBDC", b =>
                 {
                     b.HasOne("IncidentTracker.Domain.Entities.Usuario", "Autor")
@@ -723,6 +833,25 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Autor");
+                });
+
+            modelBuilder.Entity("IncidentTracker.Domain.Entities.CalificacionArticulo", b =>
+                {
+                    b.HasOne("IncidentTracker.Domain.Entities.ArticuloBDC", "Articulo")
+                        .WithMany()
+                        .HasForeignKey("ArticuloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IncidentTracker.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Articulo");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("IncidentTracker.Domain.Entities.CatalogoServicio", b =>
@@ -912,6 +1041,8 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("IncidentTracker.Domain.Entities.Ticket", b =>
                 {
+                    b.Navigation("Adjuntos");
+
                     b.Navigation("Historial");
                 });
 

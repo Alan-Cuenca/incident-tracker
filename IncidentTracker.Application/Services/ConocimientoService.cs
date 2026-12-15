@@ -51,8 +51,24 @@ public class ConocimientoService : IConocimientoService
     {
         var articulo = await _articulos.GetByIdAsync(id);
         var dto = articulo is null ? null : ToDto(articulo);
-        return dto is not null && ArticuloPermissions.PuedeVer(actor, dto) ? dto : null;
+        if (dto is null || !ArticuloPermissions.PuedeVer(actor, dto))
+            return null;
+
+        dto.MiCalificacion = await _articulos.GetCalificacionAsync(id, actor.Id);
+        return dto;
     }
+
+    public Task<ArticuloDto> CalificarAsync(UsuarioDto actor, int articuloId, int valor) => _uow.ExecuteAsync(async () =>
+    {
+        if (valor is < 1 or > 5)
+            throw new DomainException("La calificación va de 1 a 5");
+
+        // An article the user cannot read looks the same as one that does not exist.
+        var articulo = await GetAsync(actor, articuloId) ?? throw new DomainException("Artículo no encontrado");
+        await _articulos.CalificarAsync(articulo.Id, actor.Id, valor);
+
+        return await GetAsync(actor, articuloId) ?? throw new DomainException("Artículo no encontrado");
+    });
 
     public Task<ArticuloDto> GuardarAsync(UsuarioDto actor, SaveArticuloDto dto) => _uow.ExecuteAsync(async () =>
     {
@@ -188,6 +204,8 @@ public class ConocimientoService : IConocimientoService
         FechaCreacion = a.FechaCreacion,
         FechaActualizacion = a.FechaActualizacion,
         EsPublico = a.EsPublico,
-        ContadorUsos = a.ContadorUsos
+        ContadorUsos = a.ContadorUsos,
+        CalificacionPromedio = a.CalificacionPromedio,
+        NumeroCalificaciones = a.NumeroCalificaciones
     };
 }

@@ -18,6 +18,10 @@ public static class Format
         _ => estado.ToString()
     };
 
+    /// <summary>First letter of a name, for the avatar dots of the activity timeline.</summary>
+    public static string Inicial(string? nombre) =>
+        string.IsNullOrWhiteSpace(nombre) ? "?" : nombre.Trim()[..1].ToUpperInvariant();
+
     public static string EstadoClase(EstadoTicket estado) => estado switch
     {
         EstadoTicket.Nuevo => "text-bg-primary",
@@ -58,19 +62,31 @@ public static class Format
         _ => accion.ToString()
     };
 
+    /// <summary>Overdue and still running: a ticket waiting for the requester has its SLA clock stopped.</summary>
     public static bool SlaVencido(TicketDto t) =>
-        t.EstaAbierto && t.FechaVencimientoSLA is { } vence && vence < DateTime.UtcNow;
+        t.EstaAbierto && !t.SlaEnPausa && t.FechaVencimientoSLA is { } vence && vence < DateTime.UtcNow;
 
     /// <summary>"vence en 3 h" / "vencido hace 2 d", or "—" when the ticket is no longer open.</summary>
     public static string Sla(TicketDto t)
     {
         if (!t.EstaAbierto || t.FechaVencimientoSLA is not { } vence)
             return "—";
+        if (t.SlaEnPausa)
+            return "en pausa (espera al solicitante)";
 
         var diferencia = vence - DateTime.UtcNow;
         var texto = Duracion(diferencia.Duration());
         return diferencia < TimeSpan.Zero ? $"vencido hace {texto}" : $"vence en {texto}";
     }
+
+    /// <summary>One decimal with a point, whatever the culture of the server (so the page reads the same everywhere).</summary>
+    public static string Decimal(double valor) => valor.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>"512 B", "48 KB", "2.3 MB".</summary>
+    public static string Tamano(long bytes) =>
+        bytes >= 1024 * 1024 ? $"{Decimal(bytes / 1024.0 / 1024.0)} MB" :
+        bytes >= 1024 ? $"{bytes / 1024.0:0} KB" :
+        $"{bytes} B";
 
     private static string Duracion(TimeSpan t) =>
         t.TotalDays >= 2 ? $"{(int)t.TotalDays} d" :

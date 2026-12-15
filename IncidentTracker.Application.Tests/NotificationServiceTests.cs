@@ -206,6 +206,38 @@ public class NotificationServiceTests
     }
 
     [Fact]
+    public async Task Preferences_AUserWhoTurnedMailOffStillGetsTheInAppNotification_ButNoEmail()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true, NotificarPorCorreo = false });
+
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        await _notificaciones.Received(1).CreateAsync(Arg.Is<Notificacion>(n => n.UsuarioId == 7));
+        await correo.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task Preferences_ACommentNoticeIsDropped_WhenTheUserSwitchedThemOff()
+    {
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, NotificarComentarios = false });
+
+        await _sut.EnviarNotificacionComentarioAsync(1, 10);
+
+        await _notificaciones.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+    }
+
+    [Fact]
+    public async Task Preferences_OtherNoticesStillArriveWithoutCommentNotices()
+    {
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, NotificarComentarios = false });
+
+        await _sut.EnviarNotificacionTicketResueltoAsync(1, 10);
+
+        await _notificaciones.Received(1).CreateAsync(Arg.Is<Notificacion>(n => n.UsuarioId == 10));
+    }
+
+    [Fact]
     public async Task Email_FailureDoesNotLoseTheStoredNotification()
     {
         var correo = UnCorreo();

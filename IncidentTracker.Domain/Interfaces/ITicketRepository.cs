@@ -17,6 +17,8 @@ public interface ITicketRepository
     Task<IEnumerable<Ticket>> GetVencidosSLAAsync();
     /// <summary>Open tickets nobody has answered whose first-response deadline passed and was not notified yet.</summary>
     Task<IEnumerable<Ticket>> GetRespuestaVencidaAsync();
+    /// <summary>Tickets opened in [desde, hasta) with service and people loaded, for the reports.</summary>
+    Task<IEnumerable<Ticket>> GetCreadosEntreAsync(DateTime desde, DateTime hasta);
     Task<IEnumerable<Ticket>> GetRecurrentesAsync();
     Task<Ticket> CreateAsync(Ticket ticket);
     Task<Ticket> UpdateAsync(Ticket ticket);

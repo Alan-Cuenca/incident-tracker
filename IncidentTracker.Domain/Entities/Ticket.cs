@@ -26,6 +26,10 @@ public class Ticket
     public bool SlaVencidoNotificado { get; set; }
     /// <summary>The first-response SLA expired and was notified.</summary>
     public bool RespuestaVencidaNotificada { get; set; }
+    /// <summary>The deadlines count business hours only (copied from the SLA when the ticket was opened).</summary>
+    public bool UsaHorarioLaboral { get; set; }
+    /// <summary>Set while the ticket waits for the requester (PendienteUsuario): the SLA clock is stopped since then.</summary>
+    public DateTime? FechaInicioPausaSla { get; set; }
     public string? NotasInternas { get; set; }
     public string? SolucionAplicada { get; set; }
     public int ContadorEscalamiento { get; set; } = 0;
@@ -35,4 +39,5 @@ public class Ticket
     // Relaciones
     public List<HistorialTicket> Historial { get; set; } = new();
     public List<ArticuloBDC> ArticulosRelacionados { get; set; } = new();
+    public List<AdjuntoTicket> Adjuntos { get; set; } = new();
 }

@@ -20,7 +20,12 @@ public static class DependencyInjection
         services.AddScoped<IAdministracionService, AdministracionService>();
         services.AddScoped<IConocimientoService, ConocimientoService>();
         services.AddScoped<INotificacionService, NotificacionService>();
+        services.AddScoped<IAdjuntoService, AdjuntoService>();
+        services.AddScoped<IReporteService, ReporteService>();
         services.AddScoped<TicketWorkflow>();
+
+        // The business calendar; the web app replaces it with the configured one.
+        services.AddSingleton<IHorarioLaboral>(new HorarioLaboral());
 
         services.AddSingleton<IValidator<CreateTicketDto>, CreateTicketDtoValidator>();
         services.AddSingleton<IValidator<CreateUsuarioDto>, CreateUsuarioDtoValidator>();

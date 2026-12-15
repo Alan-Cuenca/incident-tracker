@@ -7,12 +7,17 @@
 
 <PageTitle>Incident Tracker</PageTitle>
 
-<h1>Incident Tracker</h1>
-
-<p class="lead">
-    Gestión de incidentes de mesa de ayuda: tickets con SLA, niveles de soporte con escalamiento
-    y detección de problemas recurrentes.
-</p>
+<div class="page-header">
+    <div>
+        <h1>Incident Tracker</h1>
+        <p>Tickets con SLA, niveles de soporte con escalamiento y detección de problemas recurrentes.</p>
+    </div>
+    <AuthorizeView>
+        <Authorized>
+            <a class="btn btn-primary" href="tickets/nuevo">Crear un ticket</a>
+        </Authorized>
+    </AuthorizeView>
+</div>
 
 <AuthorizeView>
     <Authorized>
@@ -22,35 +27,42 @@
 
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
-                    <a class="card text-decoration-none h-100" href="tickets?vista=creados">
-                        <div class="card-body">
-                            <div class="display-6">@(abiertosCreados?.ToString() ?? "–")</div>
-                            <div class="text-muted">Mis solicitudes abiertas</div>
+                    <a class="card metric-card h-100" href="tickets?vista=creados">
+                        <div>
+                            <div class="metric-value">@(abiertosCreados?.ToString() ?? "–")</div>
+                            <div class="metric-label">Mis solicitudes abiertas</div>
                         </div>
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-9zM4.5 5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7zm0 2.5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7zm0 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1h-4z"/></svg>
+                        </span>
                     </a>
                 </div>
                 @if (yo.VeTodosLosTickets)
                 {
                     <div class="col-md-4">
-                        <a class="card text-decoration-none h-100" href="tickets?vista=asignados">
-                            <div class="card-body">
-                                <div class="display-6">@(abiertosAsignados?.ToString() ?? "–")</div>
-                                <div class="text-muted">Asignados a mí</div>
+                        <a class="card metric-card h-100" href="tickets?vista=asignados">
+                            <div>
+                                <div class="metric-value">@(abiertosAsignados?.ToString() ?? "–")</div>
+                                <div class="metric-label">Asignados a mí</div>
                             </div>
+                            <span class="metric-icon" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3z"/></svg>
+                            </span>
                         </a>
                     </div>
                     <div class="col-md-4">
-                        <a class="card text-decoration-none h-100" href="tickets?vista=sinasignar">
-                            <div class="card-body">
-                                <div class="display-6">@(sinAsignar?.ToString() ?? "–")</div>
-                                <div class="text-muted">Sin asignar</div>
+                        <a class="card metric-card h-100" href="tickets?vista=sinasignar">
+                            <div>
+                                <div class="metric-value">@(sinAsignar?.ToString() ?? "–")</div>
+                                <div class="metric-label">Sin asignar</div>
                             </div>
+                            <span class="metric-icon" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2H2V3zm0 3h12v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6zm4 2a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H6z"/></svg>
+                            </span>
                         </a>
                     </div>
                 }
             </div>
-
-            <a class="btn btn-primary" href="tickets/nuevo">Crear un ticket</a>
         }
         @if (yo is null && cargado)
         {
@@ -60,9 +72,13 @@
         }
     </Authorized>
     <NotAuthorized>
-        <p>Inicia sesión o crea una cuenta para abrir y seguir tus incidentes.</p>
-        <a class="btn btn-primary me-2" href="Account/Login">Iniciar sesión</a>
-        <a class="btn btn-outline-primary" href="Account/Register">Registrarse</a>
+        <div class="card p-4">
+            <p class="mb-3">Inicia sesión o crea una cuenta para abrir y seguir tus incidentes.</p>
+            <div>
+                <a class="btn btn-primary me-2" href="Account/Login">Iniciar sesión</a>
+                <a class="btn btn-outline-primary" href="Account/Register">Registrarse</a>
+            </div>
+        </div>
     </NotAuthorized>
 </AuthorizeView>
 

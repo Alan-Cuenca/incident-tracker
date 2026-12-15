@@ -12,6 +12,8 @@ public class UsuarioDto
     public string? Departamento { get; set; }
     public string? Cargo { get; set; }
     public bool EsActivo { get; set; } = true;
+    public bool NotificarPorCorreo { get; set; } = true;
+    public bool NotificarComentarios { get; set; } = true;
     public string NombreCompleto => $"{Nombres} {Apellidos}";
     public int CargaTrabajoActual { get; set; }
     public List<string> Roles { get; set; } = new();

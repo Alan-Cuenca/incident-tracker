@@ -6,6 +6,7 @@
 @using IncidentTracker.Application.Services
 @using IncidentTracker.Domain.Enums
 @using IncidentTracker.Domain.Exceptions
+@using Microsoft.AspNetCore.Components.Forms
 @inject CurrentUserService Current
 @inject ScopedServiceRunner Svc
 @inject ILogger<TicketDetail> Logger
@@ -14,7 +15,7 @@
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <div class="card p-4 text-center text-muted" role="status">Cargando…</div>
 }
 else if (ticket is null || yo is null)
 {
@@ -23,9 +24,9 @@ else if (ticket is null || yo is null)
 }
 else
 {
-    <div class="mb-3">
-        <a href="tickets" class="small">&larr; Tickets</a>
-        <h1 class="h3 mt-1">
+    <div class="mb-4">
+        <a href="tickets" class="small text-decoration-none">&larr; Tickets</a>
+        <h1 class="h3 mt-1 d-flex flex-wrap align-items-center gap-2">
             #@ticket.Id · @ticket.Titulo
             <EstadoBadge Estado="ticket.Estado" />
             <PrioridadBadge Prioridad="ticket.Prioridad" />
@@ -102,24 +103,27 @@ else
                 }
                 else
                 {
-                    <ul class="list-group list-group-flush">
-                        @foreach (var c in comentarios)
-                        {
-                            <li class="list-group-item @(c.EsInterno ? "bg-warning-subtle" : "")">
-                                <div class="d-flex justify-content-between">
-                                    <strong>
-                                        @c.UsuarioNombre
-                                        @if (c.EsInterno)
-                                        {
-                                            <span class="badge text-bg-warning ms-1" title="Solo lo ve el personal de soporte">Nota interna</span>
-                                        }
-                                    </strong>
-                                    <small class="text-muted">@Format.Fecha(c.FechaCreacion)</small>
-                                </div>
-                                <div style="white-space: pre-wrap">@c.Texto</div>
-                            </li>
-                        }
-                    </ul>
+                    <div class="card-body">
+                        <ul class="timeline">
+                            @foreach (var c in comentarios)
+                            {
+                                <li>
+                                    <span class="timeline-dot @(c.EsInterno ? "is-internal" : "")" aria-hidden="true">@Format.Inicial(c.UsuarioNombre)</span>
+                                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                                        <strong>
+                                            @c.UsuarioNombre
+                                            @if (c.EsInterno)
+                                            {
+                                                <span class="badge text-bg-warning ms-1" title="Solo lo ve el personal de soporte">Nota interna</span>
+                                            }
+                                        </strong>
+                                        <span class="timeline-meta">@Format.Fecha(c.FechaCreacion)</span>
+                                    </div>
+                                    <div class="timeline-body">@c.Texto</div>
+                                </li>
+                            }
+                        </ul>
+                    </div>
                 }
                 @if (PuedeComentar)
                 {
@@ -142,21 +146,69 @@ else
                 }
             </div>
 
+            <div class="card mb-4" id="adjuntos">
+                <div class="card-header">Adjuntos (@adjuntos.Count)</div>
+                @if (adjuntos.Count == 0)
+                {
+                    <div class="card-body text-muted">No hay archivos adjuntos.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var a in adjuntos)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>
+                                    <a href="tickets/@Id/adjuntos/@a.Id" download="@a.NombreArchivo">@a.NombreArchivo</a>
+                                    <small class="text-muted"> · @Format.Tamano(a.Tamano) · @a.SubidoPorNombre · @Format.Fecha(a.Fecha)</small>
+                                </span>
+                                @if (a.SubidoPorId == yo.Id || yo.EsSupervisor)
+                                {
+                                    @if (ticket.Estado is not (EstadoTicket.Cerrado or EstadoTicket.Cancelado))
+                                    {
+                                        <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
+                                                @onclick="() => EliminarAdjuntoAsync(a)">Quitar</button>
+                                    }
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (PuedeComentar)
+                {
+                    <div class="card-body border-top">
+                        <label class="form-label" for="adjunto">Adjuntar archivos</label>
+                        <InputFile id="adjunto" class="form-control form-control-sm" OnChange="SubirAdjuntosAsync" multiple accept="@Aceptados" disabled="@(subiendo || adjuntos.Count >= AdjuntoService.MaxPorTicket)" />
+                        <div class="form-text">
+                            Hasta @(AdjuntoService.MaxBytes / (1024 * 1024)) MB por archivo y @AdjuntoService.MaxPorTicket por ticket.
+                            Tipos: @string.Join(", ", AdjuntoService.Tipos.Keys.Order()).
+                        </div>
+                        @if (subiendo)
+                        {
+                            <div class="small text-muted mt-1">Subiendo…</div>
+                        }
+                    </div>
+                }
+            </div>
+
             <div class="card">
                 <div class="card-header">Historial</div>
-                <ul class="list-group list-group-flush">
-                    @foreach (var h in ticket.Historial)
-                    {
-                        <li class="list-group-item">
-                            <div class="d-flex justify-content-between">
-                                <strong>@Format.Accion(h.Accion)</strong>
-                                <small class="text-muted">@Format.Fecha(h.FechaAccion)</small>
-                            </div>
-                            <div>@h.Descripcion</div>
-                            <small class="text-muted">@h.UsuarioNombre</small>
-                        </li>
-                    }
-                </ul>
+                <div class="card-body">
+                    <ul class="timeline">
+                        @foreach (var h in ticket.Historial)
+                        {
+                            <li>
+                                <span class="timeline-dot" aria-hidden="true">@Format.Inicial(h.UsuarioNombre)</span>
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                    <strong>@Format.Accion(h.Accion)</strong>
+                                    <span class="timeline-meta">@Format.Fecha(h.FechaAccion)</span>
+                                </div>
+                                <div>@h.Descripcion</div>
+                                <span class="timeline-meta">@h.UsuarioNombre</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
             </div>
         </div>
 
@@ -171,6 +223,10 @@ else
                     <dt>Creado</dt><dd>@Format.Fecha(ticket.FechaCreacion)</dd>
                     <dt>Vencimiento SLA</dt>
                     <dd class="@(Format.SlaVencido(ticket) ? "text-danger fw-semibold" : "")">
+                        @if (ticket.UsaHorarioLaboral)
+                        {
+                            <span class="badge text-bg-secondary" title="Solo cuentan las horas laborables">Horas laborables</span><br />
+                        }
                         @Format.Fecha(ticket.FechaVencimientoSLA)
                         @if (ticket.EstaAbierto)
                         {
@@ -185,7 +241,7 @@ else
                         }
                         else if (ticket.EstaAbierto && ticket.FechaVencimientoRespuesta is not null)
                         {
-                            <span class="@(ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
+                            <span class="@(!ticket.SlaEnPausa && ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
                                 Esperada para el @Format.Fecha(ticket.FechaVencimientoRespuesta)
                             </span>
                         }
@@ -327,6 +383,9 @@ else
     private List<ComentarioDto> comentarios = new();
     private List<ArticuloDto> articulos = new();
     private List<ArticuloDto> sugeridos = new();
+    private List<AdjuntoDto> adjuntos = new();
+    private bool subiendo;
+    private static readonly string Aceptados = string.Join(",", AdjuntoService.Tipos.Keys);
 
     /// <summary>Support working the ticket (assigned agent or supervisor) can link solution articles.</summary>
     private bool PuedeTrabajarArticulos => yo is not null && ticket is not null && TicketPermissions.PuedeResolver(yo, ticket);
@@ -375,6 +434,14 @@ else
                     sugeridos = (await Svc.RunAsync<IConocimientoService, IEnumerable<ArticuloDto>>(s => s.SugeridosParaTicketAsync(actor, ticketId))).ToList();
             }
 
+            adjuntos = new();
+            if (yo is not null && ticket is not null)
+            {
+                var actor = yo;
+                var ticketId = Id;
+                adjuntos = (await Svc.RunAsync<IAdjuntoService, IEnumerable<AdjuntoDto>>(s => s.ListarAsync(actor, ticketId))).ToList();
+            }
+
             agentes = new();
             if (yo is not null && ticket is not null && TicketPermissions.PuedeAsignar(yo, ticket))
             {
@@ -394,6 +461,70 @@ else
         {
             cargando = false;
         }
+    }
+
+    private async Task SubirAdjuntosAsync(InputFileChangeEventArgs e)
+    {
+        error = aviso = null;
+        subiendo = true;
+        var subidos = 0;
+        try
+        {
+            foreach (var archivo in e.GetMultipleFiles(AdjuntoService.MaxPorTicket))
+            {
+                var nombre = archivo.Name;
+                // The stream refuses anything over the limit, so a huge file is never read into memory.
+                await using var stream = archivo.OpenReadStream(AdjuntoService.MaxBytes);
+                await Svc.RunAsync<IAdjuntoService, AdjuntoDto>(s => s.SubirAsync(yo!, Id, nombre, stream));
+                subidos++;
+            }
+            aviso = subidos == 1 ? "Archivo adjuntado." : $"{subidos} archivos adjuntados.";
+        }
+        catch (DomainException ex)
+        {
+            error = (subidos > 0 ? $"Se adjuntaron {subidos}. " : "") + ex.Message;
+        }
+        catch (IOException)
+        {
+            error = $"Un archivo supera el máximo de {AdjuntoService.MaxBytes / (1024 * 1024)} MB.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not attach a file to ticket {TicketId}", Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            subiendo = false;
+        }
+
+        await CargarAsync();
+    }
+
+    private async Task EliminarAdjuntoAsync(AdjuntoDto adjunto)
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            await Svc.RunAsync<IAdjuntoService>(s => s.EliminarAsync(yo!, Id, adjunto.Id));
+            aviso = "Adjunto eliminado.";
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not remove attachment {AttachmentId}", adjunto.Id);
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+
+        await CargarAsync();
     }
 
     private Task Vincular(int articuloId) =>

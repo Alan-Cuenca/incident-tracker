@@ -54,7 +54,7 @@ public class TicketRepository(ApplicationDbContext db) : ITicketRepository
         // Tracked on purpose: the service may escalate these tickets straight away.
         return await ConReferencias()
             .Where(t => t.FechaVencimientoSLA != null && t.FechaVencimientoSLA < ahora
-                        && !t.SlaVencidoNotificado && !EstadosFinales.Contains(t.Estado))
+                        && !t.SlaVencidoNotificado && t.FechaInicioPausaSla == null && !EstadosFinales.Contains(t.Estado))
             .OrderBy(t => t.FechaVencimientoSLA)
             .ToListAsync();
     }
@@ -65,10 +65,17 @@ public class TicketRepository(ApplicationDbContext db) : ITicketRepository
         return await ConReferencias()
             .Where(t => t.FechaVencimientoRespuesta != null && t.FechaVencimientoRespuesta < ahora
                         && t.FechaPrimeraRespuesta == null && !t.RespuestaVencidaNotificada
-                        && !EstadosFinales.Contains(t.Estado))
+                        && t.FechaInicioPausaSla == null && !EstadosFinales.Contains(t.Estado))
             .OrderBy(t => t.FechaVencimientoRespuesta)
             .ToListAsync();
     }
+
+    public async Task<IEnumerable<Ticket>> GetCreadosEntreAsync(DateTime desde, DateTime hasta) =>
+        await ConReferencias()
+            .Where(t => t.FechaCreacion >= desde && t.FechaCreacion < hasta)
+            .OrderBy(t => t.FechaCreacion)
+            .AsNoTracking()
+            .ToListAsync();
 
     public async Task<IEnumerable<Ticket>> GetRecurrentesAsync() =>
         await Listado(ConReferencias().Where(t => t.EsRecurrente)).AsNoTracking().ToListAsync();

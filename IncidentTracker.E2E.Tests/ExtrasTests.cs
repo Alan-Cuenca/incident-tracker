@@ -1,0 +1,238 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace IncidentTracker.E2E.Tests;
+
+/// <summary>Attachments, article ratings, notification preferences, reports and the SLA pause.</summary>
+[Collection(AppCollection.Name)]
+public class ExtrasTests(AppFixture app)
+{
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02, 0x03];
+
+    private async Task<int> NuevoTicketAsync(IPage page, string titulo)
+    {
+        await page.OpenAsync("/tickets/nuevo");
+        await page.GetByLabel("Servicio").SelectOptionAsync(new SelectOptionValue { Label = "Red e Internet" });
+        await page.GetByLabel("Título").FillAsync(titulo);
+        await page.GetByLabel("Descripción").FillAsync("Descripción de prueba del ticket.");
+        await page.ClickUntilAsync(
+            page.GetByRole(AriaRole.Button, new() { Name = "Crear ticket" }),
+            () => page.WaitForURLAsync(new Regex(@"/tickets/\d+$"), new() { Timeout = 6000 }));
+        return page.TicketId();
+    }
+
+    [E2EFact]
+    public async Task Attachments_CanBeUploadedDownloadedAndRemoved_AndDangerousFilesAreRefused()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        var id = await NuevoTicketAsync(usuario, $"Adjuntos {Guid.NewGuid():N}"[..30]);
+        await usuario.OpenAsync($"/tickets/{id}");
+        await Expect(usuario.GetByText("No hay archivos adjuntos.")).ToBeVisibleAsync();
+
+        // An executable is refused, nothing is stored.
+        await usuario.Locator("#adjunto").SetInputFilesAsync(new FilePayload { Name = "virus.exe", MimeType = "application/octet-stream", Buffer = Encoding.ASCII.GetBytes("MZ") });
+        await Expect(usuario.GetByText("No se admiten archivos")).ToBeVisibleAsync();
+        await Expect(usuario.GetByText("No hay archivos adjuntos.")).ToBeVisibleAsync();
+
+        // An image and a text file are accepted.
+        await usuario.Locator("#adjunto").SetInputFilesAsync(
+        [
+            new FilePayload { Name = "captura.png", MimeType = "image/png", Buffer = Png },
+            new FilePayload { Name = "notas.txt", MimeType = "text/plain", Buffer = Encoding.UTF8.GetBytes("hola desde el adjunto") }
+        ]);
+        await Expect(usuario.GetByText("2 archivos adjuntados.")).ToBeVisibleAsync();
+        await Expect(usuario.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "captura.png" })).ToBeVisibleAsync();
+
+        // Support downloads it: the file arrives intact, as a download.
+        var tecnico = await app.NewPersonAsync();
+        await tecnico.LoginDemoAsync("tecnico1");
+        await tecnico.OpenAsync($"/tickets/{id}");
+        var descarga = await tecnico.RunAndWaitForDownloadAsync(() =>
+            tecnico.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "notas.txt" }).ClickAsync());
+        Assert.Equal("notas.txt", descarga.SuggestedFilename);
+        using (var lectura = new StreamReader((await descarga.CreateReadStreamAsync())!))
+            Assert.Equal("hola desde el adjunto", await lectura.ReadToEndAsync());
+
+        // The direct address is sent as a download, never rendered, and only to a signed-in user.
+        var enlace = tecnico.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "captura.png" });
+        var direccion = $"{app.BaseUrl}/{await enlace.GetAttributeAsync("href")}";
+        var respuesta = await tecnico.Context.APIRequest.GetAsync(direccion);
+        Assert.Equal(200, respuesta.Status);
+        Assert.Contains("attachment", respuesta.Headers["content-disposition"]);
+        Assert.Equal("nosniff", respuesta.Headers["x-content-type-options"]);
+        Assert.Equal("image/png", respuesta.Headers["content-type"]);
+
+        await using var anonimo = await app.Playwright!.APIRequest.NewContextAsync();
+        var sinSesion = await anonimo.GetAsync(direccion, new() { MaxRedirects = 0 });
+        Assert.NotEqual(200, sinSesion.Status); // redirected to the login, never the file
+
+        // The uploader removes one.
+        await usuario.ClickUntilAsync(
+            usuario.Locator("#adjuntos li", new() { HasText = "notas.txt" }).GetByRole(AriaRole.Button, new() { Name = "Quitar" }),
+            () => Expect(usuario.GetByText("Adjunto eliminado.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await Expect(usuario.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "notas.txt" })).ToHaveCountAsync(0);
+        await Expect(usuario.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "captura.png" })).ToBeVisibleAsync();
+    }
+
+    [E2EFact]
+    public async Task Attachments_BigFilesGoThroughTheCircuit_UntilTheLimit()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        var id = await NuevoTicketAsync(usuario, $"Archivos grandes {Guid.NewGuid():N}"[..30]);
+        await usuario.OpenAsync($"/tickets/{id}");
+
+        var casiElLimite = new byte[4 * 1024 * 1024 + 512 * 1024];
+        Array.Fill(casiElLimite, (byte)'a');
+        await usuario.Locator("#adjunto").SetInputFilesAsync(new FilePayload { Name = "grande.txt", MimeType = "text/plain", Buffer = casiElLimite });
+        await Expect(usuario.GetByText("Archivo adjuntado.")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Expect(usuario.Locator("#adjuntos li", new() { HasText = "grande.txt" })).ToContainTextAsync("4.5 MB");
+
+        var demasiado = new byte[6 * 1024 * 1024];
+        Array.Fill(demasiado, (byte)'b');
+        await usuario.Locator("#adjunto").SetInputFilesAsync(new FilePayload { Name = "enorme.txt", MimeType = "text/plain", Buffer = demasiado });
+        await Expect(usuario.GetByText("supera el máximo de 5 MB")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Expect(usuario.Locator("#adjuntos").GetByRole(AriaRole.Link, new() { Name = "enorme.txt" })).ToHaveCountAsync(0);
+    }
+
+    [E2EFact]
+    public async Task Articles_CanBeRated_AndTheAverageUpdates()
+    {
+        var titulo = $"Calificable {Guid.NewGuid():N}"[..24];
+        var tecnico = await app.NewPersonAsync();
+        await tecnico.LoginDemoAsync("tecnico1");
+        await tecnico.OpenAsync("/conocimiento/nuevo");
+        await tecnico.GetByLabel("Título").FillAsync(titulo);
+        await tecnico.GetByLabel("Categoría").FillAsync("Pruebas");
+        await tecnico.GetByLabel("Contenido").FillAsync("Texto del artículo.");
+        await tecnico.GetByLabel("Palabras clave").FillAsync("prueba");
+        await tecnico.ClickUntilAsync(
+            tecnico.GetByRole(AriaRole.Button, new() { Name = "Guardar" }),
+            () => tecnico.WaitForURLAsync(new Regex(@"/conocimiento/\d+$"), new() { Timeout = 6000 }));
+        var url = tecnico.Url;
+        await Expect(tecnico.Locator("#calificacion")).ToContainTextAsync("Todavía nadie lo calificó");
+
+        // Two people rate it; a second vote from the same person replaces the first.
+        await tecnico.ClickUntilAsync(
+            tecnico.Locator("#calificacion").GetByRole(AriaRole.Button, new() { Name = "5 estrellas" }),
+            () => Expect(tecnico.Locator("#calificacion")).ToContainTextAsync("Tu voto: 5", new() { Timeout = 3000 }));
+
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        await usuario.OpenAsync(new Uri(url).PathAndQuery);
+        await usuario.ClickUntilAsync(
+            usuario.Locator("#calificacion").GetByRole(AriaRole.Button, new() { Name = "2 estrellas" }),
+            () => Expect(usuario.Locator("#calificacion")).ToContainTextAsync("Tu voto: 2", new() { Timeout = 3000 }));
+        await Expect(usuario.Locator("#calificacion")).ToContainTextAsync("3.5 de 5 (2 votos)");
+
+        await usuario.Locator("#calificacion").GetByRole(AriaRole.Button, new() { Name = "4 estrellas" }).ClickAsync();
+        await Expect(usuario.Locator("#calificacion")).ToContainTextAsync("4.5 de 5 (2 votos)");
+
+        // The list shows the average.
+        await usuario.OpenAsync("/conocimiento");
+        await Expect(usuario.Locator("a.list-group-item", new() { HasText = titulo })).ToContainTextAsync("★ 4.5 (2)");
+    }
+
+    [E2EFact]
+    public async Task NotificationPreferences_ArePersisted()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        await usuario.OpenAsync("/preferencias");
+        await Expect(usuario.GetByLabel("Avisarme cuando alguien comente", new() { Exact = false })).ToBeCheckedAsync();
+
+        await usuario.GetByLabel("Recibir también cada notificación por correo").UncheckAsync();
+        await usuario.GetByLabel("Avisarme cuando alguien comente").UncheckAsync();
+        await usuario.ClickUntilAsync(
+            usuario.GetByRole(AriaRole.Button, new() { Name = "Guardar" }),
+            () => Expect(usuario.GetByText("Preferencias guardadas.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+
+        await usuario.OpenAsync("/preferencias");
+        await Expect(usuario.GetByLabel("Recibir también cada notificación por correo")).Not.ToBeCheckedAsync();
+        await Expect(usuario.GetByLabel("Avisarme cuando alguien comente")).Not.ToBeCheckedAsync();
+    }
+
+    [E2EFact]
+    public async Task Reports_AreForSupervisorsOnly_AndCountTheTicketsOfThePeriod()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        await Expect(usuario.GetByRole(AriaRole.Link, new() { Name = "Reportes" })).ToHaveCountAsync(0);
+        await NuevoTicketAsync(usuario, $"Para el reporte {Guid.NewGuid():N}"[..30]);
+        await usuario.OpenAsync("/reportes");
+        await Expect(usuario.GetByText("Esta sección es solo para supervisores")).ToBeVisibleAsync();
+
+        var spoc = await app.NewPersonAsync();
+        await spoc.LoginDemoAsync("spoc");
+        await Expect(spoc.GetByRole(AriaRole.Link, new() { Name = "Reportes" })).ToBeVisibleAsync();
+        await spoc.OpenAsync("/reportes");
+        await Expect(spoc.Locator("#r-total")).Not.ToHaveTextAsync("0");
+        await Expect(spoc.GetByRole(AriaRole.Heading, new() { Name = "Por servicio" })).ToBeVisibleAsync();
+        await Expect(spoc.GetByRole(AriaRole.Cell, new() { Name = "Red e Internet" })).ToBeVisibleAsync();
+        await Expect(spoc.GetByRole(AriaRole.Heading, new() { Name = "Por agente asignado" })).ToBeVisibleAsync();
+
+        // A period without tickets says so.
+        await spoc.Locator("#desde").FillAsync("2020-01-01");
+        await spoc.Locator("#hasta").FillAsync("2020-01-31");
+        await spoc.ClickUntilAsync(
+            spoc.GetByRole(AriaRole.Button, new() { Name = "Generar" }),
+            () => Expect(spoc.GetByText("No se abrió ningún ticket en ese período.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+    }
+
+    [E2EFact]
+    public async Task WaitingForTheRequester_StopsTheSlaClock_AndResumingStartsItAgain()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        var id = await NuevoTicketAsync(usuario, $"Pausa del SLA {Guid.NewGuid():N}"[..30]);
+        await usuario.OpenAsync($"/tickets/{id}");
+        await Expect(usuario.GetByText("vence en")).ToBeVisibleAsync();
+        await Expect(usuario.GetByText("en pausa")).ToHaveCountAsync(0);
+
+        // Whoever got it assigned (the demo support accounts share the load) or a supervisor can change the state.
+        var spoc = await app.NewPersonAsync();
+        await spoc.LoginDemoAsync("spoc");
+        await spoc.OpenAsync($"/tickets/{id}");
+        await spoc.ClickUntilAsync(
+            spoc.GetByRole(AriaRole.Button, new() { Name = "Cambiar estado" }),
+            () => Expect(spoc.GetByLabel("Nuevo estado")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await spoc.GetByLabel("Nuevo estado").SelectOptionAsync(new SelectOptionValue { Label = "Pendiente del usuario" });
+        await spoc.GetByRole(AriaRole.Button, new() { Name = "Guardar" }).ClickAsync();
+        await Expect(spoc.GetByText("Estado actualizado.")).ToBeVisibleAsync();
+        await Expect(spoc.GetByText("en pausa (espera al solicitante)")).ToBeVisibleAsync();
+
+        await spoc.GetByRole(AriaRole.Button, new() { Name = "Cambiar estado" }).ClickAsync();
+        await spoc.GetByLabel("Nuevo estado").SelectOptionAsync(new SelectOptionValue { Label = "En progreso" });
+        await spoc.GetByRole(AriaRole.Button, new() { Name = "Guardar" }).ClickAsync();
+        await Expect(spoc.GetByText("en pausa")).ToHaveCountAsync(0);
+        await Expect(spoc.GetByText("vence en")).ToBeVisibleAsync();
+    }
+
+    [E2EFact]
+    public async Task AnAdministratorCanMakeAnSlaCountBusinessHours_AndTheFormSaysSo()
+    {
+        var admin = await app.NewPersonAsync();
+        await admin.LoginAsync(AppFixture.AdminEmail);
+        await admin.OpenAsync("/admin/slas");
+
+        // Make the SLA of "Media" priority business-hours only.
+        var fila = admin.Locator("tbody tr", new() { HasText = "Media" }).First;
+        await admin.ClickUntilAsync(
+            fila.GetByRole(AriaRole.Button, new() { Name = "Editar" }),
+            () => Expect(admin.GetByLabel("Contar solo horas laborables")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await admin.GetByLabel("Contar solo horas laborables").CheckAsync();
+        await admin.GetByRole(AriaRole.Button, new() { Name = "Guardar" }).ClickAsync();
+        await Expect(admin.GetByText("guardado.")).ToBeVisibleAsync();
+        await Expect(admin.Locator("tbody tr", new() { HasText = "Media" }).First).ToContainTextAsync("Horas laborables");
+
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        await usuario.OpenAsync("/tickets/nuevo");
+        await usuario.GetByLabel("Servicio").SelectOptionAsync(new SelectOptionValue { Label = "Red e Internet" });
+        await usuario.GetByLabel("Prioridad").SelectOptionAsync(new SelectOptionValue { Label = "Media" });
+        await Expect(usuario.Locator("#plazo")).ToContainTextAsync("laborables");
+    }
+}

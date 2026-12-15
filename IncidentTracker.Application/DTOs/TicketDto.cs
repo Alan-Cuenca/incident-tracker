@@ -24,6 +24,10 @@ public class TicketDto
     public DateTime? FechaVencimientoRespuesta { get; set; }
     /// <summary>When support first acted on the ticket; null while nobody has.</summary>
     public DateTime? FechaPrimeraRespuesta { get; set; }
+    /// <summary>The deadlines count business hours only.</summary>
+    public bool UsaHorarioLaboral { get; set; }
+    /// <summary>The ticket waits for the requester and its SLA clock is stopped.</summary>
+    public bool SlaEnPausa { get; set; }
     public string? NotasInternas { get; set; }
     public string? SolucionAplicada { get; set; }
     public int ContadorEscalamiento { get; set; }

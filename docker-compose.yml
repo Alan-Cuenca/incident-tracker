@@ -1,7 +1,7 @@
 # Local/container run: the web app plus a SQL Server 2022 instance.
 #   cp .env.example .env     (then edit the passwords)
 #   docker compose up --build
-# The app listens on http://localhost:8080.
+# The app listens on http://localhost:8080 (set WEB_PORT in .env to use another port).
 
 services:
   db:
@@ -24,7 +24,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "${WEB_PORT:-8080}:8080"
     environment:
       ConnectionStrings__DefaultConnection: "Server=db;Database=IncidentTracker;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
       # Create/upgrade the schema and seed roles, SLAs and the service catalog on startup.

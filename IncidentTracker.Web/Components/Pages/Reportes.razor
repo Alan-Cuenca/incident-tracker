@@ -1,0 +1,115 @@
+@page "/reportes"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<Reportes> Logger
+
+<PageTitle>Reportes</PageTitle>
+
+<h1 class="h3 mb-3">Reportes</h1>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (yo is not { EsSupervisor: true })
+{
+    <div class="alert alert-warning">Esta sección es solo para supervisores (SPOC y administradores).</div>
+}
+else
+{
+    <div class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+            <label class="form-label mb-0" for="desde">Desde</label>
+            <input id="desde" type="date" class="form-control" @bind="desde" />
+        </div>
+        <div class="col-auto">
+            <label class="form-label mb-0" for="hasta">Hasta (incluido)</label>
+            <input id="hasta" type="date" class="form-control" @bind="hasta" />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" disabled="@ocupado" @onclick="GenerarAsync">Generar</button>
+        </div>
+    </div>
+
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    @if (reporte is not null)
+    {
+        <div class="row g-3 mb-4" id="resumen">
+            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Tickets abiertos en el período</div><div class="fs-3" id="r-total">@reporte.Total</div></div></div></div>
+            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Resueltos</div><div class="fs-3">@reporte.Resueltos</div><div class="small text-muted">@reporte.Abiertos abiertos · @reporte.Cancelados cancelados</div></div></div></div>
+            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Cumplimiento del SLA</div><div class="fs-3" id="r-sla">@(reporte.PorcentajeCumplimientoSla is double p ? $"{Format.Decimal(p)} %" : "—")</div><div class="small text-muted">@reporte.SlaCumplidos a tiempo · @reporte.SlaIncumplidos fuera de plazo</div></div></div></div>
+            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Tiempo medio</div><div class="small">Resolución: <strong>@Horas(reporte.HorasMediasResolucion)</strong></div><div class="small">Primera respuesta: <strong>@Horas(reporte.HorasMediasPrimeraRespuesta)</strong></div></div></div></div>
+        </div>
+
+        @if (reporte.Total == 0)
+        {
+            <div class="alert alert-secondary">No se abrió ningún ticket en ese período.</div>
+        }
+        else
+        {
+            <div class="row g-4">
+                <div class="col-lg-6"><Tabla Titulo="Por servicio" Etiqueta="Servicio" Filas="reporte.PorServicio" /></div>
+                <div class="col-lg-6"><Tabla Titulo="Por agente asignado" Etiqueta="Agente" Filas="reporte.PorAgente" /></div>
+                <div class="col-lg-6"><Tabla Titulo="Por prioridad" Etiqueta="Prioridad" Filas="reporte.PorPrioridad" /></div>
+                <div class="col-lg-6"><Tabla Titulo="Por estado" Etiqueta="Estado" Filas="reporte.PorEstado" /></div>
+            </div>
+        }
+    }
+}
+
+@code {
+    private UsuarioDto? yo;
+    private ReporteDto? reporte;
+    private DateTime desde = DateTime.Today.AddDays(-29);
+    private DateTime hasta = DateTime.Today;
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        cargando = false;
+        if (yo is { EsSupervisor: true })
+            await GenerarAsync();
+    }
+
+    private async Task GenerarAsync()
+    {
+        error = null;
+        ocupado = true;
+        try
+        {
+            var actor = yo!;
+            // The dates are the server's local days; the tickets are stored in UTC.
+            var inicio = DateTime.SpecifyKind(desde.Date, DateTimeKind.Local).ToUniversalTime();
+            var fin = DateTime.SpecifyKind(hasta.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+            reporte = await Svc.RunAsync<IReporteService, ReporteDto>(s => s.GenerarAsync(actor, inicio, fin));
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+            reporte = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not build the report");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            reporte = null;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    private static string Horas(double? h) => h is double v ? $"{Format.Decimal(v)} h" : "—";
+}

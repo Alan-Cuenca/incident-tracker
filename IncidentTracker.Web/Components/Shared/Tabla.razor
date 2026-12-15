@@ -1,0 +1,29 @@
+@using IncidentTracker.Application.DTOs
+
+<h2 class="h6">@Titulo</h2>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr><th>@Etiqueta</th><th class="text-end">Total</th><th class="text-end">Abiertos</th><th class="text-end">Resueltos</th><th class="text-end">Fuera de SLA</th><th class="text-end">Resolución media</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var f in Filas)
+            {
+                <tr>
+                    <td>@f.Nombre</td>
+                    <td class="text-end">@f.Total</td>
+                    <td class="text-end">@f.Abiertos</td>
+                    <td class="text-end">@f.Resueltos</td>
+                    <td class="text-end @(f.SlaIncumplidos > 0 ? "text-danger" : "")">@f.SlaIncumplidos</td>
+                    <td class="text-end">@(f.HorasMediasResolucion is double h ? $"{Format.Decimal(h)} h" : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter, EditorRequired] public List<ReporteFilaDto> Filas { get; set; } = new();
+    [Parameter, EditorRequired] public string Etiqueta { get; set; } = "";
+}

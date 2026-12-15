@@ -9,6 +9,8 @@ public class SLA
     public int TiempoResolucionHoras { get; set; } // Tiempo para resolver
     public PrioridadTicket PrioridadAplicable { get; set; }
     public bool EsActivo { get; set; } = true;
+    /// <summary>Count only business hours (see the business-hours settings) towards the deadlines, not wall-clock time.</summary>
+    public bool UsaHorarioLaboral { get; set; }
     
     // Relaciones
     public List<CatalogoServicio> CatalogosServicio { get; set; } = new();

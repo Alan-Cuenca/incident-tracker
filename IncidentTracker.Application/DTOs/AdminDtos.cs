@@ -37,6 +37,7 @@ public class SlaDto
     public int TiempoResolucionHoras { get; set; }
     public PrioridadTicket PrioridadAplicable { get; set; }
     public bool EsActivo { get; set; }
+    public bool UsaHorarioLaboral { get; set; }
 }
 
 /// <summary>Create (Id = 0) or edit an SLA. Changes only affect tickets opened afterwards.</summary>
@@ -49,6 +50,7 @@ public class SaveSlaDto
     public int TiempoResolucionHoras { get; set; } = 24;
     public PrioridadTicket PrioridadAplicable { get; set; } = PrioridadTicket.Media;
     public bool EsActivo { get; set; } = true;
+    public bool UsaHorarioLaboral { get; set; }
 }
 
 public class ServicioAdminDto

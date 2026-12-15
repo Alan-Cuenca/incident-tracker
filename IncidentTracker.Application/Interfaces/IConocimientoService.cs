@@ -11,6 +11,8 @@ public interface IConocimientoService
     /// <summary>Null when the article does not exist or the user may not read it.</summary>
     Task<ArticuloDto?> GetAsync(UsuarioDto actor, int id);
     Task<ArticuloDto> GuardarAsync(UsuarioDto actor, SaveArticuloDto dto);
+    /// <summary>Rates an article from 1 to 5 (a second rating replaces the first). Returns the article with its new average.</summary>
+    Task<ArticuloDto> CalificarAsync(UsuarioDto actor, int articuloId, int valor);
     Task EliminarAsync(UsuarioDto actor, int id);
 
     /// <summary>Articles linked to a ticket the user can see (only the readable ones).</summary>

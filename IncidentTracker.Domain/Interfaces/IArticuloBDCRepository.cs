@@ -21,4 +21,8 @@ public interface IArticuloBDCRepository
     /// <summary>Links the article to the ticket and counts one use. Returns false when it was already linked.</summary>
     Task<bool> VincularATicketAsync(int articuloId, int ticketId);
     Task DesvincularDeTicketAsync(int articuloId, int ticketId);
+    /// <summary>The rating the user gave the article, or null.</summary>
+    Task<int?> GetCalificacionAsync(int articuloId, int usuarioId);
+    /// <summary>Saves (or replaces) the user's rating and refreshes the article's average and count.</summary>
+    Task CalificarAsync(int articuloId, int usuarioId, int valor);
 }

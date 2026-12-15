@@ -1,0 +1,104 @@
+@page "/preferencias"
+@attribute [Authorize]
+@using IncidentTracker.Application.DTOs
+@using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Exceptions
+@inject CurrentUserService Current
+@inject ScopedServiceRunner Svc
+@inject ILogger<Preferencias> Logger
+
+<PageTitle>Preferencias</PageTitle>
+
+<h1 class="h3 mb-3">Preferencias de notificación</h1>
+
+@if (cargando)
+{
+    <p><em>Cargando…</em></p>
+}
+else if (yo is null)
+{
+    <div class="alert alert-warning">No se pudo cargar tu perfil.</div>
+}
+else
+{
+    <p class="text-muted">
+        Siempre verás tus avisos en la campana de la aplicación. Aquí eliges qué más quieres recibir.
+    </p>
+
+    @if (aviso is not null)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+    @if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="card col-lg-7">
+        <div class="card-body">
+            <div class="form-check mb-3">
+                <input id="correo" class="form-check-input" type="checkbox" @bind="porCorreo" />
+                <label class="form-check-label" for="correo">
+                    Recibir también cada notificación por correo (@yo.Email)
+                    <div class="form-text">Solo funciona si el servidor tiene el correo configurado.</div>
+                </label>
+            </div>
+            <div class="form-check mb-3">
+                <input id="comentarios" class="form-check-input" type="checkbox" @bind="comentarios" />
+                <label class="form-check-label" for="comentarios">
+                    Avisarme cuando alguien comente en mis tickets
+                    <div class="form-text">Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar.</div>
+                </label>
+            </div>
+            <button class="btn btn-primary" disabled="@ocupado" @onclick="GuardarAsync">Guardar</button>
+        </div>
+    </div>
+}
+
+@code {
+    private UsuarioDto? yo;
+    private bool porCorreo;
+    private bool comentarios;
+    private bool cargando = true;
+    private bool ocupado;
+    private string? error;
+    private string? aviso;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yo = await Current.GetAsync();
+        if (yo is not null)
+        {
+            porCorreo = yo.NotificarPorCorreo;
+            comentarios = yo.NotificarComentarios;
+        }
+        cargando = false;
+    }
+
+    private async Task GuardarAsync()
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            var id = yo!.Id;
+            var correo = porCorreo;
+            var coment = comentarios;
+            yo = await Svc.RunAsync<IUsuarioService, UsuarioDto>(s => s.ActualizarPreferenciasAsync(id, correo, coment));
+            aviso = "Preferencias guardadas.";
+        }
+        catch (DomainException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not save the notification preferences");
+            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+}

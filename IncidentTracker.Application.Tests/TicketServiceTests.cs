@@ -26,7 +26,7 @@ public class TicketServiceTests
         _tickets.UpdateAsync(Arg.Any<Ticket>()).Returns(c => c.Arg<Ticket>());
         // Any user id resolves to an active user, unless a test says otherwise.
         _usuarios.GetByIdAsync(Arg.Any<int>()).Returns(c => new Usuario { Id = c.Arg<int>(), Nombres = "Agente", Apellidos = c.Arg<int>().ToString() });
-        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator(), new InProcessUnitOfWork(), _slas);
+        _sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator(), new InProcessUnitOfWork(), _slas, new HorarioLaboral());
     }
 
     private static Ticket NewTicket(int id = 1, NivelSoporte nivel = NivelSoporte.Tecnico) => new()
@@ -610,5 +610,110 @@ public class TicketServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.ResolverAsync(1, "Listo", 20));
 
         await _notifications.DidNotReceiveWithAnyArgs().EnviarNotificacionTicketResueltoAsync(default, default);
+    }
+
+    // ---------- SLA en horario laboral y pausa ----------
+
+    [Fact]
+    public async Task Create_WithABusinessHoursSla_CountsOnlyWorkingHours()
+    {
+        var horario = new HorarioLaboral();
+        var sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator(), new InProcessUnitOfWork(), _slas, horario);
+        _catalogos.GetByIdAsync(1).Returns(new CatalogoServicio
+        {
+            Id = 1, SLA = new SLA { TiempoRespuestaHoras = 4, TiempoResolucionHoras = 24, UsaHorarioLaboral = true }
+        });
+
+        var dto = await sut.CreateAsync(new CreateTicketDto { Titulo = "Sin red", Descripcion = "No hay conexion", CatalogoServicioId = 1 }, 10);
+
+        Assert.True(dto.UsaHorarioLaboral);
+        Assert.Equal(horario.Sumar(dto.FechaCreacion, TimeSpan.FromHours(24)), dto.FechaVencimientoSLA);
+        Assert.Equal(horario.Sumar(dto.FechaCreacion, TimeSpan.FromHours(4)), dto.FechaVencimientoRespuesta);
+        Assert.True(dto.FechaVencimientoSLA > dto.FechaCreacion.AddHours(24) - TimeSpan.FromSeconds(1)); // never earlier than wall-clock
+    }
+
+    [Fact]
+    public async Task Pause_WaitingForTheRequester_StopsTheClock()
+    {
+        var ticket = NewTicket(1);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        var dto = await _sut.CambiarEstadoAsync(1, EstadoTicket.PendienteUsuario, 7);
+
+        Assert.NotNull(ticket.FechaInicioPausaSla);
+        Assert.True(dto.SlaEnPausa);
+    }
+
+    [Fact]
+    public async Task Pause_ResumingPushesTheDeadlinesBackByTheTimeStopped()
+    {
+        var vence = DateTime.UtcNow.AddHours(5);
+        var responde = DateTime.UtcNow.AddHours(1);
+        var ticket = NewTicket(1);
+        ticket.Estado = EstadoTicket.PendienteUsuario;
+        ticket.FechaInicioPausaSla = DateTime.UtcNow.AddHours(-3);
+        ticket.FechaVencimientoSLA = vence;
+        ticket.FechaVencimientoRespuesta = responde;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        var dto = await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 7);
+
+        Assert.Null(ticket.FechaInicioPausaSla);
+        Assert.False(dto.SlaEnPausa);
+        Assert.InRange((ticket.FechaVencimientoSLA!.Value - vence).TotalHours, 2.99, 3.01);
+        Assert.InRange((ticket.FechaVencimientoRespuesta!.Value - responde).TotalHours, 2.99, 3.01);
+    }
+
+    [Fact]
+    public async Task Pause_DoesNotMoveTheResponseDeadline_OnceSupportHasAnswered()
+    {
+        var responde = DateTime.UtcNow.AddHours(1);
+        var ticket = NewTicket(1);
+        ticket.Estado = EstadoTicket.PendienteUsuario;
+        ticket.FechaInicioPausaSla = DateTime.UtcNow.AddHours(-3);
+        ticket.FechaVencimientoRespuesta = responde;
+        ticket.FechaPrimeraRespuesta = DateTime.UtcNow.AddHours(-4);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 7);
+
+        Assert.Equal(responde, ticket.FechaVencimientoRespuesta);
+    }
+
+    [Fact]
+    public async Task Pause_OfABusinessHoursTicket_ExtendsByWorkingTimeOnly()
+    {
+        // Stopped for a whole weekend plus a few working hours: only the working hours move the deadline.
+        var horario = new HorarioLaboral();
+        var sut = new TicketService(_tickets, _usuarios, _catalogos, _notifications, new CreateTicketDtoValidator(), new InProcessUnitOfWork(), _slas, horario);
+        var inicio = DateTime.UtcNow.AddDays(-10);
+        var trabajado = horario.Entre(inicio, DateTime.UtcNow);
+        var vence = DateTime.UtcNow.AddDays(2);
+
+        var ticket = NewTicket(1);
+        ticket.Estado = EstadoTicket.PendienteUsuario;
+        ticket.UsaHorarioLaboral = true;
+        ticket.FechaInicioPausaSla = inicio;
+        ticket.FechaVencimientoSLA = vence;
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await sut.CambiarEstadoAsync(1, EstadoTicket.EnProgreso, 7);
+
+        // (the service reads the clock a few milliseconds after this test did)
+        Assert.InRange((ticket.FechaVencimientoSLA!.Value - horario.Sumar(vence, trabajado)).TotalSeconds, -1, 1);
+        Assert.True(trabajado < TimeSpan.FromDays(10)); // not the wall-clock ten days
+    }
+
+    [Fact]
+    public async Task Pause_ResolvingFromPendienteUsuarioAlsoEndsThePause()
+    {
+        var ticket = NewTicket(1);
+        ticket.Estado = EstadoTicket.PendienteUsuario;
+        ticket.FechaInicioPausaSla = DateTime.UtcNow.AddHours(-1);
+        _tickets.GetByIdAsync(1).Returns(ticket);
+
+        await _sut.ResolverAsync(1, "Listo", 20);
+
+        Assert.Null(ticket.FechaInicioPausaSla);
     }
 }

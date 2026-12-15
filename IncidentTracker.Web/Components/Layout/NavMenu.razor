@@ -7,17 +7,19 @@
 @inject UserNotificationHub Avisos
 @inject ILogger<NavMenu> Logger
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Incident Tracker</a>
-    </div>
+<div class="brand-row">
+    <a class="navbar-brand" href="">
+        <span class="brand-mark" aria-hidden="true">IT</span>
+        <span>Incident Tracker</span>
+    </a>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" title="Menú de navegación" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="flex-column">
-        <div class="nav-item px-3">
+        <div class="nav-section">Mesa de ayuda</div>
+        <div class="nav-item">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
             </NavLink>
@@ -25,44 +27,81 @@
 
         <AuthorizeView>
             <Authorized>
-                <div class="nav-item px-3">
+                <div class="nav-item">
                     <NavLink class="nav-link" href="tickets" Match="NavLinkMatch.All">
                         <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Tickets
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item">
                     <NavLink class="nav-link" href="tickets/nuevo">
                         <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Nuevo ticket
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item">
                     <NavLink class="nav-link" href="conocimiento">
                         <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Base de conocimiento
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item">
                     <NavLink class="nav-link" href="notificaciones">
                         <span class="bi bi-bell-nav-menu" aria-hidden="true"></span> Notificaciones
                         @if (noLeidas > 0)
                         {
-                            <span class="badge rounded-pill text-bg-danger ms-2">@noLeidas</span>
+                            <span class="nav-count" aria-label="@noLeidas sin leer">@noLeidas</span>
                         }
                     </NavLink>
                 </div>
+                @if (esSupervisor || esAdmin)
+                {
+                    <div class="nav-section">Gestión</div>
+                }
+                @if (esSupervisor)
+                {
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="reportes">
+                            <span class="bi bi-chart-nav-menu" aria-hidden="true"></span> Reportes
+                        </NavLink>
+                    </div>
+                }
                 @if (esAdmin)
                 {
-                    <div class="nav-item px-3">
+                    <div class="nav-item">
                         <NavLink class="nav-link" href="admin/usuarios">
                             <span class="bi bi-gear-nav-menu" aria-hidden="true"></span> Administración
                         </NavLink>
                     </div>
                 }
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Manage">
-                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
+            </Authorized>
+            <NotAuthorized>
+                <div class="nav-item">
+                    <NavLink class="nav-link" href="Account/Register">
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registrarse
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item">
+                    <NavLink class="nav-link" href="Account/Login">
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Iniciar sesión
+                    </NavLink>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="nav-footer">
+                <div class="nav-item px-2">
+                    <NavLink class="nav-link" href="preferencias">
+                        <span class="bi bi-sliders-nav-menu" aria-hidden="true"></span> Preferencias
+                    </NavLink>
+                </div>
+                <div class="nav-item px-2">
+                    <NavLink class="nav-link" href="Account/Manage">
+                        <span class="nav-avatar" aria-hidden="true">@Inicial(context.User.Identity?.Name)</span>
+                        <span class="nav-user">@context.User.Identity?.Name</span>
+                    </NavLink>
+                </div>
+                <div class="nav-item px-2">
                     <form action="Account/Logout" method="post">
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
@@ -71,27 +110,16 @@
                         </button>
                     </form>
                 </div>
-            </Authorized>
-            <NotAuthorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registrarse
-                    </NavLink>
-                </div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Iniciar sesión
-                    </NavLink>
-                </div>
-            </NotAuthorized>
-        </AuthorizeView>
-    </nav>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 </div>
 
 @code {
     private string? currentUrl;
     private int noLeidas;
     private bool esAdmin;
+    private bool esSupervisor;
     private IDisposable? suscripcion;
 
     protected override async Task OnInitializedAsync()
@@ -122,6 +150,9 @@
         }
     }
 
+    private static string Inicial(string? nombre) =>
+        string.IsNullOrWhiteSpace(nombre) ? "?" : nombre.Trim()[..1].ToUpperInvariant();
+
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
@@ -139,6 +170,7 @@
         {
             var yo = await Current.GetAsync();
             esAdmin = yo is not null && yo.TiposRol.Contains(Domain.Enums.TipoRol.Administrador);
+            esSupervisor = yo is { EsSupervisor: true };
             noLeidas = yo is null
                 ? 0
                 : await Svc.RunAsync<INotificacionService, int>(s => s.ContarNoLeidasAsync(yo.Id));

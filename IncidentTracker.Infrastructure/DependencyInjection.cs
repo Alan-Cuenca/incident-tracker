@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<INotificacionRepository, NotificacionRepository>();
         services.AddScoped<ISlaRepository, SlaRepository>();
         services.AddScoped<IComentarioRepository, ComentarioRepository>();
+        services.AddScoped<IAdjuntoRepository, AdjuntoRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 
         // E-mail: the queue is what the application uses; the web app runs the worker that drains it.

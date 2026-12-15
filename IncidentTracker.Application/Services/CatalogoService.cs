@@ -32,7 +32,8 @@ public class CatalogoService(ICatalogoServicioRepository catalogos, ISlaReposito
         {
             SlaNombre = sla.Nombre,
             TiempoRespuestaHoras = sla.TiempoRespuestaHoras,
-            TiempoResolucionHoras = sla.TiempoResolucionHoras
+            TiempoResolucionHoras = sla.TiempoResolucionHoras,
+            UsaHorarioLaboral = sla.UsaHorarioLaboral
         };
     }
 }

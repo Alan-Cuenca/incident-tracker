@@ -243,4 +243,55 @@ public class ConocimientoServiceTests
 
         await _articulos.Received(1).DesvincularDeTicketAsync(5, 1);
     }
+
+    // ---------- Calificaciones ----------
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public async Task Calificar_RejectsValuesOutsideOneToFive(int valor)
+    {
+        _articulos.GetByIdAsync(1).Returns(Articulo(1));
+
+        await Assert.ThrowsAsync<DomainException>(() => _sut.CalificarAsync(Solicitante, 1, valor));
+        await _articulos.DidNotReceiveWithAnyArgs().CalificarAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task Calificar_StoresTheRating_AndReturnsTheArticleWithTheUsersOwnRating()
+    {
+        _articulos.GetByIdAsync(1).Returns(Articulo(1));
+        _articulos.GetCalificacionAsync(1, 10).Returns(4);
+
+        var dto = await _sut.CalificarAsync(Solicitante, 1, 4);
+
+        await _articulos.Received(1).CalificarAsync(1, 10, 4);
+        Assert.Equal(4, dto.MiCalificacion);
+    }
+
+    [Fact]
+    public async Task Calificar_AnArticleTheUserCannotReadLooksLikeOneThatDoesNotExist()
+    {
+        _articulos.GetByIdAsync(2).Returns(Articulo(2, publico: false));
+
+        await Assert.ThrowsAsync<DomainException>(() => _sut.CalificarAsync(Solicitante, 2, 5));
+        await _articulos.DidNotReceiveWithAnyArgs().CalificarAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task Get_CarriesTheAverageAndTheUsersRating()
+    {
+        var articulo = Articulo(1);
+        articulo.CalificacionPromedio = 4.5;
+        articulo.NumeroCalificaciones = 2;
+        _articulos.GetByIdAsync(1).Returns(articulo);
+        _articulos.GetCalificacionAsync(1, 10).Returns((int?)null);
+
+        var dto = (await _sut.GetAsync(Solicitante, 1))!;
+
+        Assert.Equal(4.5, dto.CalificacionPromedio);
+        Assert.Equal(2, dto.NumeroCalificaciones);
+        Assert.Null(dto.MiCalificacion);
+    }
 }

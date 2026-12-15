@@ -4,9 +4,10 @@ Help-desk incident management built with **Blazor (.NET 8)**, ASP.NET Core Ident
 Entity Framework Core. Users open tickets against a service catalog; each ticket carries SLA deadlines,
 moves through support tiers (technician → expert → vendor) and is auto-assigned to the least-loaded agent.
 
-> **Status: feature complete for a first release.** Tickets, comments, SLAs by priority, notifications
-> (in-app, live and by e-mail), a knowledge base and an administration area all run against SQL Server, with
-> unit, integration and browser tests. See the [roadmap](#roadmap) for what could come next.
+> **Status: feature complete for a first release.** Tickets with comments and attachments, SLAs by priority
+> (optionally in business hours, with a pause while waiting for the requester), notifications (in-app, live and by
+> e-mail, per-user preferences), a rated knowledge base, management reports and an administration area all run
+> against SQL Server, with unit, integration and browser tests. See the [roadmap](#roadmap) for what could come next.
 
 Domain names (`Ticket`, `Usuario`, `CatalogoServicio`, …) and the UI are in Spanish; the project started
 as a university group exercise at Universidad Técnica de Ambato.
@@ -17,9 +18,15 @@ as a university group exercise at Universidad Técnica de Ambato.
   full audit history (automatic actions are recorded as "Sistema"). Each operation is one database transaction:
   ticket, history and workload are saved together or not at all, and notifications go out only after the commit.
 - **Comments**: a thread on every ticket. Support staff can also write *internal notes* the requester never sees.
+- **Attachments**: up to 10 files of 5 MB per ticket (images, PDF, text, Office files, zip), stored in the database.
+  The type is checked against a whitelist and the file's own signature, the name is sanitized, and downloads are
+  always sent as attachments to people who can see the ticket.
 - **SLA by priority**: the active SLA of the ticket's priority sets two deadlines, first response and resolution
   (a priority without an SLA falls back to the one of the service). Support's first public action stops the
   response clock. The form shows the deadlines before you submit.
+- **Business hours and pause**: an SLA can count only working hours (Mon-Fri 08:00-17:00 by default, with holidays,
+  see `BusinessHours`). While a ticket is *Pendiente del usuario* its SLA clock is stopped; when it resumes, the
+  deadlines move back by the time it waited (working time for business-hours SLAs).
 - **Escalation** across support tiers, with automatic re-assignment at the new tier.
 - **Load-balanced assignment**: new tickets go to the first-tier agent with the lowest workload
   (ties broken round robin). The workload is kept in step on assign, re-assign, escalate, resolve, close and cancel.
@@ -28,8 +35,12 @@ as a university group exercise at Universidad Técnica de Ambato.
 - **Background SLA monitor**: every few minutes it flags tickets past their resolution or first-response deadline
   (once each), escalates critical/urgent ones automatically and flags recurring problems.
 - **Notifications**: in the app (bell with a live counter, no reload needed) and, when SMTP is configured, by e-mail.
-- **Knowledge base**: articles with search and categories, public or support-only. Support sees suggested articles
-  on a ticket (matched on its words), links the one that solved it, and the article counts the use.
+- **Knowledge base**: articles with search and categories, public or support-only, rated 1-5 stars by readers.
+  Support sees suggested articles on a ticket (matched on its words), links the one that solved it, and the article
+  counts the use.
+- **Preferences**: each user chooses whether notifications are also e-mailed and whether comment notices are sent.
+- **Reports** (SPOC and administrators): tickets of a period by service, agent, priority and state, SLA compliance,
+  mean resolution and first-response times.
 - **Administration** (administrators only): users (profile, active/inactive, roles), SLAs and the service catalog.
 - **Roles and permissions**: requesters see only their tickets; support agents see all and work the ones
   assigned to them; SPOC/administrators triage and assign. Enforced in the application layer
@@ -103,7 +114,7 @@ CI runs them in their own job against a SQL Server container.
 
 ```bash
 cp .env.example .env        # then change the passwords
-docker compose up --build   # app on http://localhost:8080, with a SQL Server container
+docker compose up --build   # app on http://localhost:8080 (change it with WEB_PORT in .env), with a SQL Server container
 ```
 
 The compose file turns on `Database:MigrateOnStartup`, so the schema, reference data and the administrator
@@ -134,6 +145,10 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Seed:CreateDemoUsers` / `Seed:DemoPassword` | `false` | One demo account per role |
 | `Identity:RequireConfirmedAccount` | on when SMTP is configured, else off | Require a confirmed e-mail address to sign in |
 | `Monitoring:IntervalMinutes` | `5` | How often the SLA monitor runs |
+| `BusinessHours:Inicio`, `Fin` | `08:00:00`, `17:00:00` | Working day (local time) for SLAs that count business hours only |
+| `BusinessHours:Dias` | Monday to Friday | Working days, e.g. `["Monday", "Tuesday", "Saturday"]` |
+| `BusinessHours:UtcOffset` | `-05:00:00` | Local time minus UTC |
+| `BusinessHours:Festivos` | empty | Days off, `["2026-12-25", "2027-01-01"]` |
 | `Email:Host`, `Port` (587), `Security` (`StartTls`/`Ssl`/`None`), `User`, `Password` | empty | SMTP server; e-mail is off while `Host` or `FromAddress` is empty |
 | `Email:FromAddress`, `FromName` | empty, `Incident Tracker` | Sender of every message |
 | `Email:AppUrl` | empty | Public address of the app, for links inside e-mails |
@@ -149,13 +164,16 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 - [x] Knowledge base screens and ticket ↔ article linking.
 - [x] Administration screens: users and roles, SLAs, service catalog.
 - [x] A unit of work: one transaction per operation, side effects after the commit.
+- [x] Attachments on tickets.
+- [x] Per-user notification preferences and article ratings.
+- [x] Business-hours SLAs and an SLA pause while waiting for the user.
+- [x] Reports: tickets per service / agent, SLA compliance, mean time to resolve.
 - [x] Browser-level (end-to-end) tests of the Blazor pages.
 - [x] Docker image and compose file, CI for build, tests, image and browser tests.
 - [ ] Hosted deployment (a public environment) and a backplane (Redis / Azure SignalR) to run several instances.
-- [ ] Attachments on tickets and comments.
-- [ ] Per-user notification preferences, and rating articles (the model has `CalificacionPromedio`).
-- [ ] Business-hours SLAs (deadlines count wall-clock hours today) and SLA pause while waiting for the user.
-- [ ] Reports: tickets per service / agent, SLA compliance, mean time to resolve.
+- [ ] Attachments on comments, and a virus scan / external file storage for them.
+- [ ] Export the reports (CSV) and chart the trends.
+- [ ] Per-category notification preferences beyond e-mail and comments.
 
 ## License
 

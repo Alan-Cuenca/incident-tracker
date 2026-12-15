@@ -29,6 +29,8 @@ public static class TicketMappings
         FechaVencimientoSLA = ticket.FechaVencimientoSLA,
         FechaVencimientoRespuesta = ticket.FechaVencimientoRespuesta,
         FechaPrimeraRespuesta = ticket.FechaPrimeraRespuesta,
+        UsaHorarioLaboral = ticket.UsaHorarioLaboral,
+        SlaEnPausa = ticket.FechaInicioPausaSla is not null,
         NotasInternas = ticket.NotasInternas,
         SolucionAplicada = ticket.SolucionAplicada,
         ContadorEscalamiento = ticket.ContadorEscalamiento,

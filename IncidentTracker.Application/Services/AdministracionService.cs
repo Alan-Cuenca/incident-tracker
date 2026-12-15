@@ -193,6 +193,7 @@ public class AdministracionService : IAdministracionService
         sla.TiempoResolucionHoras = dto.TiempoResolucionHoras;
         sla.PrioridadAplicable = dto.PrioridadAplicable;
         sla.EsActivo = dto.EsActivo;
+        sla.UsaHorarioLaboral = dto.UsaHorarioLaboral;
     }
 
     private static SlaDto ToDto(SLA s) => new()
@@ -203,7 +204,8 @@ public class AdministracionService : IAdministracionService
         TiempoRespuestaHoras = s.TiempoRespuestaHoras,
         TiempoResolucionHoras = s.TiempoResolucionHoras,
         PrioridadAplicable = s.PrioridadAplicable,
-        EsActivo = s.EsActivo
+        EsActivo = s.EsActivo,
+        UsaHorarioLaboral = s.UsaHorarioLaboral
     };
 
     // ---------- Catálogo de servicios ----------

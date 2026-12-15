@@ -15,6 +15,11 @@ public class ArticuloDto
     public bool EsPublico { get; set; }
     /// <summary>How many tickets this article was linked to as part of their solution.</summary>
     public int ContadorUsos { get; set; }
+    /// <summary>Average rating, 1 to 5; 0 while nobody has rated the article.</summary>
+    public double CalificacionPromedio { get; set; }
+    public int NumeroCalificaciones { get; set; }
+    /// <summary>What the signed-in user rated it (only filled by <c>GetAsync</c>), or null.</summary>
+    public int? MiCalificacion { get; set; }
 }
 
 /// <summary>Create (Id = 0) or edit an article.</summary>

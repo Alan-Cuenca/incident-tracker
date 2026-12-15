@@ -14,4 +14,6 @@ public interface IUsuarioService
     Task<UsuarioDto> CreateAsync(CreateUsuarioDto createUsuarioDto);
     Task<UsuarioDto> UpdateAsync(int id, UpdateUsuarioDto updateUsuarioDto);
     Task DeleteAsync(int id);
+    /// <summary>What a user chooses to be notified about (the e-mail copy and comment notices).</summary>
+    Task<UsuarioDto> ActualizarPreferenciasAsync(int id, bool notificarPorCorreo, bool notificarComentarios);
 }

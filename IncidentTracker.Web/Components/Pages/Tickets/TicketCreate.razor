@@ -81,7 +81,7 @@ else
             @if (plazo is not null)
             {
                 <div class="form-text" id="plazo">
-                    Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h (SLA «@plazo.SlaNombre»).
+                    Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h@(plazo.UsaHorarioLaboral ? " laborables" : "") (SLA «@plazo.SlaNombre»).
                 </div>
             }
         </div>

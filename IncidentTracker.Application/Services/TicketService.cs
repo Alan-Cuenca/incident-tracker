@@ -24,6 +24,7 @@ public class TicketService : ITicketService
     private readonly IValidator<CreateTicketDto> _createValidator;
     private readonly IUnitOfWork _uow;
     private readonly ISlaRepository _slaRepository;
+    private readonly IHorarioLaboral _horario;
 
     public TicketService(
         ITicketRepository ticketRepository,
@@ -32,8 +33,10 @@ public class TicketService : ITicketService
         INotificationService notificationService,
         IValidator<CreateTicketDto> createValidator,
         IUnitOfWork unitOfWork,
-        ISlaRepository slaRepository)
+        ISlaRepository slaRepository,
+        IHorarioLaboral horario)
     {
+        _horario = horario;
         _ticketRepository = ticketRepository;
         _usuarioRepository = usuarioRepository;
         _catalogoRepository = catalogoRepository;
@@ -82,9 +85,10 @@ public class TicketService : ITicketService
             // The SLA of the ticket's priority sets the deadlines; a priority without an SLA of its own
             // falls back to the SLA of the catalog service.
             var sla = await _slaRepository.GetActivoPorPrioridadAsync(ticket.Prioridad) ?? catalogo.SLA;
-            ticket.FechaVencimientoSLA = ticket.FechaCreacion.AddHours(sla.TiempoResolucionHoras);
+            ticket.UsaHorarioLaboral = sla.UsaHorarioLaboral;
+            ticket.FechaVencimientoSLA = Plazo(ticket.FechaCreacion, TimeSpan.FromHours(sla.TiempoResolucionHoras), ticket.UsaHorarioLaboral);
             if (sla.TiempoRespuestaHoras > 0)
-                ticket.FechaVencimientoRespuesta = ticket.FechaCreacion.AddHours(sla.TiempoRespuestaHoras);
+                ticket.FechaVencimientoRespuesta = Plazo(ticket.FechaCreacion, TimeSpan.FromHours(sla.TiempoRespuestaHoras), ticket.UsaHorarioLaboral);
 
             var ticketCreado = await _ticketRepository.CreateAsync(ticket);
 
@@ -143,7 +147,7 @@ public class TicketService : ITicketService
         var asignadoAnterior = ticket.UsuarioAsignadoId;
         ticket.NivelActual = siguienteNivel;
         ticket.ContadorEscalamiento++;
-        ticket.Estado = EstadoTicket.Escalado;
+        CambiarEstado(ticket, EstadoTicket.Escalado);
         ticket.UsuarioAsignadoId = null; // Se reasignará automáticamente
         RegistrarPrimeraRespuesta(ticket, usuarioId);
 
@@ -249,7 +253,7 @@ public class TicketService : ITicketService
         var asignadoAnterior = ticket.UsuarioAsignadoId;
         ticket.UsuarioAsignadoId = usuarioAsignadoId;
         ticket.FechaAsignacion = DateTime.UtcNow;
-        ticket.Estado = EstadoTicket.Asignado;
+        CambiarEstado(ticket, EstadoTicket.Asignado);
 
         ticket.Historial.Add(new HistorialTicket
         {
@@ -284,7 +288,7 @@ public class TicketService : ITicketService
         EnsureAbierto(ticket);
 
         ticket.SolucionAplicada = solucion;
-        ticket.Estado = EstadoTicket.Resuelto;
+        CambiarEstado(ticket, EstadoTicket.Resuelto);
         ticket.FechaResolucion = DateTime.UtcNow;
         RegistrarPrimeraRespuesta(ticket, usuarioId);
 
@@ -315,7 +319,7 @@ public class TicketService : ITicketService
         EnsureNoFinalizado(ticket);
 
         var estabaAbierto = EstaAbierto(ticket.Estado);
-        ticket.Estado = EstadoTicket.Cerrado;
+        CambiarEstado(ticket, EstadoTicket.Cerrado);
         RegistrarPrimeraRespuesta(ticket, usuarioId);
 
         ticket.Historial.Add(new HistorialTicket
@@ -341,7 +345,7 @@ public class TicketService : ITicketService
         EnsureNoFinalizado(ticket);
 
         var estadoAnterior = ticket.Estado;
-        ticket.Estado = nuevoEstado;
+        CambiarEstado(ticket, nuevoEstado);
         RegistrarPrimeraRespuesta(ticket, usuarioId);
 
         ticket.Historial.Add(new HistorialTicket
@@ -423,6 +427,41 @@ public class TicketService : ITicketService
                 await _uow.AfterCommitAsync(() => _notificationService.EnviarNotificacionRespuestaVencidaAsync(ticketId));
             });
         }
+    }
+
+    /// <summary>
+    /// A deadline <paramref name="duracion"/> after <paramref name="desde"/>: wall-clock, or business hours when the
+    /// ticket's SLA works that way.
+    /// </summary>
+    private DateTime Plazo(DateTime desde, TimeSpan duracion, bool horarioLaboral) =>
+        horarioLaboral ? _horario.Sumar(desde, duracion) : desde + duracion;
+
+    /// <summary>
+    /// Changes the state and runs the SLA clock with it: while the ticket waits for the requester (PendienteUsuario)
+    /// the clock is stopped, and when it leaves that state the deadlines move back by the time it was stopped
+    /// (business time for business-hours SLAs).
+    /// </summary>
+    private void CambiarEstado(Ticket ticket, EstadoTicket nuevo)
+    {
+        var ahora = DateTime.UtcNow;
+        if (nuevo == EstadoTicket.PendienteUsuario)
+        {
+            ticket.FechaInicioPausaSla ??= ahora;
+        }
+        else if (ticket.FechaInicioPausaSla is DateTime inicio)
+        {
+            var pausa = ticket.UsaHorarioLaboral ? _horario.Entre(inicio, ahora) : ahora - inicio;
+            if (pausa > TimeSpan.Zero)
+            {
+                if (ticket.FechaVencimientoSLA is DateTime vence)
+                    ticket.FechaVencimientoSLA = Plazo(vence, pausa, ticket.UsaHorarioLaboral);
+                if (ticket.FechaVencimientoRespuesta is DateTime responde && ticket.FechaPrimeraRespuesta is null)
+                    ticket.FechaVencimientoRespuesta = Plazo(responde, pausa, ticket.UsaHorarioLaboral);
+            }
+            ticket.FechaInicioPausaSla = null;
+        }
+
+        ticket.Estado = nuevo;
     }
 
     /// <summary>Support's first action on a ticket (by someone other than the requester) stops the response clock.</summary>

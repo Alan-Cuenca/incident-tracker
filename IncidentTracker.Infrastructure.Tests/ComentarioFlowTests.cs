@@ -22,7 +22,7 @@ public sealed class ComentarioFlowTests : IDisposable
             new NotificacionRepository(db), tickets, usuarios, new RolRepository(db), NullLogger<NotificationService>.Instance);
         var uow = new EfUnitOfWork(db);
         var ticketService = new TicketService(tickets, usuarios, new CatalogoServicioRepository(db), notifications,
-            new CreateTicketDtoValidator(), uow, new SlaRepository(db));
+            new CreateTicketDtoValidator(), uow, new SlaRepository(db), new HorarioLaboral());
         return new Services(new ComentarioService(new ComentarioRepository(db), tickets, notifications, uow), ticketService, db);
     }
 

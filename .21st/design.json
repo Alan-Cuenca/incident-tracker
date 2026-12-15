@@ -1,0 +1,28 @@
+{
+  "project": "Incident Tracker (Blazor Web App, Bootstrap 5.1)",
+  "tokens": {
+    "source": "IncidentTracker.Web/wwwroot/app.css (:root --it-*)",
+    "accent": "#1b6ec2",
+    "surface": "#ffffff",
+    "background": "#f6f7f9",
+    "border": "#e4e7ec",
+    "radius": "10px / 6px",
+    "font": "system-ui stack"
+  },
+  "decisions": [
+    {
+      "date": "2026-12-15",
+      "direction": "Panel claro con métricas",
+      "chosenBy": "user",
+      "summary": "Light fixed sidebar with sections and account footer, metric cards on Home, tables on a single surface with soft status chips, pill tabs for list views, activity timeline for ticket comments and history.",
+      "references": [
+        { "name": "App Dashboard Layout", "author": "shadcnstore", "url": "https://21st.dev/@shadcnstore/components/app-1", "tookFrom": "light sidebar with grouped links and account block, metric cards above content" },
+        { "name": "Sidebar", "author": "wensity", "url": "https://21st.dev/@wensity/components/sidebar", "tookFrom": "section labels, soft active item" },
+        { "name": "Stat Card", "author": "aadixc0de", "url": "https://21st.dev/@aadixc0de/components/stat-card", "tookFrom": "label, large value and icon tile" },
+        { "name": "Table with Filters", "author": "felipemenezes098", "url": "https://21st.dev/@felipemenezes098/components/table-12", "tookFrom": "search plus pill filters above a bordered table with status chips" },
+        { "name": "Activity Timeline", "author": "olewandowski1", "url": "https://21st.dev/@olewandowski1/components/timeline-3", "tookFrom": "avatar dot, actor, time and body on a vertical line" }
+      ],
+      "notes": "Structure adapted to Blazor and Bootstrap; no React or shadcn code was pasted."
+    }
+  ]
+}
