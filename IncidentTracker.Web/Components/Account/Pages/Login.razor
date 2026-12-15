@@ -10,59 +10,57 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Log in</PageTitle>
+<PageTitle>Iniciar sesión · Incident Tracker</PageTitle>
 
-<h1>Log in</h1>
-<div class="row">
-    <div class="col-md-4">
-        <section>
-            <StatusMessage Message="@errorMessage" />
-            <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
-                <DataAnnotationsValidator />
-                <h2>Use a local account to log in.</h2>
-                <hr />
-                <ValidationSummary class="text-danger" role="alert" />
-                <div class="form-floating mb-3">
-                    <InputText @bind-Value="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                    <label for="email" class="form-label">Email</label>
-                    <ValidationMessage For="() => Input.Email" class="text-danger" />
-                </div>
-                <div class="form-floating mb-3">
-                    <InputText type="password" @bind-Value="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
-                    <label for="password" class="form-label">Password</label>
-                    <ValidationMessage For="() => Input.Password" class="text-danger" />
-                </div>
-                <div class="checkbox mb-3">
-                    <label class="form-label">
-                        <InputCheckbox @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input" />
-                        Remember me
-                    </label>
-                </div>
-                <div>
-                    <button type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
-                </div>
-                <div>
-                    <p>
-                        <a href="Account/ForgotPassword">Forgot your password?</a>
-                    </p>
-                    <p>
-                        <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Register as a new user</a>
-                    </p>
-                    <p>
-                        <a href="Account/ResendEmailConfirmation">Resend email confirmation</a>
-                    </p>
-                </div>
-            </EditForm>
-        </section>
+<a class="auth-back" href=""><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Volver al inicio</a>
+
+<h1>Iniciar sesión</h1>
+<p class="auth-sub">Entra para ver y seguir tus tickets.</p>
+
+<StatusMessage Message="@errorMessage" />
+
+<EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="text-danger validation-errors" role="alert" />
+
+    <div class="auth-field">
+        <label for="login-email">Correo electrónico</label>
+        <div class="auth-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <InputText id="login-email" @bind-Value="Input.Email" class="form-control" type="email" autocomplete="username" aria-required="true" placeholder="usuario@empresa.com" />
+        </div>
+        <ValidationMessage For="() => Input.Email" class="text-danger" />
     </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to log in.</h3>
-            <hr />
-            <ExternalLoginPicker />
-        </section>
+
+    <div class="auth-field">
+        <div class="auth-label-row">
+            <label for="login-password">Contraseña</label>
+            <a href="Account/ForgotPassword">¿Olvidaste tu contraseña?</a>
+        </div>
+        <div class="auth-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <InputText id="login-password" @bind-Value="Input.Password" class="form-control has-toggle" type="password" autocomplete="current-password" aria-required="true" placeholder="Tu contraseña" />
+            <button type="button" class="auth-toggle" data-toggle-password="login-password" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <ValidationMessage For="() => Input.Password" class="text-danger" />
     </div>
-</div>
+
+    <div class="form-check mb-3">
+        <InputCheckbox id="login-remember" @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input" />
+        <label class="form-check-label" for="login-remember">Mantener la sesión iniciada</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary auth-submit">Ingresar</button>
+</EditForm>
+
+<ExternalLoginPicker />
+
+<p class="auth-footer">
+    ¿Aún no tienes cuenta?
+    <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Crear cuenta</a>
+    <br />
+    <a href="Account/ResendEmailConfirmation">Reenviar correo de confirmación</a>
+</p>
 
 @code {
     private string? errorMessage;
@@ -108,21 +106,21 @@
         }
         else
         {
-            errorMessage = "Error: Invalid login attempt.";
+            errorMessage = "Error: el correo o la contraseña no coinciden. Revísalos o recupera tu contraseña.";
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Escribe tu correo electrónico.")]
+        [EmailAddress(ErrorMessage = "Escribe un correo válido.")]
         public string Email { get; set; } = "";
 
-        [Required]
+        [Required(ErrorMessage = "Escribe tu contraseña.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
 
-        [Display(Name = "Remember me?")]
+        [Display(Name = "Mantener la sesión iniciada")]
         public bool RememberMe { get; set; }
     }
 }

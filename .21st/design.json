@@ -16,13 +16,84 @@
       "chosenBy": "user",
       "summary": "Light fixed sidebar with sections and account footer, metric cards on Home, tables on a single surface with soft status chips, pill tabs for list views, activity timeline for ticket comments and history.",
       "references": [
-        { "name": "App Dashboard Layout", "author": "shadcnstore", "url": "https://21st.dev/@shadcnstore/components/app-1", "tookFrom": "light sidebar with grouped links and account block, metric cards above content" },
-        { "name": "Sidebar", "author": "wensity", "url": "https://21st.dev/@wensity/components/sidebar", "tookFrom": "section labels, soft active item" },
-        { "name": "Stat Card", "author": "aadixc0de", "url": "https://21st.dev/@aadixc0de/components/stat-card", "tookFrom": "label, large value and icon tile" },
-        { "name": "Table with Filters", "author": "felipemenezes098", "url": "https://21st.dev/@felipemenezes098/components/table-12", "tookFrom": "search plus pill filters above a bordered table with status chips" },
-        { "name": "Activity Timeline", "author": "olewandowski1", "url": "https://21st.dev/@olewandowski1/components/timeline-3", "tookFrom": "avatar dot, actor, time and body on a vertical line" }
+        {
+          "name": "App Dashboard Layout",
+          "author": "shadcnstore",
+          "url": "https://21st.dev/@shadcnstore/components/app-1",
+          "tookFrom": "light sidebar with grouped links and account block, metric cards above content"
+        },
+        {
+          "name": "Sidebar",
+          "author": "wensity",
+          "url": "https://21st.dev/@wensity/components/sidebar",
+          "tookFrom": "section labels, soft active item"
+        },
+        {
+          "name": "Stat Card",
+          "author": "aadixc0de",
+          "url": "https://21st.dev/@aadixc0de/components/stat-card",
+          "tookFrom": "label, large value and icon tile"
+        },
+        {
+          "name": "Table with Filters",
+          "author": "felipemenezes098",
+          "url": "https://21st.dev/@felipemenezes098/components/table-12",
+          "tookFrom": "search plus pill filters above a bordered table with status chips"
+        },
+        {
+          "name": "Activity Timeline",
+          "author": "olewandowski1",
+          "url": "https://21st.dev/@olewandowski1/components/timeline-3",
+          "tookFrom": "avatar dot, actor, time and body on a vertical line"
+        }
       ],
       "notes": "Structure adapted to Blazor and Bootstrap; no React or shadcn code was pasted."
+    },
+    {
+      "date": "2026-12-15",
+      "direction": "Pantallas de cuenta como app SaaS",
+      "chosenBy": "user",
+      "summary": "Split login (brand panel + form card) for all identity pages, Spanish copy, labelled fields with icons, password toggle, soft error alerts; account area inside the app shell. Eventra's palette is NOT applied: it is only a guide for structure and detail.",
+      "guide": {
+        "repo": "Alan-Cuenca/Eventra_Project",
+        "skill": ".agents/skills/eventra-ui",
+        "tookFrom": "dual-panel login, uppercase 11px labels, tabular-nums on figures, active:scale on buttons, pill active state in navigation"
+      },
+      "references": [
+        {
+          "name": "Sign In Split Screen",
+          "author": "felipemenezes098",
+          "url": "https://21st.dev/@felipemenezes098/components/sign-in-6",
+          "tookFrom": "brand panel beside a form card"
+        },
+        {
+          "name": "Split Sign In Form",
+          "author": "diarmuradi",
+          "url": "https://21st.dev/@diarmuradi/components/sign-in-3",
+          "tookFrom": "label row with forgot-password link, full-width primary button, sign-up line below"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "direction": "Landing para visitantes",
+      "chosenBy": "user",
+      "summary": "Home for signed-out visitors is a full-width landing (no app shell): floating glass header, 7:5 hero with a live-looking ticket and SLA ring, asymmetric bento of real product facts (SLA table, 3 support levels, knowledge base, business-hours clock), a four-step sequence and a closing call. Own blue-neutral tokens; sentence-case labels, no arrows, one load-time entrance.",
+      "guide": {
+        "repo": "Alan-Cuenca/Paginas_Web_Eventos",
+        "skill": ".claude/skills/diseno-demos, apple-imperial-design.md",
+        "tookFrom": "asymmetric hero with a product composition, floating glass chips, concentric radii, spring easing; palette not applied"
+      },
+      "skills": [
+        {
+          "name": "frontend-design",
+          "source": "anthropics/skills"
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "source": "nextlevelbuilder/ui-ux-pro-max-skill"
+        }
+      ]
     }
   ]
 }

@@ -1,19 +1,44 @@
 @inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Navigation
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
+@if (EsPortada)
+{
+    @Body
+}
+else
+{
+    <div class="page">
+        <div class="sidebar">
+            <NavMenu />
+        </div>
+
+        <main>
+            <article class="content px-4">
+                @Body
+            </article>
+        </main>
     </div>
-
-    <main>
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+}
 
 <div id="blazor-error-ui">
     Ocurrió un error inesperado.
     <a href="" class="reload">Recargar</a>
     <a class="dismiss" role="button" aria-label="Cerrar aviso">🗙</a>
 </div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? EstadoAutenticacion { get; set; }
+
+    private bool autenticado;
+
+    // Visitors landing on the home page get the full-width landing without the app shell.
+    private bool EsPortada => !autenticado && new Uri(Navigation.Uri).AbsolutePath == "/";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var estado = EstadoAutenticacion is null ? null : await EstadoAutenticacion;
+        autenticado = estado?.User.Identity?.IsAuthenticated == true;
+    }
+}

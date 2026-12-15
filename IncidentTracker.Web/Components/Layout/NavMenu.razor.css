@@ -49,10 +49,8 @@
 .nav-section {
     padding: 0.9rem 1.25rem 0.25rem;
     color: var(--it-muted);
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 .bi {

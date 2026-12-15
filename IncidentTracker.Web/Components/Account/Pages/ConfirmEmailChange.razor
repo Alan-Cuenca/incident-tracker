@@ -9,11 +9,12 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirm email change</PageTitle>
+<PageTitle>Confirmar cambio de correo · Incident Tracker</PageTitle>
 
-<h1>Confirm email change</h1>
-
+<h1>Confirmar cambio de correo</h1>
+<p class="auth-sub">Estamos aplicando el cambio de tu dirección de correo.</p>
 <StatusMessage Message="@message" />
+<a class="btn btn-outline-secondary auth-submit d-inline-flex align-items-center justify-content-center" href="Account/Login">Ir a iniciar sesión</a>
 
 @code {
     private string? message;
@@ -41,7 +42,7 @@
         var user = await UserManager.FindByIdAsync(UserId);
         if (user is null)
         {
-            message = "Unable to find user with Id '{userId}'";
+            message = "Error: no se encontró el usuario '{userId}'.";
             return;
         }
 
@@ -49,7 +50,7 @@
         var result = await UserManager.ChangeEmailAsync(user, Email, code);
         if (!result.Succeeded)
         {
-            message = "Error changing email.";
+            message = "Error: no se pudo cambiar el correo.";
             return;
         }
 
@@ -58,11 +59,11 @@
         var setUserNameResult = await UserManager.SetUserNameAsync(user, Email);
         if (!setUserNameResult.Succeeded)
         {
-            message = "Error changing user name.";
+            message = "Error: no se pudo cambiar el nombre de usuario.";
             return;
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        message = "Thank you for confirming your email change.";
+        message = "Gracias, el cambio de correo quedó confirmado.";
     }
 }

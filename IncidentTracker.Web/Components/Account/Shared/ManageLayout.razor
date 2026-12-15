@@ -1,17 +1,22 @@
 @inherits LayoutComponentBase
 @layout AccountLayout
 
-<h1>Manage your account</h1>
+<div class="page-header">
+    <div>
+        <h1>Mi cuenta</h1>
+        <p>Administra tu perfil, tu correo y tu seguridad.</p>
+    </div>
+</div>
 
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
-            <ManageNavMenu />
-        </div>
-        <div class="col-md-9">
-            @Body
+<div class="row g-4">
+    <div class="col-md-3">
+        <ManageNavMenu />
+    </div>
+    <div class="col-md-9">
+        <div class="card manage-card">
+            <div class="card-body p-4">
+                @Body
+            </div>
         </div>
     </div>
 </div>

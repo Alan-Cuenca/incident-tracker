@@ -1,8 +1,18 @@
 @if (!string.IsNullOrEmpty(DisplayMessage))
 {
-    var statusMessageClass = DisplayMessage.StartsWith("Error") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass" role="alert">
-        @DisplayMessage
+    var esError = DisplayMessage.StartsWith("Error", StringComparison.OrdinalIgnoreCase);
+    <div class="auth-alert @(esError ? "is-error" : "is-ok")" role="@(esError ? "alert" : "status")">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @if (esError)
+            {
+                <circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" />
+            }
+            else
+            {
+                <circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 4.5-5" />
+            }
+        </svg>
+        <span>@TextoVisible</span>
     </div>
 }
 
@@ -16,6 +26,13 @@
     private HttpContext HttpContext { get; set; } = default!;
 
     private string? DisplayMessage => Message ?? messageFromCookie;
+
+    // "Error: something" is shown as just "something"; the red alert already says it is an error.
+    private string Texto => DisplayMessage is { } m && m.StartsWith("Error:", StringComparison.OrdinalIgnoreCase)
+        ? m["Error:".Length..].TrimStart()
+        : DisplayMessage ?? "";
+
+    private string TextoVisible => Texto.Length == 0 ? Texto : char.ToUpperInvariant(Texto[0]) + Texto[1..];
 
     protected override void OnInitialized()
     {

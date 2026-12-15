@@ -17,9 +17,9 @@ public static class PageExtensions
     public static async Task LoginAsync(this IPage page, string email, string password = AppFixture.Password)
     {
         await page.GotoAsync("/Account/Login");
-        await page.GetByPlaceholder("name@example.com").FillAsync(email);
-        await page.GetByPlaceholder("password").FillAsync(password);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Log in" }).ClickAsync();
+        await page.GetByPlaceholder("usuario@empresa.com").FillAsync(email);
+        await page.GetByPlaceholder("Tu contraseña").FillAsync(password);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ingresar" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Hola,")).ToBeVisibleAsync();
     }
 
