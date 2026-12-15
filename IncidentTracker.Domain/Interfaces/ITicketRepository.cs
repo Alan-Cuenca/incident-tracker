@@ -19,5 +19,5 @@ public interface ITicketRepository
     Task<Ticket> UpdateAsync(Ticket ticket);
     Task DeleteAsync(int id);
     Task<bool> ExistsAsync(int id);
-    Task<IEnumerable<Ticket>> GetProblemasRelatcionadosAsync(string hashProblema);
+    Task<IEnumerable<Ticket>> GetProblemasRelacionadosAsync(string hashProblema);
 }

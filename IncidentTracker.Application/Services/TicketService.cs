@@ -1,6 +1,6 @@
-using AutoMapper;
 using IncidentTracker.Application.DTOs;
 using IncidentTracker.Application.Interfaces;
+using IncidentTracker.Application.Mapping;
 using IncidentTracker.Domain.Entities;
 using IncidentTracker.Domain.Enums;
 using IncidentTracker.Domain.Exceptions;
@@ -16,32 +16,29 @@ public class TicketService : ITicketService
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly ICatalogoServicioRepository _catalogoRepository;
     private readonly INotificationService _notificationService;
-    private readonly IMapper _mapper;
 
     public TicketService(
         ITicketRepository ticketRepository,
         IUsuarioRepository usuarioRepository,
         ICatalogoServicioRepository catalogoRepository,
-        INotificationService notificationService,
-        IMapper mapper)
+        INotificationService notificationService)
     {
         _ticketRepository = ticketRepository;
         _usuarioRepository = usuarioRepository;
         _catalogoRepository = catalogoRepository;
         _notificationService = notificationService;
-        _mapper = mapper;
     }
 
     public async Task<TicketDto?> GetByIdAsync(int id)
     {
         var ticket = await _ticketRepository.GetByIdAsync(id);
-        return _mapper.Map<TicketDto>(ticket);
+        return ticket?.ToDto();
     }
 
     public async Task<IEnumerable<TicketDto>> GetAllAsync()
     {
         var tickets = await _ticketRepository.GetAllAsync();
-        return _mapper.Map<IEnumerable<TicketDto>>(tickets);
+        return tickets.ToDtos();
     }
 
     public async Task<TicketDto> CreateAsync(CreateTicketDto createTicketDto, int usuarioCreadorId)
@@ -78,7 +75,7 @@ public class TicketService : ITicketService
 
         await _ticketRepository.UpdateAsync(ticketCreado);
 
-        return _mapper.Map<TicketDto>(ticketCreado);
+        return ticketCreado.ToDto();
     }
 
     public async Task<TicketDto> AsignarAutomaticoAsync(int ticketId)
@@ -110,6 +107,7 @@ public class TicketService : ITicketService
             _ => throw new AsignacionException("Nivel de soporte no válido")
         };
 
+        var nivelAnterior = ticket.NivelActual;
         ticket.NivelActual = siguienteNivel;
         ticket.ContadorEscalamiento++;
         ticket.Estado = EstadoTicket.Escalado;
@@ -122,12 +120,12 @@ public class TicketService : ITicketService
             UsuarioId = usuarioId,
             Accion = TipoAccionTicket.Escalamiento,
             Descripcion = $"Escalado a nivel {siguienteNivel}: {motivo}",
-            ValorAnterior = ticket.NivelActual.ToString(),
+            ValorAnterior = nivelAnterior.ToString(),
             ValorNuevo = siguienteNivel.ToString()
         });
 
-        var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
-        
+        await _ticketRepository.UpdateAsync(ticket);
+
         // Asignar automáticamente en el nuevo nivel
         var ticketAsignado = await AsignarAutomaticoAsync(ticketId);
         
@@ -160,7 +158,7 @@ public class TicketService : ITicketService
             }
         }
 
-        return _mapper.Map<IEnumerable<TicketDto>>(ticketsRecurrentes);
+        return ticketsRecurrentes.ToDtos();
     }
 
     private string GenerarHashProblema(string titulo, string descripcion)
@@ -187,13 +185,13 @@ public class TicketService : ITicketService
 
     // Implementar los métodos restantes...
     public async Task<IEnumerable<TicketDto>> GetByUsuarioAsync(int usuarioId) =>
-        _mapper.Map<IEnumerable<TicketDto>>(await _ticketRepository.GetByUsuarioCreadorAsync(usuarioId));
+        (await _ticketRepository.GetByUsuarioCreadorAsync(usuarioId)).ToDtos();
 
     public async Task<IEnumerable<TicketDto>> GetAsignadosAsync(int usuarioId) =>
-        _mapper.Map<IEnumerable<TicketDto>>(await _ticketRepository.GetByUsuarioAsignadoAsync(usuarioId));
+        (await _ticketRepository.GetByUsuarioAsignadoAsync(usuarioId)).ToDtos();
 
     public async Task<IEnumerable<TicketDto>> GetSinAsignarAsync() =>
-        _mapper.Map<IEnumerable<TicketDto>>(await _ticketRepository.GetSinAsignarAsync());
+        (await _ticketRepository.GetSinAsignarAsync()).ToDtos();
 
     public async Task<TicketDto> AsignarAsync(int ticketId, int usuarioAsignadoId, int usuarioAsignadorId)
     {
@@ -217,7 +215,7 @@ public class TicketService : ITicketService
         await _usuarioRepository.ActualizarCargaTrabajoAsync(usuarioAsignadoId, 1);
         await _notificationService.EnviarNotificacionTicketAsignadoAsync(ticketId, usuarioAsignadoId);
 
-        return _mapper.Map<TicketDto>(ticketActualizado);
+        return ticketActualizado.ToDto();
     }
 
     public async Task<TicketDto> ResolverAsync(int ticketId, string solucion, int usuarioId)
@@ -240,10 +238,11 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
-        await _usuarioRepository.ActualizarCargaTrabajoAsync(ticket.UsuarioAsignadoId!.Value, -1);
+        if (ticket.UsuarioAsignadoId is int asignadoId)
+            await _usuarioRepository.ActualizarCargaTrabajoAsync(asignadoId, -1);
         await _notificationService.EnviarNotificacionTicketResueltoAsync(ticketId, ticket.UsuarioCreadorId);
 
-        return _mapper.Map<TicketDto>(ticketActualizado);
+        return ticketActualizado.ToDto();
     }
 
     public async Task<TicketDto> CerrarAsync(int ticketId, int usuarioId)
@@ -263,7 +262,7 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
-        return _mapper.Map<TicketDto>(ticketActualizado);
+        return ticketActualizado.ToDto();
     }
 
     public async Task<TicketDto> CambiarEstadoAsync(int ticketId, EstadoTicket nuevoEstado, int usuarioId)
@@ -286,7 +285,7 @@ public class TicketService : ITicketService
         });
 
         var ticketActualizado = await _ticketRepository.UpdateAsync(ticket);
-        return _mapper.Map<TicketDto>(ticketActualizado);
+        return ticketActualizado.ToDto();
     }
 
     public async Task ProcesarTicketsVencidosAsync()

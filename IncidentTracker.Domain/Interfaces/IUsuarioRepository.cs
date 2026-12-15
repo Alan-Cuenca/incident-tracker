@@ -15,5 +15,5 @@ public interface IUsuarioRepository
     Task<Usuario> UpdateAsync(Usuario usuario);
     Task DeleteAsync(int id);
     Task<bool> ExistsAsync(int id);
-    Task ActualizarCargaTrabajoAsync(int usuarioId, int nuevaCarga);
+    Task ActualizarCargaTrabajoAsync(int usuarioId, int delta);
 }
