@@ -22,6 +22,9 @@ public sealed class AppFixture : IAsyncLifetime
     private string? _masterConnection;
     private readonly List<string> _log = new();
 
+    /// <summary>Settings for an app of its own, on top of the shared ones. Set before InitializeAsync.</summary>
+    public Dictionary<string, string> Settings { get; } = new();
+
     public string BaseUrl { get; private set; } = "";
     public IPlaywright? Playwright { get; private set; }
     public IBrowser? Browser { get; private set; }
@@ -76,6 +79,9 @@ public sealed class AppFixture : IAsyncLifetime
         psi.Environment["Seed__DemoPassword"] = Password;
         psi.Environment["Monitoring__IntervalMinutes"] = "600";
         psi.Environment["Email__Host"] = ""; // no mail server
+        psi.Environment["Security__AccountRequestsPerMinute"] = "1000"; // every test signs in from the same address
+        foreach (var (clave, valor) in Settings)
+            psi.Environment[clave] = valor;
 
         _app = Process.Start(psi)!;
         _app.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (_log) _log.Add(e.Data); };

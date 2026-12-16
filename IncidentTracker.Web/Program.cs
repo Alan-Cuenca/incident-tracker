@@ -60,7 +60,11 @@ public class Program
         // (section "Email"); Identity:RequireConfirmedAccount overrides that either way.
         var smtpConfigurado = builder.Configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>()?.Habilitado ?? false;
         var requireConfirmedAccount = builder.Configuration.GetValue("Identity:RequireConfirmedAccount", smtpConfigurado);
-        builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = requireConfirmedAccount)
+        builder.Services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.SignIn.RequireConfirmedAccount = requireConfirmedAccount;
+                Seguridad.ConfigurarCuentas(options);
+            })
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddSignInManager()
             .AddDefaultTokenProviders()
@@ -76,6 +80,9 @@ public class Program
         {
             builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
         }
+
+        builder.Services.AddLimiteDeIntentos(builder.Configuration);
+        builder.Services.AddClavesPersistentes(builder.Configuration);
 
         // Per-user helpers for the pages.
         builder.Services.AddScoped<CurrentUserService>();
@@ -94,6 +101,8 @@ public class Program
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(applyMigrations: true);
         }
 
+        app.UseCabecerasDeSeguridad();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseMigrationsEndPoint();
@@ -109,6 +118,7 @@ public class Program
         app.UseRequestLocalization();
 
         app.UseStaticFiles();
+        app.UseRateLimiter();
         app.UseAntiforgery();
 
         app.MapRazorComponents<App>()

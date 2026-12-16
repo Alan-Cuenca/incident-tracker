@@ -132,6 +132,9 @@ To try every role locally, set `DEMO_USERS=true` and `DEMO_PASSWORD` in `.env`: 
 `tecnico1`, `tecnico2`, `experto`, `proveedor` and `usuario` `@incidenttracker.test`, all with that password.
 Leave it off in a public deployment.
 
+The port only listens on this machine. `WEB_BIND=0.0.0.0` in `.env` opens it to the network; do that only behind a
+reverse proxy with TLS (see [Security](#security)).
+
 ### E-mail
 
 Leave `Email:Host` empty and the app runs without e-mail (the confirmation link of a new account is shown on screen,
@@ -165,6 +168,21 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Email:FromAddress`, `FromName` | empty, `Incident Tracker` | Sender of every message |
 | `Email:AppUrl` | empty | Public address of the app, for links inside e-mails |
 | `Email:SendNotifications` | `true` | Also e-mail every notification (Identity mails are always sent) |
+| `Security:AccountRequestsPerMinute` | `30` | Account form submissions accepted from one address each minute |
+| `DataProtection:KeysPath` | empty | Folder for the keys behind cookies; the compose file uses a volume |
+
+## Security
+
+- Passwords need 10 characters or more, with upper and lower case, a digit and a symbol.
+- Five wrong passwords lock the account for 15 minutes. Account forms are also limited per address.
+- Every response carries a content security policy (scripts from this site only), `nosniff`, a ban on being framed
+  and a same-origin referrer policy.
+- Attachments are checked by extension and content, and are always downloaded, never shown by the browser.
+- The container runs as an unprivileged user with no Linux capabilities.
+
+Before a public deployment: put a reverse proxy with TLS in front, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`
+(otherwise every visitor counts as one address; only do it when the app cannot be reached except through the proxy),
+give the app its own SQL login instead of `sa`, and leave the demo accounts off.
 
 ## Roadmap
 

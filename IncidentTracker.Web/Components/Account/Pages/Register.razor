@@ -57,7 +57,7 @@
         <label for="reg-password">@T("Contraseña")</label>
         <div class="auth-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            <InputText id="reg-password" @bind-Value="Input.Password" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="@T("Mínimo 6 caracteres")" />
+            <InputText id="reg-password" @bind-Value="Input.Password" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="@T("Mínimo 10 caracteres")" />
             <button type="button" class="auth-toggle" data-toggle-password="reg-password" aria-label="@T("Mostrar contraseña")" data-label-hide="@T("Ocultar contraseña")" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
         <ValidationMessage For="() => Input.Password" class="text-danger" />
@@ -185,7 +185,7 @@
         public string Email { get; set; } = "";
 
         [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.ContrasenaNuevaObligatoria))]
-        [StringLength(100, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.LongitudContrasena), MinimumLength = 6)]
+        [StringLength(100, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.LongitudContrasena), MinimumLength = Seguridad.LongitudMinimaContrasena)]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
 

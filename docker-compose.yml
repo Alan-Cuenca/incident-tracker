@@ -23,12 +23,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Only this machine can reach the app. To open it to the network set WEB_BIND=0.0.0.0, behind a TLS proxy.
     ports:
-      - "${WEB_PORT:-8080}:8080"
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - keys:/keys
     environment:
       ConnectionStrings__DefaultConnection: "Server=db;Database=IncidentTracker;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
       # Create/upgrade the schema and seed roles, SLAs and the service catalog on startup.
       Database__MigrateOnStartup: "true"
+      # Cookie keys live in a volume, so recreating the container does not sign everybody out.
+      DataProtection__KeysPath: /keys
       Seed__AdminEmail: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       Seed__AdminPassword: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       # One demo account per role (spoc@, tecnico1@, ... incidenttracker.test). Keep off in public deployments.
@@ -45,3 +54,4 @@ services:
 
 volumes:
   sqldata:
+  keys:
