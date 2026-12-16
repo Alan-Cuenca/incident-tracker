@@ -1,0 +1,31 @@
+@using IncidentTracker.Application.DTOs
+
+@if (!Ticket.EstaAbierto || Ticket.FechaVencimientoSLA is not { } vence)
+{
+    <span class="text-muted">—</span>
+}
+else
+{
+    <div class="sla-meter @Estado(vence)">
+        <span class="sla-meter-text">@Format.Sla(Ticket)</span>
+        <span class="sla-meter-track" aria-hidden="true"><span style="width: @(Porcentaje(vence))%"></span></span>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TicketDto Ticket { get; set; } = default!;
+
+    // Share of the deadline already used. Calendar time, so it is only indicative for business-hours SLAs.
+    private int Porcentaje(DateTime vence)
+    {
+        var total = (vence - Ticket.FechaCreacion).TotalSeconds;
+        if (total <= 0) return 100;
+        var usado = (DateTime.UtcNow - Ticket.FechaCreacion).TotalSeconds / total;
+        return (int)Math.Clamp(usado * 100, 4, 100);
+    }
+
+    private string Estado(DateTime vence) =>
+        Ticket.SlaEnPausa ? "is-paused" :
+        Format.SlaVencido(Ticket) ? "is-late" :
+        Porcentaje(vence) >= 75 ? "is-close" : "";
+}

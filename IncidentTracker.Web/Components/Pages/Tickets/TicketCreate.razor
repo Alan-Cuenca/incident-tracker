@@ -14,11 +14,16 @@
 
 <PageTitle>Nuevo ticket</PageTitle>
 
-<h1 class="h3 mb-3">Nuevo ticket</h1>
+<div class="page-header">
+    <div>
+        <h1>Nuevo ticket</h1>
+        <p>Cuenta qué pasa. El plazo se calcula según el servicio y la prioridad.</p>
+    </div>
+</div>
 
 @if (catalogo is null)
 {
-    <p><em>Cargando…</em></p>
+    <Cargando />
 }
 else if (catalogo.Count == 0)
 {
@@ -26,7 +31,9 @@ else if (catalogo.Count == 0)
 }
 else
 {
-    <EditForm Model="modelo" OnSubmit="EnviarAsync" FormName="nuevo-ticket" class="col-lg-8">
+    <EditForm Model="modelo" OnSubmit="EnviarAsync" FormName="nuevo-ticket" class="row g-4">
+        <div class="col-lg-8">
+        <div class="card form-card">
         @if (errores.Count > 0)
         {
             <div class="alert alert-danger" role="alert">
@@ -78,16 +85,32 @@ else
                     <option value="@p">@p</option>
                 }
             </InputSelect>
-            @if (plazo is not null)
-            {
-                <div class="form-text" id="plazo">
-                    Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h@(plazo.UsaHorarioLaboral ? " laborables" : "") (SLA «@plazo.SlaNombre»).
-                </div>
-            }
         </div>
 
         <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? "Enviando…" : "Crear ticket")</button>
         <a class="btn btn-link" href="tickets">Cancelar</a>
+        </div>
+        </div>
+
+        <div class="col-lg-4">
+            <aside class="card deadline-card">
+                <h2>Plazo para este ticket</h2>
+                @if (plazo is not null)
+                {
+                    <div class="deadline-figures" aria-hidden="true">
+                        <div><strong>@plazo.TiempoRespuestaHoras h</strong><span>primera respuesta</span></div>
+                        <div><strong>@plazo.TiempoResolucionHoras h</strong><span>resolución</span></div>
+                    </div>
+                    <p id="plazo">
+                        Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h@(plazo.UsaHorarioLaboral ? " laborables" : "") (SLA «@plazo.SlaNombre»).
+                    </p>
+                }
+                else
+                {
+                    <p>Elige un servicio para ver en cuánto tiempo se debe atender.</p>
+                }
+            </aside>
+        </div>
     </EditForm>
 }
 

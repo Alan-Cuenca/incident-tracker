@@ -15,7 +15,7 @@
 
 @if (cargando)
 {
-    <div class="card p-4 text-center text-muted" role="status">Cargando…</div>
+    <Cargando />
 }
 else if (ticket is null || yo is null)
 {
@@ -24,9 +24,9 @@ else if (ticket is null || yo is null)
 }
 else
 {
-    <div class="mb-4">
-        <a href="tickets" class="small text-decoration-none">&larr; Tickets</a>
-        <h1 class="h3 mt-1 d-flex flex-wrap align-items-center gap-2">
+    <header class="ticket-header">
+        <a href="tickets" class="back-link">&larr; Tickets</a>
+        <h1>
             #@ticket.Id · @ticket.Titulo
             <EstadoBadge Estado="ticket.Estado" />
             <PrioridadBadge Prioridad="ticket.Prioridad" />
@@ -35,7 +35,11 @@ else
                 <span class="badge text-bg-warning" title="Forma parte de un problema recurrente">Recurrente</span>
             }
         </h1>
-    </div>
+        <div class="ticket-header-meta">
+            <span>@ticket.CatalogoServicioNombre</span>
+            <span>Abierto por @ticket.UsuarioCreadorNombre el @Format.Fecha(ticket.FechaCreacion)</span>
+        </div>
+    </header>
 
     @if (aviso is not null)
     {
@@ -58,40 +62,6 @@ else
                 <div class="card border-success mb-4">
                     <div class="card-header text-bg-success">Solución aplicada</div>
                     <div class="card-body" style="white-space: pre-wrap">@ticket.SolucionAplicada</div>
-                </div>
-            }
-
-            @if (articulos.Count > 0 || sugeridos.Count > 0)
-            {
-                <div class="card mb-4" id="articulos">
-                    <div class="card-header">Artículos de la base de conocimiento</div>
-                    <ul class="list-group list-group-flush">
-                        @foreach (var a in articulos)
-                        {
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-                                <a href="conocimiento/@a.Id">@a.Titulo</a>
-                                @if (PuedeTrabajarArticulos)
-                                {
-                                    <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
-                                            @onclick="() => Desvincular(a.Id)">Quitar</button>
-                                }
-                            </li>
-                        }
-                        @if (PuedeTrabajarArticulos)
-                        {
-                            @foreach (var a in sugeridos)
-                            {
-                                <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
-                                    <span>
-                                        <span class="badge text-bg-info me-1">Sugerido</span>
-                                        <a href="conocimiento/@a.Id">@a.Titulo</a>
-                                    </span>
-                                    <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
-                                            @onclick="() => Vincular(a.Id)">Vincular</button>
-                                </li>
-                            }
-                        }
-                    </ul>
                 </div>
             }
 
@@ -191,6 +161,40 @@ else
                 }
             </div>
 
+            @if (articulos.Count > 0 || sugeridos.Count > 0)
+            {
+                <div class="card mb-4" id="articulos">
+                    <div class="card-header">Artículos de la base de conocimiento</div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var a in articulos)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <a href="conocimiento/@a.Id">@a.Titulo</a>
+                                @if (PuedeTrabajarArticulos)
+                                {
+                                    <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
+                                            @onclick="() => Desvincular(a.Id)">Quitar</button>
+                                }
+                            </li>
+                        }
+                        @if (PuedeTrabajarArticulos)
+                        {
+                            @foreach (var a in sugeridos)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                                    <span>
+                                        <span class="badge text-bg-info me-1">Sugerido</span>
+                                        <a href="conocimiento/@a.Id">@a.Titulo</a>
+                                    </span>
+                                    <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
+                                            @onclick="() => Vincular(a.Id)">Vincular</button>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
             <div class="card">
                 <div class="card-header">Historial</div>
                 <div class="card-body">
@@ -213,53 +217,54 @@ else
         </div>
 
         <div class="col-lg-4">
-            <div class="card mb-4">
-                <div class="card-header">Detalles</div>
-                <dl class="card-body mb-0">
-                    <dt>Servicio</dt><dd>@ticket.CatalogoServicioNombre</dd>
-                    <dt>Solicitante</dt><dd>@ticket.UsuarioCreadorNombre</dd>
-                    <dt>Asignado a</dt><dd>@(ticket.UsuarioAsignadoNombre ?? "Sin asignar")</dd>
-                    <dt>Nivel de soporte</dt><dd>@Format.Nivel(ticket.NivelActual) @(ticket.ContadorEscalamiento > 0 ? $"· escalado {ticket.ContadorEscalamiento} {(ticket.ContadorEscalamiento == 1 ? "vez" : "veces")}" : "")</dd>
-                    <dt>Creado</dt><dd>@Format.Fecha(ticket.FechaCreacion)</dd>
-                    <dt>Vencimiento SLA</dt>
-                    <dd class="@(Format.SlaVencido(ticket) ? "text-danger fw-semibold" : "")">
-                        @if (ticket.UsaHorarioLaboral)
-                        {
-                            <span class="badge text-bg-secondary" title="Solo cuentan las horas laborables">Horas laborables</span><br />
-                        }
-                        @Format.Fecha(ticket.FechaVencimientoSLA)
-                        @if (ticket.EstaAbierto)
-                        {
-                            <br /><small>@Format.Sla(ticket)</small>
-                        }
-                    </dd>
-                    <dt>Primera respuesta</dt>
-                    <dd>
-                        @if (ticket.FechaPrimeraRespuesta is not null)
-                        {
-                            @Format.Fecha(ticket.FechaPrimeraRespuesta)
-                        }
-                        else if (ticket.EstaAbierto && ticket.FechaVencimientoRespuesta is not null)
-                        {
-                            <span class="@(!ticket.SlaEnPausa && ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
-                                Esperada para el @Format.Fecha(ticket.FechaVencimientoRespuesta)
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                    </dd>
-                    @if (ticket.FechaResolucion is not null)
+            <div class="card mb-4 sla-card">
+                <div class="card-body">
+                    <h2>Plazo de resolución</h2>
+                    @if (ticket.EstaAbierto)
                     {
-                        <dt>Resuelto</dt><dd>@Format.Fecha(ticket.FechaResolucion)</dd>
+                        <SlaMeter Ticket="ticket" />
                     }
-                </dl>
+                    else
+                    {
+                        <div class="sla-done">Ticket @Format.Estado(ticket.Estado).ToLowerInvariant()</div>
+                    }
+                    <dl class="facts">
+                        <dt>Vencimiento SLA</dt>
+                        <dd class="@(Format.SlaVencido(ticket) ? "text-danger fw-semibold" : "")">
+                            @Format.Fecha(ticket.FechaVencimientoSLA)
+                            @if (ticket.UsaHorarioLaboral)
+                            {
+                                <span class="badge text-bg-secondary" title="Solo cuentan las horas laborables">Horas laborables</span>
+                            }
+                        </dd>
+                        <dt>Primera respuesta</dt>
+                        <dd>
+                            @if (ticket.FechaPrimeraRespuesta is not null)
+                            {
+                                @Format.Fecha(ticket.FechaPrimeraRespuesta)
+                            }
+                            else if (ticket.EstaAbierto && ticket.FechaVencimientoRespuesta is not null)
+                            {
+                                <span class="@(!ticket.SlaEnPausa && ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
+                                    Esperada para el @Format.Fecha(ticket.FechaVencimientoRespuesta)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </dd>
+                        @if (ticket.FechaResolucion is not null)
+                        {
+                            <dt>Resuelto</dt><dd>@Format.Fecha(ticket.FechaResolucion)</dd>
+                        }
+                    </dl>
+                </div>
             </div>
 
             @if (HayAcciones)
             {
-                <div class="card">
+                <div class="card mb-4">
                     <div class="card-header">Acciones</div>
                     <div class="card-body">
                         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -361,6 +366,16 @@ else
                     </div>
                 </div>
             }
+
+            <div class="card">
+                <div class="card-header">Detalles</div>
+                <dl class="card-body facts mb-0">
+                    <dt>Asignado a</dt><dd>@(ticket.UsuarioAsignadoNombre ?? "Sin asignar")</dd>
+                    <dt>Nivel de soporte</dt><dd>@Format.Nivel(ticket.NivelActual) @(ticket.ContadorEscalamiento > 0 ? $"· escalado {ticket.ContadorEscalamiento} {(ticket.ContadorEscalamiento == 1 ? "vez" : "veces")}" : "")</dd>
+                    <dt>Servicio</dt><dd>@ticket.CatalogoServicioNombre</dd>
+                    <dt>Solicitante</dt><dd>@ticket.UsuarioCreadorNombre</dd>
+                </dl>
+            </div>
         </div>
     </div>
 }

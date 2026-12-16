@@ -1,0 +1,17 @@
+<div class="card empty-state">
+    <span class="empty-state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5"/></svg>
+    </span>
+    <h2>@Titulo</h2>
+    @if (Texto is not null)
+    {
+        <p>@Texto</p>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter] public string? Texto { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

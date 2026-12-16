@@ -9,8 +9,11 @@
 
 <PageTitle>Notificaciones</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Notificaciones</h1>
+<div class="page-header">
+    <div>
+        <h1>Notificaciones</h1>
+        <p>Asignaciones, escalamientos y avisos de plazo de tus tickets.</p>
+    </div>
     @if (notificaciones.Any(n => !n.Leida))
     {
         <button class="btn btn-outline-secondary btn-sm" @onclick="MarcarTodasAsync">Marcar todas como leídas</button>
@@ -19,18 +22,20 @@
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <Cargando />
 }
 else if (notificaciones.Count == 0)
 {
-    <div class="alert alert-secondary">No tienes notificaciones.</div>
+    <EmptyState Titulo="No tienes notificaciones." Texto="Te avisaremos aquí cuando algo cambie en tus tickets.">
+        <a class="btn btn-outline-primary btn-sm" href="tickets">Ver mis tickets</a>
+    </EmptyState>
 }
 else
 {
-    <div class="list-group">
+    <div class="list-group notification-list">
         @foreach (var n in notificaciones)
         {
-            <div class="list-group-item d-flex justify-content-between align-items-start @(n.Leida ? "" : "list-group-item-primary")">
+            <div class="list-group-item d-flex justify-content-between align-items-start @(n.Leida ? "" : "is-unread")">
                 <div>
                     @if (n.TicketId is int ticketId)
                     {

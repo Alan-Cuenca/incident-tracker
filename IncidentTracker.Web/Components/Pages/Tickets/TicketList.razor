@@ -46,40 +46,48 @@
 }
 else if (cargando)
 {
-    <div class="card p-4 text-center text-muted" role="status">Cargando…</div>
+    <Cargando />
 }
 else if (!Filtrados().Any())
 {
-    <div class="card p-4 text-center text-muted">No hay tickets que mostrar en esta vista.</div>
+    <EmptyState Titulo="No hay tickets que mostrar en esta vista."
+                Texto="@(busqueda.Length > 0 ? "Prueba con otra búsqueda o quita el filtro de abiertos." : "Cuando haya solicitudes aparecerán aquí.")">
+        <a class="btn btn-outline-primary btn-sm" href="tickets/nuevo">Crear un ticket</a>
+    </EmptyState>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle ticket-table">
             <thead>
                 <tr>
-                    <th>#</th><th>Título</th><th>Servicio</th><th>Estado</th><th>Prioridad</th>
-                    <th>Nivel</th><th>Asignado a</th><th>SLA</th>
+                    <th>Ticket</th><th>Estado</th><th>Prioridad</th><th>Asignado a</th><th>SLA</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var t in Filtrados())
                 {
                     <tr>
-                        <td class="text-muted">@t.Id</td>
-                        <td>
+                        <td class="ticket-cell">
                             <a href="tickets/@t.Id">@t.Titulo</a>
                             @if (t.EsRecurrente)
                             {
                                 <span class="badge text-bg-warning ms-1" title="Forma parte de un problema recurrente">Recurrente</span>
                             }
+                            <span class="cell-sub">#@t.Id · @t.CatalogoServicioNombre</span>
                         </td>
-                        <td>@t.CatalogoServicioNombre</td>
                         <td><EstadoBadge Estado="t.Estado" /></td>
                         <td><PrioridadBadge Prioridad="t.Prioridad" /></td>
-                        <td>@Format.Nivel(t.NivelActual)</td>
-                        <td>@(t.UsuarioAsignadoNombre ?? "Sin asignar")</td>
-                        <td class="@(Format.SlaVencido(t) ? "text-danger fw-semibold" : "")">@Format.Sla(t)</td>
+                        <td>
+                            <span class="person">
+                                <span class="avatar @(t.UsuarioAsignadoNombre is null ? "is-empty" : "")" aria-hidden="true">@Format.Inicial(t.UsuarioAsignadoNombre)</span>
+                                <span>
+                                    @(t.UsuarioAsignadoNombre ?? "Sin asignar")
+                                    <span class="cell-sub">@Format.Nivel(t.NivelActual)</span>
+                                </span>
+                            </span>
+                        </td>
+                        <td class="sla-cell"><SlaMeter Ticket="t" /></td>
                     </tr>
                 }
             </tbody>

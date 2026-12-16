@@ -9,11 +9,16 @@
 
 <PageTitle>Reportes</PageTitle>
 
-<h1 class="h3 mb-3">Reportes</h1>
+<div class="page-header">
+    <div>
+        <h1>Reportes</h1>
+        <p>Cómo se está atendiendo en el período que elijas.</p>
+    </div>
+</div>
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <Cargando />
 }
 else if (yo is not { EsSupervisor: true })
 {
@@ -21,7 +26,7 @@ else if (yo is not { EsSupervisor: true })
 }
 else
 {
-    <div class="row g-2 align-items-end mb-3">
+    <div class="card filter-bar row g-2 align-items-end mb-3 flex-row mx-0">
         <div class="col-auto">
             <label class="form-label mb-0" for="desde">Desde</label>
             <input id="desde" type="date" class="form-control" @bind="desde" />
@@ -42,24 +47,45 @@ else
 
     @if (reporte is not null)
     {
-        <div class="row g-3 mb-4" id="resumen">
-            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Tickets abiertos en el período</div><div class="fs-3" id="r-total">@reporte.Total</div></div></div></div>
-            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Resueltos</div><div class="fs-3">@reporte.Resueltos</div><div class="small text-muted">@reporte.Abiertos abiertos · @reporte.Cancelados cancelados</div></div></div></div>
-            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Cumplimiento del SLA</div><div class="fs-3" id="r-sla">@(reporte.PorcentajeCumplimientoSla is double p ? $"{Format.Decimal(p)} %" : "—")</div><div class="small text-muted">@reporte.SlaCumplidos a tiempo · @reporte.SlaIncumplidos fuera de plazo</div></div></div></div>
-            <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Tiempo medio</div><div class="small">Resolución: <strong>@Horas(reporte.HorasMediasResolucion)</strong></div><div class="small">Primera respuesta: <strong>@Horas(reporte.HorasMediasPrimeraRespuesta)</strong></div></div></div></div>
+        <div class="report-summary mb-4" id="resumen">
+            <div class="card">
+                <div class="metric-label">Tickets abiertos en el período</div>
+                <div class="metric-value" id="r-total">@reporte.Total</div>
+            </div>
+            <div class="card">
+                <div class="metric-label">Resueltos</div>
+                <div class="metric-value">@reporte.Resueltos</div>
+                <div class="small text-muted">@reporte.Abiertos abiertos · @reporte.Cancelados cancelados</div>
+            </div>
+            <div class="card">
+                <div class="metric-label">Cumplimiento del SLA</div>
+                <div class="metric-value" id="r-sla">@(reporte.PorcentajeCumplimientoSla is double p ? $"{Format.Decimal(p)} %" : "—")</div>
+                @if (reporte.PorcentajeCumplimientoSla is double cumplimiento)
+                {
+                    <span class="sla-meter-track mb-1" aria-hidden="true"><span style="width: @((int)cumplimiento)%"></span></span>
+                }
+                <div class="small text-muted">@reporte.SlaCumplidos a tiempo · @reporte.SlaIncumplidos fuera de plazo</div>
+            </div>
+            <div class="card">
+                <div class="metric-label">Tiempo medio</div>
+                <dl class="facts mb-0">
+                    <dt>Resolución</dt><dd>@Horas(reporte.HorasMediasResolucion)</dd>
+                    <dt>Primera respuesta</dt><dd>@Horas(reporte.HorasMediasPrimeraRespuesta)</dd>
+                </dl>
+            </div>
         </div>
 
         @if (reporte.Total == 0)
         {
-            <div class="alert alert-secondary">No se abrió ningún ticket en ese período.</div>
+            <EmptyState Titulo="No se abrió ningún ticket en ese período." Texto="Amplía el rango de fechas y vuelve a generar el reporte." />
         }
         else
         {
             <div class="row g-4">
-                <div class="col-lg-6"><Tabla Titulo="Por servicio" Etiqueta="Servicio" Filas="reporte.PorServicio" /></div>
-                <div class="col-lg-6"><Tabla Titulo="Por agente asignado" Etiqueta="Agente" Filas="reporte.PorAgente" /></div>
-                <div class="col-lg-6"><Tabla Titulo="Por prioridad" Etiqueta="Prioridad" Filas="reporte.PorPrioridad" /></div>
-                <div class="col-lg-6"><Tabla Titulo="Por estado" Etiqueta="Estado" Filas="reporte.PorEstado" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="Por servicio" Etiqueta="Servicio" Filas="reporte.PorServicio" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="Por agente asignado" Etiqueta="Agente" Filas="reporte.PorAgente" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="Por prioridad" Etiqueta="Prioridad" Filas="reporte.PorPrioridad" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="Por estado" Etiqueta="Estado" Filas="reporte.PorEstado" /></div>
             </div>
         }
     }
