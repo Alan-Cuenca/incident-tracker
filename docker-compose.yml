@@ -31,6 +31,9 @@ services:
       Database__MigrateOnStartup: "true"
       Seed__AdminEmail: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       Seed__AdminPassword: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      # One demo account per role (spoc@, tecnico1@, ... incidenttracker.test). Keep off in public deployments.
+      Seed__CreateDemoUsers: ${DEMO_USERS:-false}
+      Seed__DemoPassword: ${DEMO_PASSWORD:-}
       # Optional e-mail (notifications, address confirmation, password reset). Off while SMTP_HOST is empty;
       # turning it on also makes new accounts confirm their address.
       Email__Host: ${SMTP_HOST:-}

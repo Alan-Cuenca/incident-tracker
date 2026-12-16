@@ -128,6 +128,10 @@ docker compose up --build   # app on http://localhost:8080 (change it with WEB_P
 The compose file turns on `Database:MigrateOnStartup`, so the schema, reference data and the administrator
 from `.env` are created on first start. CI builds the image on every push.
 
+To try every role locally, set `DEMO_USERS=true` and `DEMO_PASSWORD` in `.env`: the next start adds `spoc`,
+`tecnico1`, `tecnico2`, `experto`, `proveedor` and `usuario` `@incidenttracker.test`, all with that password.
+Leave it off in a public deployment.
+
 ### E-mail
 
 Leave `Email:Host` empty and the app runs without e-mail (the confirmation link of a new account is shown on screen,
