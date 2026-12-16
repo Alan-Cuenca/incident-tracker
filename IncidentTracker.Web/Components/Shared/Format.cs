@@ -1,22 +1,26 @@
 using IncidentTracker.Application.DTOs;
 using IncidentTracker.Domain.Enums;
+using System.Globalization;
+using static IncidentTracker.Web.Textos;
 
 namespace IncidentTracker.Web.Components.Shared;
 
 /// <summary>Display helpers shared by the ticket pages.</summary>
 public static class Format
 {
-    public static string Fecha(DateTime utc) => utc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+    public static string Fecha(DateTime utc) => utc.ToLocalTime().ToString(T("dd/MM/yyyy HH:mm"), CultureInfo.CurrentCulture);
 
     public static string Fecha(DateTime? utc) => utc is null ? "—" : Fecha(utc.Value);
 
-    public static string Estado(EstadoTicket estado) => estado switch
+    public static string Estado(EstadoTicket estado) => T(estado switch
     {
         EstadoTicket.EnProgreso => "En progreso",
         EstadoTicket.PendienteUsuario => "Pendiente del usuario",
         EstadoTicket.PendienteProveedor => "Pendiente del proveedor",
         _ => estado.ToString()
-    };
+    });
+
+    public static string Prioridad(PrioridadTicket prioridad) => T(prioridad.ToString());
 
     /// <summary>First letter of a name, for the avatar dots of the activity timeline.</summary>
     public static string Inicial(string? nombre) =>
@@ -41,15 +45,15 @@ public static class Format
         _ => "text-bg-light border"
     };
 
-    public static string Nivel(NivelSoporte nivel) => nivel switch
+    public static string Nivel(NivelSoporte nivel) => T(nivel switch
     {
         NivelSoporte.Tecnico => "Técnico (N1)",
         NivelSoporte.Experto => "Experto (N2)",
         NivelSoporte.Proveedor => "Proveedor (N3)",
         _ => nivel.ToString()
-    };
+    });
 
-    public static string Accion(TipoAccionTicket accion) => accion switch
+    public static string Accion(TipoAccionTicket accion) => T(accion switch
     {
         TipoAccionTicket.Creacion => "Creación",
         TipoAccionTicket.Asignacion => "Asignación",
@@ -60,7 +64,7 @@ public static class Format
         TipoAccionTicket.Cierre => "Cierre",
         TipoAccionTicket.Reapertura => "Reapertura",
         _ => accion.ToString()
-    };
+    });
 
     /// <summary>Overdue and still running: a ticket waiting for the requester has its SLA clock stopped.</summary>
     public static bool SlaVencido(TicketDto t) =>
@@ -72,15 +76,15 @@ public static class Format
         if (!t.EstaAbierto || t.FechaVencimientoSLA is not { } vence)
             return "—";
         if (t.SlaEnPausa)
-            return "en pausa (espera al solicitante)";
+            return T("en pausa (espera al solicitante)");
 
         var diferencia = vence - DateTime.UtcNow;
         var texto = Duracion(diferencia.Duration());
-        return diferencia < TimeSpan.Zero ? $"vencido hace {texto}" : $"vence en {texto}";
+        return diferencia < TimeSpan.Zero ? T("vencido hace {0}", texto) : T("vence en {0}", texto);
     }
 
     /// <summary>One decimal with a point, whatever the culture of the server (so the page reads the same everywhere).</summary>
-    public static string Decimal(double valor) => valor.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    public static string Decimal(double valor) => valor.ToString("0.0", CultureInfo.InvariantCulture);
 
     /// <summary>"512 B", "48 KB", "2.3 MB".</summary>
     public static string Tamano(long bytes) =>

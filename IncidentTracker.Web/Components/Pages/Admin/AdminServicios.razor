@@ -8,18 +8,18 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<AdminServicios> Logger
 
-<PageTitle>Administración · Servicios</PageTitle>
+<PageTitle>@T("Administración · Servicios")</PageTitle>
 
-<h1 class="h3 mb-3">Administración</h1>
+<h1 class="h3 mb-3">@T("Administración")</h1>
 <AdminTabs />
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (!EsAdmin)
 {
-    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+    <div class="alert alert-warning">@T("Esta sección es solo para administradores.")</div>
 }
 else
 {
@@ -33,13 +33,13 @@ else
     }
 
     <div class="d-flex justify-content-end mb-2">
-        <button class="btn btn-primary btn-sm" @onclick="Nuevo">Nuevo servicio</button>
+        <button class="btn btn-primary btn-sm" @onclick="Nuevo">@T("Nuevo servicio")</button>
     </div>
 
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
-                <tr><th>Servicio</th><th>Área</th><th>Responsable</th><th>SLA</th><th>Estado</th><th></th></tr>
+                <tr><th>@T("Servicio")</th><th>@T("Área")</th><th>@T("Responsable")</th><th>@T("SLA")</th><th>@T("Estado")</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var s in servicios)
@@ -49,8 +49,8 @@ else
                         <td>@s.Area</td>
                         <td>@s.ResponsableNombre</td>
                         <td>@s.SlaNombre</td>
-                        <td>@(s.EsActivo ? "Activo" : "Inactivo")</td>
-                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">Editar</button></td>
+                        <td>@(s.EsActivo ? T("Activo") : T("Inactivo"))</td>
+                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">@T("Editar")</button></td>
                     </tr>
                 }
             </tbody>
@@ -60,25 +60,25 @@ else
     @if (form is not null)
     {
         <div class="card mt-3">
-            <div class="card-header">@(form.Id == 0 ? "Nuevo servicio" : $"Editar {form.Nombre}")</div>
+            <div class="card-header">@(form.Id == 0 ? T("Nuevo servicio") : T("Editar {0}", form.Nombre))</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label" for="nombre">Nombre</label>
+                        <label class="form-label" for="nombre">@T("Nombre")</label>
                         <input id="nombre" class="form-control" @bind="form.Nombre" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="area">Área</label>
+                        <label class="form-label" for="area">@T("Área")</label>
                         <input id="area" class="form-control" @bind="form.Area" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="descripcion">Descripción</label>
+                        <label class="form-label" for="descripcion">@T("Descripción")</label>
                         <input id="descripcion" class="form-control" @bind="form.Descripcion" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="responsable">Responsable</label>
+                        <label class="form-label" for="responsable">@T("Responsable")</label>
                         <select id="responsable" class="form-select" @bind="form.ResponsableId">
-                            <option value="0">Selecciona…</option>
+                            <option value="0">@T("Selecciona…")</option>
                             @foreach (var u in usuarios.Where(u => u.EsActivo || u.Id == form.ResponsableId))
                             {
                                 <option value="@u.Id">@u.NombreCompleto</option>
@@ -86,25 +86,25 @@ else
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="sla">SLA por defecto</label>
+                        <label class="form-label" for="sla">@T("SLA por defecto")</label>
                         <select id="sla" class="form-select" @bind="form.SlaId">
-                            <option value="0">Selecciona…</option>
+                            <option value="0">@T("Selecciona…")</option>
                             @foreach (var s in slas)
                             {
                                 <option value="@s.Id">@s.Nombre (@s.TiempoResolucionHoras h)</option>
                             }
                         </select>
-                        <div class="form-text">Se usa cuando la prioridad del ticket no tiene un SLA propio.</div>
+                        <div class="form-text">@T("Se usa cuando la prioridad del ticket no tiene un SLA propio.")</div>
                     </div>
                     <div class="col-12">
                         <div class="form-check">
                             <input id="activo" class="form-check-input" type="checkbox" @bind="form.EsActivo" />
-                            <label class="form-check-label" for="activo">Activo (aparece al crear un ticket)</label>
+                            <label class="form-check-label" for="activo">@T("Activo (aparece al crear un ticket)")</label>
                         </div>
                     </div>
                 </div>
-                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
-                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">Cancelar</button>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">@T("Guardar")</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">@T("Cancelar")</button>
             </div>
         </div>
     }
@@ -142,7 +142,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the service catalog");
-            error = "No se pudo cargar el catálogo.";
+            error = T("No se pudo cargar el catálogo.");
         }
     }
 
@@ -170,18 +170,18 @@ else
         {
             var dto = form!;
             var guardado = await Svc.RunAsync<IAdministracionService, ServicioAdminDto>(s => s.GuardarServicioAsync(yo!, dto));
-            aviso = $"Servicio «{guardado.Nombre}» guardado.";
+            aviso = T("Servicio «{0}» guardado.", guardado.Nombre);
             form = null;
             await CargarAsync();
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not save the service");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

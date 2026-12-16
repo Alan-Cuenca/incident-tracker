@@ -9,11 +9,11 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWith2fa> Logger
 
-<PageTitle>Verificación en dos pasos · Incident Tracker</PageTitle>
+<PageTitle>@T("Verificación en dos pasos") · Incident Tracker</PageTitle>
 
 <span class="auth-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-<h1>Verificación en dos pasos</h1>
-<p class="auth-sub">Tu cuenta está protegida con una app de autenticación. Escribe el código que muestra.</p>
+<h1>@T("Verificación en dos pasos")</h1>
+<p class="auth-sub">@T("Tu cuenta está protegida con una app de autenticación. Escribe el código que muestra.")</p>
 
 <StatusMessage Message="@message" />
 
@@ -24,22 +24,22 @@
     <ValidationSummary class="text-danger validation-errors" role="alert" />
 
     <div class="auth-field">
-        <label for="two-factor-code">Código de autenticación</label>
+        <label for="two-factor-code">@T("Código de autenticación")</label>
         <InputText id="two-factor-code" @bind-Value="Input.TwoFactorCode" class="form-control" autocomplete="one-time-code" inputmode="numeric" />
         <ValidationMessage For="() => Input.TwoFactorCode" class="text-danger" />
     </div>
 
     <div class="form-check mb-3">
         <InputCheckbox id="remember-machine" @bind-Value="Input.RememberMachine" class="form-check-input" />
-        <label class="form-check-label" for="remember-machine">Recordar este equipo</label>
+        <label class="form-check-label" for="remember-machine">@T("Recordar este equipo")</label>
     </div>
 
-    <button type="submit" class="btn btn-primary auth-submit">Ingresar</button>
+    <button type="submit" class="btn btn-primary auth-submit">@T("Ingresar")</button>
 </EditForm>
 
 <p class="auth-footer">
-    ¿No tienes acceso a tu app de autenticación?
-    <a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">Usa un código de recuperación</a>
+    @T("¿No tienes acceso a tu app de autenticación?")
+    <a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">@T("Usa un código de recuperación")</a>
 </p>
 
 @code {
@@ -81,19 +81,17 @@
         else
         {
             Logger.LogWarning("Invalid authenticator code entered for user with ID '{UserId}'.", userId);
-            message = "Error: el código de autenticación no es válido.";
+            message = T("Error: el código de autenticación no es válido.");
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [StringLength(7, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CodigoObligatorio))]
+        [StringLength(7, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.LongitudCodigo), MinimumLength = 6)]
         [DataType(DataType.Text)]
-        [Display(Name = "Authenticator code")]
         public string? TwoFactorCode { get; set; }
 
-        [Display(Name = "Remember this machine")]
         public bool RememberMachine { get; set; }
     }
 }

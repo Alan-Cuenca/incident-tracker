@@ -8,25 +8,23 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<AdminSlas> Logger
 
-<PageTitle>Administración · SLAs</PageTitle>
+<PageTitle>@T("Administración · SLAs")</PageTitle>
 
-<h1 class="h3 mb-3">Administración</h1>
+<h1 class="h3 mb-3">@T("Administración")</h1>
 <AdminTabs />
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (!EsAdmin)
 {
-    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+    <div class="alert alert-warning">@T("Esta sección es solo para administradores.")</div>
 }
 else
 {
     <p class="text-muted">
-        El plazo de un ticket lo fija el SLA activo de su prioridad (si la prioridad no tiene uno, el del servicio).
-        Los cambios solo afectan a los tickets que se abran después. Mientras un ticket espera al solicitante
-        («Pendiente usuario») su reloj de SLA está detenido.
+        @T("El plazo de un ticket lo fija el SLA activo de su prioridad (si la prioridad no tiene uno, el del servicio). Los cambios solo afectan a los tickets que se abran después. Mientras un ticket espera al solicitante («Pendiente usuario») su reloj de SLA está detenido.")
     </p>
 
     @if (aviso is not null)
@@ -39,13 +37,13 @@ else
     }
 
     <div class="d-flex justify-content-end mb-2">
-        <button class="btn btn-primary btn-sm" @onclick="Nuevo">Nuevo SLA</button>
+        <button class="btn btn-primary btn-sm" @onclick="Nuevo">@T("Nuevo SLA")</button>
     </div>
 
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
-                <tr><th>Nombre</th><th>Prioridad</th><th class="text-end">1.ª respuesta</th><th class="text-end">Resolución</th><th>Cuenta</th><th>Estado</th><th></th></tr>
+                <tr><th>@T("Nombre")</th><th>@T("Prioridad")</th><th class="text-end">@T("1.ª respuesta")</th><th class="text-end">@T("Resolución")</th><th>@T("Cuenta")</th><th>@T("Estado")</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var s in slas)
@@ -55,9 +53,9 @@ else
                         <td><PrioridadBadge Prioridad="s.PrioridadAplicable" /></td>
                         <td class="text-end">@s.TiempoRespuestaHoras h</td>
                         <td class="text-end">@s.TiempoResolucionHoras h</td>
-                        <td>@(s.UsaHorarioLaboral ? "Horas laborables" : "Horas corridas")</td>
-                        <td>@(s.EsActivo ? "Activo" : "Inactivo")</td>
-                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">Editar</button></td>
+                        <td>@(s.UsaHorarioLaboral ? T("Horas laborables") : T("Horas corridas"))</td>
+                        <td>@(s.EsActivo ? T("Activo") : T("Inactivo"))</td>
+                        <td class="text-end"><button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(s)">@T("Editar")</button></td>
                     </tr>
                 }
             </tbody>
@@ -67,51 +65,51 @@ else
     @if (form is not null)
     {
         <div class="card mt-3">
-            <div class="card-header">@(form.Id == 0 ? "Nuevo SLA" : $"Editar {form.Nombre}")</div>
+            <div class="card-header">@(form.Id == 0 ? T("Nuevo SLA") : T("Editar {0}", form.Nombre))</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label" for="nombre">Nombre</label>
+                        <label class="form-label" for="nombre">@T("Nombre")</label>
                         <input id="nombre" class="form-control" @bind="form.Nombre" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="prioridad">Prioridad a la que aplica</label>
+                        <label class="form-label" for="prioridad">@T("Prioridad a la que aplica")</label>
                         <select id="prioridad" class="form-select" @bind="form.PrioridadAplicable">
                             @foreach (var p in Enum.GetValues<PrioridadTicket>().OrderByDescending(p => (int)p))
                             {
-                                <option value="@p">@p</option>
+                                <option value="@p">@Format.Prioridad(p)</option>
                             }
                         </select>
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="descripcion">Descripción</label>
+                        <label class="form-label" for="descripcion">@T("Descripción")</label>
                         <input id="descripcion" class="form-control" @bind="form.Descripcion" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="respuesta">Primera respuesta (horas)</label>
+                        <label class="form-label" for="respuesta">@T("Primera respuesta (horas)")</label>
                         <input id="respuesta" type="number" min="1" class="form-control" @bind="form.TiempoRespuestaHoras" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="resolucion">Resolución (horas)</label>
+                        <label class="form-label" for="resolucion">@T("Resolución (horas)")</label>
                         <input id="resolucion" type="number" min="1" class="form-control" @bind="form.TiempoResolucionHoras" />
                     </div>
                     <div class="col-12">
                         <div class="form-check">
                             <input id="laboral" class="form-check-input" type="checkbox" @bind="form.UsaHorarioLaboral" />
                             <label class="form-check-label" for="laboral">
-                                Contar solo horas laborables (el reloj se detiene fuera del horario de atención y en fines de semana y festivos)
+                                @T("Contar solo horas laborables (el reloj se detiene fuera del horario de atención y en fines de semana y festivos)")
                             </label>
                         </div>
                     </div>
                     <div class="col-12">
                         <div class="form-check">
                             <input id="activo" class="form-check-input" type="checkbox" @bind="form.EsActivo" />
-                            <label class="form-check-label" for="activo">Activo (solo puede haber uno activo por prioridad)</label>
+                            <label class="form-check-label" for="activo">@T("Activo (solo puede haber uno activo por prioridad)")</label>
                         </div>
                     </div>
                 </div>
-                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
-                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">Cancelar</button>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="Guardar">@T("Guardar")</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => form = null">@T("Cancelar")</button>
             </div>
         </div>
     }
@@ -145,7 +143,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the SLAs");
-            error = "No se pudieron cargar los SLAs.";
+            error = T("No se pudieron cargar los SLAs.");
         }
     }
 
@@ -174,18 +172,18 @@ else
         {
             var dto = form!;
             var guardado = await Svc.RunAsync<IAdministracionService, SlaDto>(s => s.GuardarSlaAsync(yo!, dto));
-            aviso = $"SLA «{guardado.Nombre}» guardado.";
+            aviso = T("SLA «{0}» guardado.", guardado.Nombre);
             form = null;
             await CargarAsync();
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not save the SLA");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

@@ -7,5 +7,7 @@ document.addEventListener('click', function (e) {
     var show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     button.setAttribute('aria-pressed', show ? 'true' : 'false');
-    button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    // Both labels come from the page, already in its language.
+    if (!button.dataset.labelShow) button.dataset.labelShow = button.getAttribute('aria-label');
+    button.setAttribute('aria-label', show ? button.dataset.labelHide : button.dataset.labelShow);
 });

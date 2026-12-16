@@ -9,10 +9,10 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Two-factor authentication (2FA)</PageTitle>
+<PageTitle>@T("Verificación en dos pasos")</PageTitle>
 
 <StatusMessage />
-<h3>Two-factor authentication (2FA)</h3>
+<h3>@T("Verificación en dos pasos")</h3>
 @if (canTrack)
 {
     if (is2faEnabled)
@@ -20,22 +20,22 @@
         if (recoveryCodesLeft == 0)
         {
             <div class="alert alert-danger">
-                <strong>You have no recovery codes left.</strong>
-                <p>You must <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a> before you can log in with a recovery code.</p>
+                <strong>@T("No te quedan códigos de recuperación.")</strong>
+                <p><a href="Account/Manage/GenerateRecoveryCodes">@T("Genera códigos de recuperación nuevos")</a> @T("antes de intentar entrar con un código de recuperación.")</p>
             </div>
         }
         else if (recoveryCodesLeft == 1)
         {
             <div class="alert alert-danger">
-                <strong>You have 1 recovery code left.</strong>
-                <p>You can <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
+                <strong>@T("Te queda 1 código de recuperación.")</strong>
+                <p><a href="Account/Manage/GenerateRecoveryCodes">@T("Genera códigos de recuperación nuevos")</a>.</p>
             </div>
         }
         else if (recoveryCodesLeft <= 3)
         {
             <div class="alert alert-warning">
-                <strong>You have @recoveryCodesLeft recovery codes left.</strong>
-                <p>You should <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
+                <strong>@T("Te quedan {0} códigos de recuperación.", recoveryCodesLeft)</strong>
+                <p><a href="Account/Manage/GenerateRecoveryCodes">@T("Genera códigos de recuperación nuevos")</a>.</p>
             </div>
         }
 
@@ -43,30 +43,30 @@
         {
             <form style="display: inline-block" @formname="forget-browser" @onsubmit="OnSubmitForgetBrowserAsync" method="post">
                 <AntiforgeryToken />
-                <button type="submit" class="btn btn-primary">Forget this browser</button>
+                <button type="submit" class="btn btn-primary">@T("Olvidar este navegador")</button>
             </form>
         }
 
-        <a href="Account/Manage/Disable2fa" class="btn btn-primary">Disable 2FA</a>
-        <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-primary">Reset recovery codes</a>
+        <a href="Account/Manage/Disable2fa" class="btn btn-primary">@T("Desactivar la verificación")</a>
+        <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-primary">@T("Restablecer códigos de recuperación")</a>
     }
 
-    <h4>Authenticator app</h4>
+    <h4>@T("App de autenticación")</h4>
     @if (!hasAuthenticator)
     {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Add authenticator app</a>
+        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">@T("Añadir app de autenticación")</a>
     }
     else
     {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Set up authenticator app</a>
-        <a href="Account/Manage/ResetAuthenticator" class="btn btn-primary">Reset authenticator app</a>
+        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">@T("Configurar app de autenticación")</a>
+        <a href="Account/Manage/ResetAuthenticator" class="btn btn-primary">@T("Restablecer app de autenticación")</a>
     }
 }
 else
 {
     <div class="alert alert-danger">
-        <strong>Privacy and cookie policy have not been accepted.</strong>
-        <p>You must accept the policy before you can enable two factor authentication.</p>
+        <strong>@T("No se ha aceptado la política de privacidad y cookies.")</strong>
+        <p>@T("Debes aceptar la política antes de activar la verificación en dos pasos.")</p>
     </div>
 }
 
@@ -95,7 +95,7 @@ else
         await SignInManager.ForgetTwoFactorClientAsync();
 
         RedirectManager.RedirectToCurrentPageWithStatus(
-            "The current browser has been forgotten. When you login again from this browser you will be prompted for your 2fa code.",
+            T("Se olvidó este navegador. La próxima vez que entres desde él te pediremos el código de verificación."),
             HttpContext);
     }
 }

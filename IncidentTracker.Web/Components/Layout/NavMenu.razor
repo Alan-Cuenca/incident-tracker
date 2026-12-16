@@ -14,14 +14,14 @@
     </a>
 </div>
 
-<input type="checkbox" title="Menú de navegación" class="navbar-toggler" />
+<input type="checkbox" title="@T("Menú de navegación")" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
     <nav class="flex-column">
-        <div class="nav-section">Mesa de ayuda</div>
+        <div class="nav-section">@T("Mesa de ayuda")</div>
         <div class="nav-item">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> @T("Inicio")
             </NavLink>
         </div>
 
@@ -29,37 +29,37 @@
             <Authorized>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="tickets" Match="NavLinkMatch.All">
-                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Tickets
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @T("Tickets")
                     </NavLink>
                 </div>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="tickets/nuevo">
-                        <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Nuevo ticket
+                        <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> @T("Nuevo ticket")
                     </NavLink>
                 </div>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="conocimiento">
-                        <span class="bi bi-book-nav-menu" aria-hidden="true"></span> Base de conocimiento
+                        <span class="bi bi-book-nav-menu" aria-hidden="true"></span> @T("Base de conocimiento")
                     </NavLink>
                 </div>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="notificaciones">
-                        <span class="bi bi-bell-nav-menu" aria-hidden="true"></span> Notificaciones
+                        <span class="bi bi-bell-nav-menu" aria-hidden="true"></span> @T("Notificaciones")
                         @if (noLeidas > 0)
                         {
-                            <span class="nav-count" aria-label="@noLeidas sin leer">@noLeidas</span>
+                            <span class="nav-count" aria-label="@T("{0} sin leer", noLeidas)">@noLeidas</span>
                         }
                     </NavLink>
                 </div>
                 @if (esSupervisor || esAdmin)
                 {
-                    <div class="nav-section">Gestión</div>
+                    <div class="nav-section">@T("Gestión")</div>
                 }
                 @if (esSupervisor)
                 {
                     <div class="nav-item">
                         <NavLink class="nav-link" href="reportes">
-                            <span class="bi bi-chart-nav-menu" aria-hidden="true"></span> Reportes
+                            <span class="bi bi-chart-nav-menu" aria-hidden="true"></span> @T("Reportes")
                         </NavLink>
                     </div>
                 }
@@ -67,7 +67,7 @@
                 {
                     <div class="nav-item">
                         <NavLink class="nav-link" href="admin/usuarios">
-                            <span class="bi bi-gear-nav-menu" aria-hidden="true"></span> Administración
+                            <span class="bi bi-gear-nav-menu" aria-hidden="true"></span> @T("Administración")
                         </NavLink>
                     </div>
                 }
@@ -75,24 +75,26 @@
             <NotAuthorized>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registrarse
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> @T("Registrarse")
                     </NavLink>
                 </div>
                 <div class="nav-item">
                     <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Iniciar sesión
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> @T("Iniciar sesión")
                     </NavLink>
                 </div>
             </NotAuthorized>
         </AuthorizeView>
     </nav>
 
+    <SelectorIdioma Clase="nav-selector" />
+
     <AuthorizeView>
         <Authorized>
             <div class="nav-footer">
                 <div class="nav-item px-2">
                     <NavLink class="nav-link" href="preferencias">
-                        <span class="bi bi-sliders-nav-menu" aria-hidden="true"></span> Preferencias
+                        <span class="bi bi-sliders-nav-menu" aria-hidden="true"></span> @T("Preferencias")
                     </NavLink>
                 </div>
                 <div class="nav-item px-2">
@@ -106,7 +108,7 @@
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                         <button type="submit" class="nav-link">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Cerrar sesión
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> @T("Cerrar sesión")
                         </button>
                     </form>
                 </div>

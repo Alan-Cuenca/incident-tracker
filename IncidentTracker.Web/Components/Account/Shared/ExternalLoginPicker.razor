@@ -7,7 +7,7 @@
 
 @if (externalLogins.Length > 0)
 {
-    <div class="auth-divider"><span>o continúa con</span></div>
+    <div class="auth-divider"><span>@T("o continúa con")</span></div>
     <form action="Account/PerformExternalLogin" method="post" class="auth-external">
         <AntiforgeryToken />
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />

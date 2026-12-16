@@ -1,0 +1,25 @@
+@implements IDisposable
+@using System.Globalization
+@inject NavigationManager Navigation
+
+@* A plain GET form: it works the same on the statically rendered pages and on the interactive ones, and the
+   full page load it causes gives the new circuit the new language. *@
+<form class="selector-idioma @Clase" method="get" action="idioma" role="group" aria-label="@T("Idioma")">
+    <input type="hidden" name="volver" value="@Navigation.ToBaseRelativePath(Navigation.Uri)" />
+    <button type="submit" name="cultura" value="es" lang="es" title="Español" aria-pressed="@Activo("es")">ES</button>
+    <button type="submit" name="cultura" value="en" lang="en" title="English" aria-pressed="@Activo("en")">EN</button>
+</form>
+
+@code {
+    [Parameter] public string? Clase { get; set; }
+
+    private static string Activo(string idioma) =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == idioma ? "true" : "false";
+
+    protected override void OnInitialized() => Navigation.LocationChanged += AlNavegar;
+
+    // The page to come back to changes with in-app navigation.
+    private void AlNavegar(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= AlNavegar;
+}

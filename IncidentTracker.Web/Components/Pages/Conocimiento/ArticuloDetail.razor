@@ -9,37 +9,37 @@
 @inject NavigationManager Navigation
 @inject ILogger<ArticuloDetail> Logger
 
-<PageTitle>@(articulo?.Titulo ?? "Artículo")</PageTitle>
+<PageTitle>@(articulo?.Titulo ?? T("Artículo"))</PageTitle>
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (articulo is null || yo is null)
 {
-    <div class="alert alert-warning">No se encontró el artículo #@Id, o no tienes acceso a él.</div>
-    <a href="conocimiento">Volver a la base de conocimiento</a>
+    <div class="alert alert-warning">@T("No se encontró el artículo #{0}, o no tienes acceso a él.", Id)</div>
+    <a href="conocimiento">@T("Volver a la base de conocimiento")</a>
 }
 else
 {
-    <a href="conocimiento" class="small">&larr; Base de conocimiento</a>
+    <a href="conocimiento" class="small">&larr; @T("Base de conocimiento")</a>
     <h1 class="h3 mt-1">
         @articulo.Titulo
         <span class="badge text-bg-secondary">@articulo.Categoria</span>
         @if (!articulo.EsPublico)
         {
-            <span class="badge text-bg-warning" title="Solo lo ve el personal de soporte">Interno</span>
+            <span class="badge text-bg-warning" title="@T("Solo lo ve el personal de soporte")">@T("Interno")</span>
         }
     </h1>
     <p class="text-muted small">
-        @articulo.AutorNombre · publicado @Format.Fecha(articulo.FechaCreacion)
+        @articulo.AutorNombre · @T("publicado {0}", Format.Fecha(articulo.FechaCreacion))
         @if (articulo.FechaActualizacion is not null)
         {
-            <span> · actualizado @Format.Fecha(articulo.FechaActualizacion)</span>
+            <span> · @T("actualizado {0}", Format.Fecha(articulo.FechaActualizacion))</span>
         }
         @if (articulo.ContadorUsos > 0)
         {
-            <span> · ayudó en @articulo.ContadorUsos @(articulo.ContadorUsos == 1 ? "ticket" : "tickets")</span>
+            <span> · @T(articulo.ContadorUsos == 1 ? "ayudó en {0} ticket" : "ayudó en {0} tickets", articulo.ContadorUsos)</span>
         }
     </p>
 
@@ -54,32 +54,32 @@ else
 
     @if (!string.IsNullOrWhiteSpace(articulo.PalabrasClave))
     {
-        <p class="small text-muted">Palabras clave: @articulo.PalabrasClave</p>
+        <p class="small text-muted">@T("Palabras clave: {0}", articulo.PalabrasClave)</p>
     }
 
     <div class="mb-3" id="calificacion">
         <div class="small text-muted mb-1">
             @if (articulo.NumeroCalificaciones == 0)
             {
-                <span>Todavía nadie lo calificó.</span>
+                <span>@T("Todavía nadie lo calificó.")</span>
             }
             else
             {
-                <span>Calificación: <strong>@Format.Decimal(articulo.CalificacionPromedio)</strong> de 5 (@articulo.NumeroCalificaciones @(articulo.NumeroCalificaciones == 1 ? "voto" : "votos"))</span>
+                <span>@T("Calificación:") <strong>@Format.Decimal(articulo.CalificacionPromedio)</strong> @T(articulo.NumeroCalificaciones == 1 ? "de 5 ({0} voto)" : "de 5 ({0} votos)", articulo.NumeroCalificaciones)</span>
             }
         </div>
         <div class="d-flex align-items-center gap-1">
-            <span class="me-2">¿Te sirvió?</span>
+            <span class="me-2">@T("¿Te sirvió?")</span>
             @for (var estrella = 1; estrella <= 5; estrella++)
             {
                 var valor = estrella;
                 <button type="button" class="btn btn-sm @(articulo.MiCalificacion >= valor ? "btn-warning" : "btn-outline-secondary")"
-                        aria-label="@valor @(valor == 1 ? "estrella" : "estrellas")" aria-pressed="@(articulo.MiCalificacion == valor)"
+                        aria-label="@T(valor == 1 ? "{0} estrella" : "{0} estrellas", valor)" aria-pressed="@(articulo.MiCalificacion == valor)"
                         disabled="@ocupado" @onclick="() => CalificarAsync(valor)">★</button>
             }
             @if (articulo.MiCalificacion is int mia)
             {
-                <span class="small text-muted ms-2">Tu voto: @mia</span>
+                <span class="small text-muted ms-2">@T("Tu voto: {0}", mia)</span>
             }
         </div>
     </div>
@@ -88,14 +88,14 @@ else
     {
         @if (confirmando)
         {
-            <span class="me-2">¿Eliminar este artículo? No se puede deshacer.</span>
-            <button class="btn btn-danger btn-sm" disabled="@ocupado" @onclick="Eliminar">Sí, eliminar</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmando = false">No</button>
+            <span class="me-2">@T("¿Eliminar este artículo? No se puede deshacer.")</span>
+            <button class="btn btn-danger btn-sm" disabled="@ocupado" @onclick="Eliminar">@T("Sí, eliminar")</button>
+            <button class="btn btn-link btn-sm" @onclick="() => confirmando = false">@T("No")</button>
         }
         else
         {
-            <a class="btn btn-outline-primary btn-sm" href="conocimiento/@Id/editar">Editar</a>
-            <button class="btn btn-outline-danger btn-sm" @onclick="() => confirmando = true">Eliminar</button>
+            <a class="btn btn-outline-primary btn-sm" href="conocimiento/@Id/editar">@T("Editar")</a>
+            <button class="btn btn-outline-danger btn-sm" @onclick="() => confirmando = true">@T("Eliminar")</button>
         }
     }
 }
@@ -140,12 +140,12 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not rate article {ArticleId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {
@@ -165,13 +165,13 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
             confirmando = false;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not delete article {ArticleId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
             confirmando = false;
         }
         finally

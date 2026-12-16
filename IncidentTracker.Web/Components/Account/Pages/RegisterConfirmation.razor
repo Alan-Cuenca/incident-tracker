@@ -10,25 +10,25 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirma tu cuenta · Incident Tracker</PageTitle>
+<PageTitle>@T("Confirma tu cuenta") · Incident Tracker</PageTitle>
 
 <span class="auth-state-icon">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
 </span>
-<h1>Confirma tu cuenta</h1>
+<h1>@T("Confirma tu cuenta")</h1>
 
 <StatusMessage Message="@statusMessage" />
 
 @if (emailConfirmationLink is not null)
 {
     <p class="auth-sub">
-        Esta instalación no tiene configurado un envío real de correos. Usa este enlace para confirmar tu cuenta:
-        <a href="@emailConfirmationLink">Confirmar mi cuenta</a>
+        @T("Esta instalación no tiene configurado un envío real de correos. Usa este enlace para confirmar tu cuenta:")
+        <a href="@emailConfirmationLink">@T("Confirmar mi cuenta")</a>
     </p>
 }
 else
 {
-    <p class="auth-sub">Te enviamos un correo con un enlace para confirmar tu cuenta. Revisa tu bandeja de entrada.</p>
+    <p class="auth-sub">@T("Te enviamos un correo con un enlace para confirmar tu cuenta. Revisa tu bandeja de entrada.")</p>
 }
 
 @code {
@@ -55,7 +55,7 @@ else
         if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = "Error finding user for unspecified email";
+            statusMessage = T("Error: no se encontró un usuario con ese correo.");
         }
         else if (EmailSender is IdentityNoOpEmailSender)
         {

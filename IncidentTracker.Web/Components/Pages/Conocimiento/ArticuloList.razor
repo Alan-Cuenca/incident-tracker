@@ -7,24 +7,24 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<ArticuloList> Logger
 
-<PageTitle>Base de conocimiento</PageTitle>
+<PageTitle>@T("Base de conocimiento")</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Base de conocimiento</h1>
+    <h1 class="h3 mb-0">@T("Base de conocimiento")</h1>
     @if (yo is not null && ArticuloPermissions.PuedeCrear(yo))
     {
-        <a class="btn btn-primary btn-sm" href="conocimiento/nuevo">Nuevo artículo</a>
+        <a class="btn btn-primary btn-sm" href="conocimiento/nuevo">@T("Nuevo artículo")</a>
     }
 </div>
 
 <div class="row g-2 mb-3">
     <div class="col-md-7">
-        <input class="form-control" placeholder="Buscar por título, palabras clave o contenido…" aria-label="Buscar"
+        <input class="form-control" placeholder="@T("Buscar por título, palabras clave o contenido…")" aria-label="@T("Buscar")"
                @bind="busqueda" @bind:event="oninput" @onkeydown="TeclaEnBusqueda" />
     </div>
     <div class="col-md-3">
-        <select class="form-select" aria-label="Categoría" @bind="categoria">
-            <option value="">Todas las categorías</option>
+        <select class="form-select" aria-label="@T("Categoría")" @bind="categoria">
+            <option value="">@T("Todas las categorías")</option>
             @foreach (var c in categorias)
             {
                 <option value="@c">@c</option>
@@ -32,7 +32,7 @@
         </select>
     </div>
     <div class="col-md-2 d-grid">
-        <button class="btn btn-outline-primary" @onclick="BuscarAsync">Buscar</button>
+        <button class="btn btn-outline-primary" @onclick="BuscarAsync">@T("Buscar")</button>
     </div>
 </div>
 
@@ -43,11 +43,11 @@
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (articulos.Count == 0)
 {
-    <div class="alert alert-secondary">No hay artículos que coincidan.</div>
+    <div class="alert alert-secondary">@T("No hay artículos que coincidan.")</div>
 }
 else
 {
@@ -61,7 +61,7 @@ else
                         <span class="badge text-bg-secondary">@a.Categoria</span>
                         @if (!a.EsPublico)
                         {
-                            <span class="badge text-bg-warning" title="Solo lo ve el personal de soporte">Interno</span>
+                            <span class="badge text-bg-warning" title="@T("Solo lo ve el personal de soporte")">@T("Interno")</span>
                         }
                     </span>
                 </div>
@@ -76,7 +76,7 @@ else
                     }
                     @if (a.ContadorUsos > 0)
                     {
-                        <span> · ayudó en @a.ContadorUsos @(a.ContadorUsos == 1 ? "ticket" : "tickets")</span>
+                        <span> · @T(a.ContadorUsos == 1 ? "ayudó en {0} ticket" : "ayudó en {0} tickets", a.ContadorUsos)</span>
                     }
                 </div>
             </a>
@@ -132,7 +132,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not search the knowledge base");
-            error = "No se pudo cargar la base de conocimiento.";
+            error = T("No se pudo cargar la base de conocimiento.");
         }
     }
 

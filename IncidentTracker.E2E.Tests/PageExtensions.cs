@@ -17,10 +17,11 @@ public static class PageExtensions
     public static async Task LoginAsync(this IPage page, string email, string password = AppFixture.Password)
     {
         await page.GotoAsync("/Account/Login");
-        await page.GetByPlaceholder("usuario@empresa.com").FillAsync(email);
-        await page.GetByPlaceholder("Tu contraseña").FillAsync(password);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Ingresar" }).ClickAsync();
-        await Assertions.Expect(page.GetByText("Hola,")).ToBeVisibleAsync();
+        // By id and class, so it works in either language.
+        await page.Locator("#login-email").FillAsync(email);
+        await page.Locator("#login-password").FillAsync(password);
+        await page.Locator("button.auth-submit").ClickAsync();
+        await Assertions.Expect(page.Locator(".nav-selector")).ToBeVisibleAsync(); // the side menu: signed in
     }
 
     public static Task LoginDemoAsync(this IPage page, string local) =>

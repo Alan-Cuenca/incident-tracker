@@ -7,12 +7,12 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<Reportes> Logger
 
-<PageTitle>Reportes</PageTitle>
+<PageTitle>@T("Reportes")</PageTitle>
 
 <div class="page-header">
     <div>
-        <h1>Reportes</h1>
-        <p>Cómo se está atendiendo en el período que elijas.</p>
+        <h1>@T("Reportes")</h1>
+        <p>@T("Cómo se está atendiendo en el período que elijas.")</p>
     </div>
 </div>
 
@@ -22,21 +22,21 @@
 }
 else if (yo is not { EsSupervisor: true })
 {
-    <div class="alert alert-warning">Esta sección es solo para supervisores (SPOC y administradores).</div>
+    <div class="alert alert-warning">@T("Esta sección es solo para supervisores (SPOC y administradores).")</div>
 }
 else
 {
     <div class="card filter-bar row g-2 align-items-end mb-3 flex-row mx-0">
         <div class="col-auto">
-            <label class="form-label mb-0" for="desde">Desde</label>
+            <label class="form-label mb-0" for="desde">@T("Desde")</label>
             <input id="desde" type="date" class="form-control" @bind="desde" />
         </div>
         <div class="col-auto">
-            <label class="form-label mb-0" for="hasta">Hasta (incluido)</label>
+            <label class="form-label mb-0" for="hasta">@T("Hasta (incluido)")</label>
             <input id="hasta" type="date" class="form-control" @bind="hasta" />
         </div>
         <div class="col-auto">
-            <button class="btn btn-primary" disabled="@ocupado" @onclick="GenerarAsync">Generar</button>
+            <button class="btn btn-primary" disabled="@ocupado" @onclick="GenerarAsync">@T("Generar")</button>
         </div>
     </div>
 
@@ -49,43 +49,43 @@ else
     {
         <div class="report-summary mb-4" id="resumen">
             <div class="card">
-                <div class="metric-label">Tickets abiertos en el período</div>
+                <div class="metric-label">@T("Tickets abiertos en el período")</div>
                 <div class="metric-value" id="r-total">@reporte.Total</div>
             </div>
             <div class="card">
-                <div class="metric-label">Resueltos</div>
+                <div class="metric-label">@T("Resueltos")</div>
                 <div class="metric-value">@reporte.Resueltos</div>
-                <div class="small text-muted">@reporte.Abiertos abiertos · @reporte.Cancelados cancelados</div>
+                <div class="small text-muted">@T("{0} abiertos · {1} cancelados", reporte.Abiertos, reporte.Cancelados)</div>
             </div>
             <div class="card">
-                <div class="metric-label">Cumplimiento del SLA</div>
+                <div class="metric-label">@T("Cumplimiento del SLA")</div>
                 <div class="metric-value" id="r-sla">@(reporte.PorcentajeCumplimientoSla is double p ? $"{Format.Decimal(p)} %" : "—")</div>
                 @if (reporte.PorcentajeCumplimientoSla is double cumplimiento)
                 {
                     <span class="sla-meter-track mb-1" aria-hidden="true"><span style="width: @((int)cumplimiento)%"></span></span>
                 }
-                <div class="small text-muted">@reporte.SlaCumplidos a tiempo · @reporte.SlaIncumplidos fuera de plazo</div>
+                <div class="small text-muted">@T("{0} a tiempo · {1} fuera de plazo", reporte.SlaCumplidos, reporte.SlaIncumplidos)</div>
             </div>
             <div class="card">
-                <div class="metric-label">Tiempo medio</div>
+                <div class="metric-label">@T("Tiempo medio")</div>
                 <dl class="facts mb-0">
-                    <dt>Resolución</dt><dd>@Horas(reporte.HorasMediasResolucion)</dd>
-                    <dt>Primera respuesta</dt><dd>@Horas(reporte.HorasMediasPrimeraRespuesta)</dd>
+                    <dt>@T("Resolución")</dt><dd>@Horas(reporte.HorasMediasResolucion)</dd>
+                    <dt>@T("Primera respuesta")</dt><dd>@Horas(reporte.HorasMediasPrimeraRespuesta)</dd>
                 </dl>
             </div>
         </div>
 
         @if (reporte.Total == 0)
         {
-            <EmptyState Titulo="No se abrió ningún ticket en ese período." Texto="Amplía el rango de fechas y vuelve a generar el reporte." />
+            <EmptyState Titulo="@T("No se abrió ningún ticket en ese período.")" Texto="@T("Amplía el rango de fechas y vuelve a generar el reporte.")" />
         }
         else
         {
             <div class="row g-4">
-                <div class="col-xxl-6"><Tabla Titulo="Por servicio" Etiqueta="Servicio" Filas="reporte.PorServicio" /></div>
-                <div class="col-xxl-6"><Tabla Titulo="Por agente asignado" Etiqueta="Agente" Filas="reporte.PorAgente" /></div>
-                <div class="col-xxl-6"><Tabla Titulo="Por prioridad" Etiqueta="Prioridad" Filas="reporte.PorPrioridad" /></div>
-                <div class="col-xxl-6"><Tabla Titulo="Por estado" Etiqueta="Estado" Filas="reporte.PorEstado" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="@T("Por servicio")" Etiqueta="@T("Servicio")" Filas="reporte.PorServicio" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="@T("Por agente asignado")" Etiqueta="@T("Agente")" Filas="reporte.PorAgente" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="@T("Por prioridad")" Etiqueta="@T("Prioridad")" Filas="reporte.PorPrioridad" Nombre="n => T(n)" /></div>
+                <div class="col-xxl-6"><Tabla Titulo="@T("Por estado")" Etiqueta="@T("Estado")" Filas="reporte.PorEstado" Nombre="n => Format.Estado(Enum.Parse<IncidentTracker.Domain.Enums.EstadoTicket>(n))" /></div>
             </div>
         }
     }
@@ -122,13 +122,13 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
             reporte = null;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not build the report");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
             reporte = null;
         }
         finally

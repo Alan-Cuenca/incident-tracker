@@ -13,21 +13,21 @@
         <div class="page-header">
             <div>
                 <h1>Incident Tracker</h1>
-                <p>Tickets con SLA, niveles de soporte con escalamiento y detección de problemas recurrentes.</p>
+                <p>@T("Tickets con SLA, niveles de soporte con escalamiento y detección de problemas recurrentes.")</p>
             </div>
-            <a class="btn btn-primary" href="tickets/nuevo">Crear un ticket</a>
+            <a class="btn btn-primary" href="tickets/nuevo">@T("Crear un ticket")</a>
         </div>
 
         @if (yo is not null)
         {
-            <p>Hola, <strong>@yo.NombreCompleto</strong> <span class="text-muted">(@string.Join(", ", yo.Roles))</span>.</p>
+            <p>@T("Hola,") <strong>@yo.NombreCompleto</strong> <span class="text-muted">(@string.Join(", ", yo.Roles.Select(r => T(r))))</span>.</p>
 
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
                     <a class="card metric-card h-100" href="tickets?vista=creados">
                         <div>
                             <div class="metric-value">@(abiertosCreados?.ToString() ?? "–")</div>
-                            <div class="metric-label">Mis solicitudes abiertas</div>
+                            <div class="metric-label">@T("Mis solicitudes abiertas")</div>
                         </div>
                         <span class="metric-icon" aria-hidden="true">
                             <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-9zM4.5 5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7zm0 2.5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7zm0 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1h-4z"/></svg>
@@ -40,7 +40,7 @@
                         <a class="card metric-card h-100" href="tickets?vista=asignados">
                             <div>
                                 <div class="metric-value">@(abiertosAsignados?.ToString() ?? "–")</div>
-                                <div class="metric-label">Asignados a mí</div>
+                                <div class="metric-label">@T("Asignados a mí")</div>
                             </div>
                             <span class="metric-icon" aria-hidden="true">
                                 <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3z"/></svg>
@@ -51,7 +51,7 @@
                         <a class="card metric-card h-100" href="tickets?vista=sinasignar">
                             <div>
                                 <div class="metric-value">@(sinAsignar?.ToString() ?? "–")</div>
-                                <div class="metric-label">Sin asignar</div>
+                                <div class="metric-label">@T("Sin asignar")</div>
                             </div>
                             <span class="metric-icon" aria-hidden="true">
                                 <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2H2V3zm0 3h12v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6zm4 2a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1H6z"/></svg>
@@ -64,7 +64,7 @@
         @if (yo is null && cargado)
         {
             <div class="alert alert-warning">
-                Tu cuenta no tiene acceso a la aplicación (está desactivada). Contacta con un administrador.
+                @T("Tu cuenta no tiene acceso a la aplicación (está desactivada). Contacta con un administrador.")
             </div>
         }
     </Authorized>

@@ -9,9 +9,9 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Perfil · Incident Tracker</PageTitle>
+<PageTitle>@T("Perfil") · Incident Tracker</PageTitle>
 
-<h2 class="h4 mb-3">Perfil</h2>
+<h2 class="h4 mb-3">@T("Perfil")</h2>
 <StatusMessage />
 
 <div class="row">
@@ -20,15 +20,15 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
-                <input type="text" value="@username" class="form-control" placeholder="Usuario" disabled />
-                <label for="username" class="form-label">Usuario</label>
+                <input type="text" value="@username" class="form-control" placeholder="@T("Usuario")" disabled />
+                <label for="username" class="form-label">@T("Usuario")</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" class="form-control" placeholder="Teléfono" />
-                <label for="phone-number" class="form-label">Teléfono</label>
+                <InputText @bind-Value="Input.PhoneNumber" class="form-control" placeholder="@T("Teléfono")" />
+                <label for="phone-number" class="form-label">@T("Teléfono")</label>
                 <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Guardar</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">@T("Guardar")</button>
         </EditForm>
     </div>
 </div>
@@ -60,18 +60,17 @@
             var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
             if (!setPhoneResult.Succeeded)
             {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
+                RedirectManager.RedirectToCurrentPageWithStatus(T("Error: no se pudo guardar el número de teléfono."), HttpContext);
             }
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
+        RedirectManager.RedirectToCurrentPageWithStatus(T("Tu perfil se actualizó."), HttpContext);
     }
 
     private sealed class InputModel
     {
-        [Phone]
-        [Display(Name = "Teléfono")]
+        [Phone(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.TelefonoNoValido))]
         public string? PhoneNumber { get; set; }
     }
 }

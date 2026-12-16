@@ -1,5 +1,5 @@
 @using IncidentTracker.Domain.Enums
-<span class="badge @Format.PrioridadClase(Prioridad)">@Prioridad</span>
+<span class="badge @Format.PrioridadClase(Prioridad)">@Format.Prioridad(Prioridad)</span>
 
 @code {
     [Parameter, EditorRequired] public PrioridadTicket Prioridad { get; set; }

@@ -46,6 +46,14 @@ as a university group exercise at Universidad Técnica de Ambato.
   assigned to them; SPOC/administrators triage and assign. Enforced in the application layer
   (`TicketWorkflow`, `TicketPermissions`), not just hidden in the UI.
 
+## Languages
+
+The interface is in Spanish (default) and English. The **ES | EN** buttons on the landing page, the login card and
+the side menu keep the choice in a cookie. Spanish texts are the keys: write `@T("Texto")` and add its English
+version to `IncidentTracker.Web/Resources/Textos.en.resx`; a test fails when one is missing. Messages that the
+lower layers write in Spanish are translated when shown (`Textos.Mensajes.cs`). Notification e-mails and the data
+loaded by the seed (services, SLAs, sample articles) stay in Spanish.
+
 ## Architecture
 
 ```

@@ -11,18 +11,18 @@
 @inject NavigationManager Navigation
 @inject ILogger<ArticuloEdit> Logger
 
-<PageTitle>@(Id is null ? "Nuevo artículo" : "Editar artículo")</PageTitle>
+<PageTitle>@(Id is null ? T("Nuevo artículo") : T("Editar artículo"))</PageTitle>
 
-<h1 class="h3 mb-3">@(Id is null ? "Nuevo artículo" : "Editar artículo")</h1>
+<h1 class="h3 mb-3">@(Id is null ? T("Nuevo artículo") : T("Editar artículo"))</h1>
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (yo is null || !ArticuloPermissions.PuedeCrear(yo) || (Id is not null && form is null))
 {
-    <div class="alert alert-warning">No puedes escribir ni editar este artículo.</div>
-    <a href="conocimiento">Volver a la base de conocimiento</a>
+    <div class="alert alert-warning">@T("No puedes escribir ni editar este artículo.")</div>
+    <a href="conocimiento">@T("Volver a la base de conocimiento")</a>
 }
 else
 {
@@ -33,11 +33,11 @@ else
 
     <div class="row g-3">
         <div class="col-md-8">
-            <label class="form-label" for="titulo">Título</label>
+            <label class="form-label" for="titulo">@T("Título")</label>
             <input id="titulo" class="form-control" maxlength="200" @bind="form!.Titulo" />
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="categoria">Categoría</label>
+            <label class="form-label" for="categoria">@T("Categoría")</label>
             <input id="categoria" class="form-control" list="categorias" maxlength="100" @bind="form.Categoria" />
             <datalist id="categorias">
                 @foreach (var c in categorias)
@@ -47,24 +47,24 @@ else
             </datalist>
         </div>
         <div class="col-12">
-            <label class="form-label" for="contenido">Contenido</label>
+            <label class="form-label" for="contenido">@T("Contenido")</label>
             <textarea id="contenido" class="form-control" rows="12" maxlength="@SaveArticuloDtoValidator.MaxContenido" @bind="form.Contenido"></textarea>
         </div>
         <div class="col-12">
-            <label class="form-label" for="claves">Palabras clave</label>
+            <label class="form-label" for="claves">@T("Palabras clave")</label>
             <input id="claves" class="form-control" maxlength="500" @bind="form.PalabrasClave" />
-            <div class="form-text">Separadas por espacios; ayudan a encontrar el artículo y a sugerirlo en tickets parecidos.</div>
+            <div class="form-text">@T("Separadas por espacios; ayudan a encontrar el artículo y a sugerirlo en tickets parecidos.")</div>
         </div>
         <div class="col-12">
             <div class="form-check">
                 <input id="publico" class="form-check-input" type="checkbox" @bind="form.EsPublico" />
-                <label class="form-check-label" for="publico">Público (si no, solo lo ve el personal de soporte)</label>
+                <label class="form-check-label" for="publico">@T("Público (si no, solo lo ve el personal de soporte)")</label>
             </div>
         </div>
     </div>
 
-    <button class="btn btn-primary mt-3" disabled="@ocupado" @onclick="Guardar">Guardar</button>
-    <a class="btn btn-link mt-3" href="@(Id is null ? "conocimiento" : $"conocimiento/{Id}")">Cancelar</a>
+    <button class="btn btn-primary mt-3" disabled="@ocupado" @onclick="Guardar">@T("Guardar")</button>
+    <a class="btn btn-link mt-3" href="@(Id is null ? "conocimiento" : $"conocimiento/{Id}")">@T("Cancelar")</a>
 }
 
 @code {
@@ -126,12 +126,12 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not save the article");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

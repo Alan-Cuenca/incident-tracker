@@ -8,18 +8,18 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<AdminUsuarios> Logger
 
-<PageTitle>Administración · Usuarios</PageTitle>
+<PageTitle>@T("Administración · Usuarios")</PageTitle>
 
-<h1 class="h3 mb-3">Administración</h1>
+<h1 class="h3 mb-3">@T("Administración")</h1>
 <AdminTabs />
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (!EsAdmin)
 {
-    <div class="alert alert-warning">Esta sección es solo para administradores.</div>
+    <div class="alert alert-warning">@T("Esta sección es solo para administradores.")</div>
 }
 else
 {
@@ -35,7 +35,7 @@ else
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
-                <tr><th>Nombre</th><th>Correo</th><th>Roles</th><th class="text-end">Carga</th><th>Estado</th><th></th></tr>
+                <tr><th>@T("Nombre")</th><th>@T("Correo")</th><th>@T("Roles")</th><th class="text-end">@T("Carga")</th><th>@T("Estado")</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var u in usuarios)
@@ -46,13 +46,13 @@ else
                         <td>
                             @foreach (var r in u.Roles)
                             {
-                                <span class="badge text-bg-secondary me-1">@r</span>
+                                <span class="badge text-bg-secondary me-1">@T(r)</span>
                             }
                         </td>
                         <td class="text-end">@u.CargaTrabajoActual</td>
-                        <td>@(u.EsActivo ? "Activo" : "Inactivo")</td>
+                        <td>@(u.EsActivo ? T("Activo") : T("Inactivo"))</td>
                         <td class="text-end">
-                            <button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(u)">Editar</button>
+                            <button class="btn btn-outline-primary btn-sm" @onclick="() => Editar(u)">@T("Editar")</button>
                         </td>
                     </tr>
                 }
@@ -63,52 +63,52 @@ else
     @if (edicion is not null)
     {
         <div class="card mt-3">
-            <div class="card-header">Editar a @edicion.NombreCompleto <small class="text-muted">(@edicion.Email)</small></div>
+            <div class="card-header">@T("Editar a {0}", edicion.NombreCompleto) <small class="text-muted">(@edicion.Email)</small></div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label" for="nombres">Nombres</label>
+                        <label class="form-label" for="nombres">@T("Nombres")</label>
                         <input id="nombres" class="form-control" @bind="perfil.Nombres" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="apellidos">Apellidos</label>
+                        <label class="form-label" for="apellidos">@T("Apellidos")</label>
                         <input id="apellidos" class="form-control" @bind="perfil.Apellidos" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label" for="telefono">Teléfono</label>
+                        <label class="form-label" for="telefono">@T("Teléfono")</label>
                         <input id="telefono" class="form-control" @bind="perfil.Telefono" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label" for="departamento">Departamento</label>
+                        <label class="form-label" for="departamento">@T("Departamento")</label>
                         <input id="departamento" class="form-control" @bind="perfil.Departamento" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label" for="cargo">Cargo</label>
+                        <label class="form-label" for="cargo">@T("Cargo")</label>
                         <input id="cargo" class="form-control" @bind="perfil.Cargo" />
                     </div>
                     <div class="col-12">
                         <div class="form-check">
                             <input id="activo" class="form-check-input" type="checkbox" @bind="perfil.EsActivo" />
-                            <label class="form-check-label" for="activo">Cuenta activa (un usuario inactivo no puede usar la aplicación ni recibir tickets)</label>
+                            <label class="form-check-label" for="activo">@T("Cuenta activa (un usuario inactivo no puede usar la aplicación ni recibir tickets)")</label>
                         </div>
                     </div>
                 </div>
-                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarPerfil">Guardar datos</button>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarPerfil">@T("Guardar datos")</button>
 
                 <hr />
-                <h2 class="h6">Roles</h2>
+                <h2 class="h6">@T("Roles")</h2>
                 @foreach (var r in roles)
                 {
                     <div class="form-check">
                         <input id="rol-@r.Id" class="form-check-input" type="checkbox"
                                checked="@rolesElegidos.Contains(r.Id)" @onchange="e => AlternarRol(r.Id, (bool)e.Value!)" />
                         <label class="form-check-label" for="rol-@r.Id">
-                            @r.Nombre <small class="text-muted">— @r.Descripcion</small>
+                            @T(r.Nombre) <small class="text-muted">— @T(r.Descripcion)</small>
                         </label>
                     </div>
                 }
-                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarRoles">Guardar roles</button>
-                <button class="btn btn-link btn-sm mt-3" @onclick="() => edicion = null">Cerrar</button>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="GuardarRoles">@T("Guardar roles")</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => edicion = null">@T("Cerrar")</button>
             </div>
         </div>
     }
@@ -146,7 +146,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the users");
-            error = "No se pudieron cargar los usuarios.";
+            error = T("No se pudieron cargar los usuarios.");
         }
     }
 
@@ -168,12 +168,12 @@ else
     }
 
     private Task GuardarPerfil() => Ejecutar(
-        s => s.ActualizarUsuarioAsync(yo!, edicion!.Id, perfil), "Datos guardados.");
+        s => s.ActualizarUsuarioAsync(yo!, edicion!.Id, perfil), T("Datos guardados."));
 
     private Task GuardarRoles()
     {
         var ids = rolesElegidos.ToList();
-        return Ejecutar(s => s.CambiarRolesAsync(yo!, edicion!.Id, ids), "Roles guardados.");
+        return Ejecutar(s => s.CambiarRolesAsync(yo!, edicion!.Id, ids), T("Roles guardados."));
     }
 
     private async Task Ejecutar(Func<IAdministracionService, Task<UsuarioAdminDto>> operacion, string mensajeOk)
@@ -190,12 +190,12 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Admin user operation failed");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

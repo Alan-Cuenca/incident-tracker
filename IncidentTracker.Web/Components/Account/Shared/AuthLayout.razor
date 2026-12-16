@@ -8,46 +8,47 @@
             <span class="auth-logo-name">Incident Tracker</span>
         </a>
 
-        <h2 class="auth-headline">Cada incidente atendido dentro de su plazo.</h2>
+        <h2 class="auth-headline">@T("Cada incidente atendido dentro de su plazo.")</h2>
         <p class="auth-lead">
-            Tickets con SLA, escalamiento entre niveles de soporte y una base de conocimiento que crece con cada solución.
+            @T("Tickets con SLA, escalamiento entre niveles de soporte y una base de conocimiento que crece con cada solución.")
         </p>
 
-        <figure class="auth-ticket" aria-label="Ejemplo de ticket con su plazo y su historial">
+        <figure class="auth-ticket" aria-label="@T("Ejemplo de ticket con su plazo y su historial")">
             <div class="auth-ticket-head">
                 <div>
                     <span class="auth-ticket-id">#2481</span>
-                    <strong>El proyector del aula 4 no muestra imagen</strong>
+                    <strong>@T("El proyector del aula 4 no muestra imagen")</strong>
                 </div>
-                <span class="auth-ticket-state">Escalado a Experto (N2)</span>
+                <span class="auth-ticket-state">@T("Escalado a Experto (N2)")</span>
             </div>
 
-            <div class="auth-sla" role="img" aria-label="Quedan 2 horas 10 minutos de 4 horas para resolver">
+            <div class="auth-sla" role="img" aria-label="@T("Quedan 2 horas 10 minutos de 4 horas para resolver")">
                 <div class="auth-sla-row">
-                    <span>Plazo de resolución</span>
-                    <span>quedan 2 h 10 min</span>
+                    <span>@T("Plazo de resolución")</span>
+                    <span>@T("Quedan 2 h 10 min").ToLowerInvariant()</span>
                 </div>
                 <div class="auth-sla-track"><span class="auth-sla-fill"></span></div>
             </div>
 
             <ol class="auth-steps">
-                <li><span>Abierto por el solicitante</span><time>08:12</time></li>
-                <li><span>Asignado a Técnico (N1)</span><time>08:15</time></li>
-                <li class="is-current"><span>Escalado a Experto (N2)</span><time>09:40</time></li>
+                <li><span>@T("Abierto por el solicitante")</span><time>08:12</time></li>
+                <li><span>@T("Asignado a Técnico (N1)")</span><time>08:15</time></li>
+                <li class="is-current"><span>@T("Escalado a Experto (N2)")</span><time>09:40</time></li>
             </ol>
-            <figcaption>Ejemplo de cómo se ve un ticket en curso</figcaption>
+            <figcaption>@T("Ejemplo de cómo se ve un ticket en curso")</figcaption>
         </figure>
     </aside>
 
     <main class="auth-panel">
         <div class="auth-card">
-            <a class="auth-logo-compact" href="" aria-label="Incident Tracker, ir al inicio">
+            <SelectorIdioma Clase="auth-selector" />
+            <a class="auth-logo-compact" href="" aria-label="@T("Incident Tracker, ir al inicio")">
                 <span class="auth-logo-mark" aria-hidden="true">IT</span>
                 <span class="auth-logo-name">Incident Tracker</span>
             </a>
             @if (HttpContext is null)
             {
-                <p class="text-muted" role="status">Cargando…</p>
+                <p class="text-muted" role="status">@T("Cargando…")</p>
             }
             else
             {

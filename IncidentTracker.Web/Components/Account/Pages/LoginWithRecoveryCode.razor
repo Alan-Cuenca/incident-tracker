@@ -9,13 +9,12 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWithRecoveryCode> Logger
 
-<PageTitle>Código de recuperación · Incident Tracker</PageTitle>
+<PageTitle>@T("Código de recuperación") · Incident Tracker</PageTitle>
 
 <span class="auth-state-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-<h1>Código de recuperación</h1>
+<h1>@T("Código de recuperación")</h1>
 <p class="auth-sub">
-    Este inicio de sesión no se recordará hasta que uses un código de tu app de autenticación
-    o desactives la verificación en dos pasos.
+    @T("Este inicio de sesión no se recordará hasta que uses un código de tu app de autenticación o desactives la verificación en dos pasos.")
 </p>
 
 <StatusMessage Message="@message" />
@@ -25,12 +24,12 @@
     <ValidationSummary class="text-danger validation-errors" role="alert" />
 
     <div class="auth-field">
-        <label for="recovery-code">Código de recuperación</label>
+        <label for="recovery-code">@T("Código de recuperación")</label>
         <InputText id="recovery-code" @bind-Value="Input.RecoveryCode" class="form-control" autocomplete="off" />
         <ValidationMessage For="() => Input.RecoveryCode" class="text-danger" />
     </div>
 
-    <button type="submit" class="btn btn-primary auth-submit">Ingresar</button>
+    <button type="submit" class="btn btn-primary auth-submit">@T("Ingresar")</button>
 </EditForm>
 
 @code {
@@ -71,15 +70,14 @@
         else
         {
             Logger.LogWarning("Invalid recovery code entered for user with ID '{UserId}' ", userId);
-            message = "Error: el código de recuperación no es válido.";
+            message = T("Error: el código de recuperación no es válido.");
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CodigoRecuperacionObligatorio))]
         [DataType(DataType.Text)]
-        [Display(Name = "Recovery Code")]
         public string RecoveryCode { get; set; } = "";
     }
 }

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
+using static IncidentTracker.Web.Textos;
 
 namespace Microsoft.AspNetCore.Routing
 {
@@ -79,7 +80,7 @@ namespace Microsoft.AspNetCore.Routing
                 var user = await userManager.GetUserAsync(context.User);
                 if (user is null)
                 {
-                    return Results.NotFound($"Unable to load user with ID '{userManager.GetUserId(context.User)}'.");
+                    return Results.NotFound(T("Error: no se pudo cargar el usuario con ID «{0}».", userManager.GetUserId(context.User)));
                 }
 
                 var userId = await userManager.GetUserIdAsync(user);

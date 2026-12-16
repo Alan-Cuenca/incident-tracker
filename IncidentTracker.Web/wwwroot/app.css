@@ -888,3 +888,26 @@ h1:focus {
 
 .notification-list .list-group-item { padding: 0.85rem 1.1rem; }
 .notification-list .list-group-item.is-unread { background-color: var(--it-accent-soft); box-shadow: inset 3px 0 0 var(--it-accent); }
+
+/* Language selector (landing header, login card and side menu) */
+.selector-idioma { display: inline-flex; flex: none; gap: 0.15rem; margin: 0; }
+.selector-idioma button {
+    min-width: 2.25rem;
+    min-height: 2rem;
+    padding: 0 0.45rem;
+    border: 1px solid transparent;
+    border-radius: var(--it-radius-sm);
+    background: none;
+    color: var(--it-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.selector-idioma button:hover { background-color: var(--it-accent-soft); color: var(--it-accent-strong); }
+.selector-idioma button[aria-pressed="true"] {
+    border-color: var(--it-border-strong);
+    background-color: var(--it-surface);
+    color: var(--it-text);
+}
+.selector-idioma button:focus-visible { outline: 2px solid var(--it-accent); outline-offset: 2px; }
+.auth-selector { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
+.nav-selector { padding: 0.6rem 1.25rem; }

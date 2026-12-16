@@ -1,5 +1,6 @@
 using IncidentTracker.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
+using static IncidentTracker.Web.Textos;
 
 namespace IncidentTracker.Web.Components.Account
 {
@@ -11,7 +12,7 @@ namespace IncidentTracker.Web.Components.Account
 
             if (user is null)
             {
-                redirectManager.RedirectToWithStatus("Account/InvalidUser", $"Error: Unable to load user with ID '{userManager.GetUserId(context.User)}'.", context);
+                redirectManager.RedirectToWithStatus("Account/InvalidUser", T("Error: no se pudo cargar el usuario con ID «{0}».", userManager.GetUserId(context.User)), context);
             }
 
             return user;

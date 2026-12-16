@@ -18,12 +18,12 @@
 @inject IdentityRedirectManager RedirectManager
 @inject IUsuarioService UsuarioService
 
-<PageTitle>Crear cuenta · Incident Tracker</PageTitle>
+<PageTitle>@T("Crear cuenta") · Incident Tracker</PageTitle>
 
-<a class="auth-back" href="Account/Login"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Volver a iniciar sesión</a>
+<a class="auth-back" href="Account/Login"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> @T("Volver a iniciar sesión")</a>
 
-<h1>Crear cuenta</h1>
-<p class="auth-sub">Regístrate para abrir y seguir tus incidentes</p>
+<h1>@T("Crear cuenta")</h1>
+<p class="auth-sub">@T("Regístrate para abrir y seguir tus incidentes")</p>
 
 <StatusMessage Message="@Message" />
 
@@ -33,52 +33,52 @@
 
     <div class="row g-2">
         <div class="col-6 auth-field">
-            <label for="reg-nombres">Nombres</label>
-            <InputText id="reg-nombres" @bind-Value="Input.Nombres" class="form-control" autocomplete="given-name" aria-required="true" placeholder="Nombres" />
+            <label for="reg-nombres">@T("Nombres")</label>
+            <InputText id="reg-nombres" @bind-Value="Input.Nombres" class="form-control" autocomplete="given-name" aria-required="true" placeholder="@T("Nombres")" />
             <ValidationMessage For="() => Input.Nombres" class="text-danger" />
         </div>
         <div class="col-6 auth-field">
-            <label for="reg-apellidos">Apellidos</label>
-            <InputText id="reg-apellidos" @bind-Value="Input.Apellidos" class="form-control" autocomplete="family-name" aria-required="true" placeholder="Apellidos" />
+            <label for="reg-apellidos">@T("Apellidos")</label>
+            <InputText id="reg-apellidos" @bind-Value="Input.Apellidos" class="form-control" autocomplete="family-name" aria-required="true" placeholder="@T("Apellidos")" />
             <ValidationMessage For="() => Input.Apellidos" class="text-danger" />
         </div>
     </div>
 
     <div class="auth-field">
-        <label for="reg-email">Correo electrónico</label>
+        <label for="reg-email">@T("Correo electrónico")</label>
         <div class="auth-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <InputText id="reg-email" @bind-Value="Input.Email" class="form-control" type="email" autocomplete="username" aria-required="true" placeholder="usuario@empresa.com" />
+            <InputText id="reg-email" @bind-Value="Input.Email" class="form-control" type="email" autocomplete="username" aria-required="true" placeholder="@T("usuario@empresa.com")" />
         </div>
         <ValidationMessage For="() => Input.Email" class="text-danger" />
     </div>
 
     <div class="auth-field">
-        <label for="reg-password">Contraseña</label>
+        <label for="reg-password">@T("Contraseña")</label>
         <div class="auth-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            <InputText id="reg-password" @bind-Value="Input.Password" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="Mínimo 6 caracteres" />
-            <button type="button" class="auth-toggle" data-toggle-password="reg-password" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <InputText id="reg-password" @bind-Value="Input.Password" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="@T("Mínimo 6 caracteres")" />
+            <button type="button" class="auth-toggle" data-toggle-password="reg-password" aria-label="@T("Mostrar contraseña")" data-label-hide="@T("Ocultar contraseña")" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
         <ValidationMessage For="() => Input.Password" class="text-danger" />
     </div>
 
     <div class="auth-field">
-        <label for="reg-confirm">Confirmar contraseña</label>
+        <label for="reg-confirm">@T("Confirmar contraseña")</label>
         <div class="auth-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-            <InputText id="reg-confirm" @bind-Value="Input.ConfirmPassword" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="Repite la contraseña" />
-            <button type="button" class="auth-toggle" data-toggle-password="reg-confirm" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <InputText id="reg-confirm" @bind-Value="Input.ConfirmPassword" class="form-control has-toggle" type="password" autocomplete="new-password" aria-required="true" placeholder="@T("Repite la contraseña")" />
+            <button type="button" class="auth-toggle" data-toggle-password="reg-confirm" aria-label="@T("Mostrar contraseña")" data-label-hide="@T("Ocultar contraseña")" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
         <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
     </div>
 
-    <button type="submit" class="btn btn-primary auth-submit">Crear cuenta</button>
+    <button type="submit" class="btn btn-primary auth-submit">@T("Crear cuenta")</button>
 </EditForm>
 
 <ExternalLoginPicker />
 
-<p class="auth-footer">¿Ya tienes cuenta? <a href="Account/Login">Iniciar sesión</a></p>
+<p class="auth-footer">@T("¿Ya tienes cuenta?") <a href="Account/Login">@T("Iniciar sesión")</a></p>
 
 @code {
     private IEnumerable<IdentityError>? identityErrors;
@@ -170,30 +170,27 @@
 
     private sealed class InputModel
     {
-        [Required(ErrorMessage = "Los nombres son obligatorios")]
-        [StringLength(100)]
-        [Display(Name = "Nombres")]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.NombresObligatorios))]
+        [StringLength(100, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.DemasiadoLargo))]
+        [Display(Name = nameof(TextosValidacion.Nombres), ResourceType = typeof(TextosValidacion))]
         public string Nombres { get; set; } = "";
 
-        [Required(ErrorMessage = "Los apellidos son obligatorios")]
-        [StringLength(100)]
-        [Display(Name = "Apellidos")]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.ApellidosObligatorios))]
+        [StringLength(100, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.DemasiadoLargo))]
+        [Display(Name = nameof(TextosValidacion.Apellidos), ResourceType = typeof(TextosValidacion))]
         public string Apellidos { get; set; } = "";
 
-        [Required(ErrorMessage = "Escribe tu correo electrónico.")]
-        [EmailAddress(ErrorMessage = "Escribe un correo válido.")]
-        [Display(Name = "Correo electrónico")]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoObligatorio))]
+        [EmailAddress(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoNoValido))]
         public string Email { get; set; } = "";
 
-        [Required(ErrorMessage = "Escribe una contraseña.")]
-        [StringLength(100, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.", MinimumLength = 6)]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.ContrasenaNuevaObligatoria))]
+        [StringLength(100, ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.LongitudContrasena), MinimumLength = 6)]
         [DataType(DataType.Password)]
-        [Display(Name = "Contraseña")]
         public string Password { get; set; } = "";
 
         [DataType(DataType.Password)]
-        [Display(Name = "Confirmar contraseña")]
-        [Compare("Password", ErrorMessage = "Las contraseñas no coinciden.")]
+        [Compare("Password", ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.ContrasenasNoCoinciden))]
         public string ConfirmPassword { get; set; } = "";
     }
 }

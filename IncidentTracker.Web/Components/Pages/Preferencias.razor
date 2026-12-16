@@ -7,22 +7,22 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<Preferencias> Logger
 
-<PageTitle>Preferencias</PageTitle>
+<PageTitle>@T("Preferencias")</PageTitle>
 
-<h1 class="h3 mb-3">Preferencias de notificación</h1>
+<h1 class="h3 mb-3">@T("Preferencias de notificación")</h1>
 
 @if (cargando)
 {
-    <p><em>Cargando…</em></p>
+    <p><em>@T("Cargando…")</em></p>
 }
 else if (yo is null)
 {
-    <div class="alert alert-warning">No se pudo cargar tu perfil.</div>
+    <div class="alert alert-warning">@T("No se pudo cargar tu perfil.")</div>
 }
 else
 {
     <p class="text-muted">
-        Siempre verás tus avisos en la campana de la aplicación. Aquí eliges qué más quieres recibir.
+        @T("Siempre verás tus avisos en la campana de la aplicación. Aquí eliges qué más quieres recibir.")
     </p>
 
     @if (aviso is not null)
@@ -39,18 +39,18 @@ else
             <div class="form-check mb-3">
                 <input id="correo" class="form-check-input" type="checkbox" @bind="porCorreo" />
                 <label class="form-check-label" for="correo">
-                    Recibir también cada notificación por correo (@yo.Email)
-                    <div class="form-text">Solo funciona si el servidor tiene el correo configurado.</div>
+                    @T("Recibir también cada notificación por correo ({0})", yo.Email)
+                    <div class="form-text">@T("Solo funciona si el servidor tiene el correo configurado.")</div>
                 </label>
             </div>
             <div class="form-check mb-3">
                 <input id="comentarios" class="form-check-input" type="checkbox" @bind="comentarios" />
                 <label class="form-check-label" for="comentarios">
-                    Avisarme cuando alguien comente en mis tickets
-                    <div class="form-text">Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar.</div>
+                    @T("Avisarme cuando alguien comente en mis tickets")
+                    <div class="form-text">@T("Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar.")</div>
                 </label>
             </div>
-            <button class="btn btn-primary" disabled="@ocupado" @onclick="GuardarAsync">Guardar</button>
+            <button class="btn btn-primary" disabled="@ocupado" @onclick="GuardarAsync">@T("Guardar")</button>
         </div>
     </div>
 }
@@ -85,16 +85,16 @@ else
             var correo = porCorreo;
             var coment = comentarios;
             yo = await Svc.RunAsync<IUsuarioService, UsuarioDto>(s => s.ActualizarPreferenciasAsync(id, correo, coment));
-            aviso = "Preferencias guardadas.";
+            aviso = T("Preferencias guardadas.");
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not save the notification preferences");
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

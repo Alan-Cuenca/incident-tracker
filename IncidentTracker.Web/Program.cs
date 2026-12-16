@@ -11,6 +11,7 @@ using IncidentTracker.Web.Components.Account;
 using IncidentTracker.Web.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 
 namespace IncidentTracker.Web;
 
@@ -22,6 +23,17 @@ public class Program
 
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
+
+        // Interface language: Spanish unless the language selector left a cookie (see Textos). The browser's
+        // Accept-Language is deliberately ignored.
+        builder.Services.AddLocalization();
+        builder.Services.Configure<RequestLocalizationOptions>(options =>
+        {
+            options.SetDefaultCulture(Textos.Idiomas[0])
+                .AddSupportedCultures(Textos.Idiomas)
+                .AddSupportedUICultures(Textos.Idiomas);
+            options.RequestCultureProviders = [new CookieRequestCultureProvider()];
+        });
 
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddScoped<IdentityUserAccessor>();
@@ -51,7 +63,8 @@ public class Program
         builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = requireConfirmedAccount)
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddSignInManager()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddErrorDescriber<ErroresDeIdentidad>();
 
         // Real e-mail when SMTP is configured; otherwise the development sender that shows the link on screen.
         if (smtpConfigurado)
@@ -93,12 +106,28 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+        app.UseRequestLocalization();
 
         app.UseStaticFiles();
         app.UseAntiforgery();
 
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode();
+
+        // Language selector: remembers the choice in a cookie and goes back to the same page.
+        app.MapGet("/idioma", (string? cultura, string? volver, HttpContext http) =>
+        {
+            if (Textos.Idiomas.Contains(cultura))
+            {
+                http.Response.Cookies.Append(
+                    CookieRequestCultureProvider.DefaultCookieName,
+                    CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(cultura!)),
+                    new CookieOptions { MaxAge = TimeSpan.FromDays(365), IsEssential = true, SameSite = SameSiteMode.Lax });
+            }
+
+            // Always inside the application: LocalRedirect refuses anything else.
+            return Results.LocalRedirect("~/" + volver?.TrimStart('/', '\\'));
+        });
 
         // Additional endpoints required by the Identity /Account Razor components.
         app.MapAdditionalIdentityEndpoints();

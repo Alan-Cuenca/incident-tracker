@@ -11,7 +11,7 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<TicketDetail> Logger
 
-<PageTitle>Ticket #@Id</PageTitle>
+<PageTitle>@T("Ticket #{0}", Id)</PageTitle>
 
 @if (cargando)
 {
@@ -19,25 +19,25 @@
 }
 else if (ticket is null || yo is null)
 {
-    <div class="alert alert-warning">No se encontró el ticket #@Id, o no tienes acceso a él.</div>
-    <a href="tickets">Volver a la lista</a>
+    <div class="alert alert-warning">@T("No se encontró el ticket #{0}, o no tienes acceso a él.", Id)</div>
+    <a href="tickets">@T("Volver a la lista")</a>
 }
 else
 {
     <header class="ticket-header">
-        <a href="tickets" class="back-link">&larr; Tickets</a>
+        <a href="tickets" class="back-link">&larr; @T("Tickets")</a>
         <h1>
             #@ticket.Id · @ticket.Titulo
             <EstadoBadge Estado="ticket.Estado" />
             <PrioridadBadge Prioridad="ticket.Prioridad" />
             @if (ticket.EsRecurrente)
             {
-                <span class="badge text-bg-warning" title="Forma parte de un problema recurrente">Recurrente</span>
+                <span class="badge text-bg-warning" title="@T("Forma parte de un problema recurrente")">@T("Recurrente")</span>
             }
         </h1>
         <div class="ticket-header-meta">
             <span>@ticket.CatalogoServicioNombre</span>
-            <span>Abierto por @ticket.UsuarioCreadorNombre el @Format.Fecha(ticket.FechaCreacion)</span>
+            <span>@T("Abierto por {0} el {1}", ticket.UsuarioCreadorNombre, Format.Fecha(ticket.FechaCreacion))</span>
         </div>
     </header>
 
@@ -53,23 +53,23 @@ else
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card mb-4">
-                <div class="card-header">Descripción</div>
+                <div class="card-header">@T("Descripción")</div>
                 <div class="card-body" style="white-space: pre-wrap">@ticket.Descripcion</div>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(ticket.SolucionAplicada))
             {
                 <div class="card border-success mb-4">
-                    <div class="card-header text-bg-success">Solución aplicada</div>
+                    <div class="card-header text-bg-success">@T("Solución aplicada")</div>
                     <div class="card-body" style="white-space: pre-wrap">@ticket.SolucionAplicada</div>
                 </div>
             }
 
             <div class="card mb-4" id="comentarios">
-                <div class="card-header">Comentarios (@comentarios.Count)</div>
+                <div class="card-header">@T("Comentarios ({0})", comentarios.Count)</div>
                 @if (comentarios.Count == 0)
                 {
-                    <div class="card-body text-muted">Todavía no hay comentarios.</div>
+                    <div class="card-body text-muted">@T("Todavía no hay comentarios.")</div>
                 }
                 else
                 {
@@ -84,7 +84,7 @@ else
                                             @c.UsuarioNombre
                                             @if (c.EsInterno)
                                             {
-                                                <span class="badge text-bg-warning ms-1" title="Solo lo ve el personal de soporte">Nota interna</span>
+                                                <span class="badge text-bg-warning ms-1" title="@T("Solo lo ve el personal de soporte")">@T("Nota interna")</span>
                                             }
                                         </strong>
                                         <span class="timeline-meta">@Format.Fecha(c.FechaCreacion)</span>
@@ -98,17 +98,17 @@ else
                 @if (PuedeComentar)
                 {
                     <div class="card-body border-top">
-                        <label class="form-label" for="comentario">Agregar un comentario</label>
+                        <label class="form-label" for="comentario">@T("Agregar un comentario")</label>
                         <textarea id="comentario" class="form-control" rows="3" maxlength="@ComentarioService.MaxLength"
                                   @bind="textoComentario" @bind:event="oninput"></textarea>
                         <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
                             <button class="btn btn-primary btn-sm" disabled="@(comentando || string.IsNullOrWhiteSpace(textoComentario))"
-                                    @onclick="Comentar">Comentar</button>
+                                    @onclick="Comentar">@T("Comentar")</button>
                             @if (PuedeVerNotasInternas)
                             {
                                 <div class="form-check mb-0">
                                     <input class="form-check-input" type="checkbox" id="interno" @bind="comentarioInterno" />
-                                    <label class="form-check-label" for="interno">Nota interna (el solicitante no la ve)</label>
+                                    <label class="form-check-label" for="interno">@T("Nota interna (el solicitante no la ve)")</label>
                                 </div>
                             }
                         </div>
@@ -117,10 +117,10 @@ else
             </div>
 
             <div class="card mb-4" id="adjuntos">
-                <div class="card-header">Adjuntos (@adjuntos.Count)</div>
+                <div class="card-header">@T("Adjuntos ({0})", adjuntos.Count)</div>
                 @if (adjuntos.Count == 0)
                 {
-                    <div class="card-body text-muted">No hay archivos adjuntos.</div>
+                    <div class="card-body text-muted">@T("No hay archivos adjuntos.")</div>
                 }
                 else
                 {
@@ -137,7 +137,7 @@ else
                                     @if (ticket.Estado is not (EstadoTicket.Cerrado or EstadoTicket.Cancelado))
                                     {
                                         <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
-                                                @onclick="() => EliminarAdjuntoAsync(a)">Quitar</button>
+                                                @onclick="() => EliminarAdjuntoAsync(a)">@T("Quitar")</button>
                                     }
                                 }
                             </li>
@@ -147,15 +147,15 @@ else
                 @if (PuedeComentar)
                 {
                     <div class="card-body border-top">
-                        <label class="form-label" for="adjunto">Adjuntar archivos</label>
+                        <label class="form-label" for="adjunto">@T("Adjuntar archivos")</label>
                         <InputFile id="adjunto" class="form-control form-control-sm" OnChange="SubirAdjuntosAsync" multiple accept="@Aceptados" disabled="@(subiendo || adjuntos.Count >= AdjuntoService.MaxPorTicket)" />
                         <div class="form-text">
-                            Hasta @(AdjuntoService.MaxBytes / (1024 * 1024)) MB por archivo y @AdjuntoService.MaxPorTicket por ticket.
-                            Tipos: @string.Join(", ", AdjuntoService.Tipos.Keys.Order()).
+                            @T("Hasta {0} MB por archivo y {1} por ticket.", AdjuntoService.MaxBytes / (1024 * 1024), AdjuntoService.MaxPorTicket)
+                            @T("Tipos: {0}.", string.Join(", ", AdjuntoService.Tipos.Keys.Order()))
                         </div>
                         @if (subiendo)
                         {
-                            <div class="small text-muted mt-1">Subiendo…</div>
+                            <div class="small text-muted mt-1">@T("Subiendo…")</div>
                         }
                     </div>
                 }
@@ -164,7 +164,7 @@ else
             @if (articulos.Count > 0 || sugeridos.Count > 0)
             {
                 <div class="card mb-4" id="articulos">
-                    <div class="card-header">Artículos de la base de conocimiento</div>
+                    <div class="card-header">@T("Artículos de la base de conocimiento")</div>
                     <ul class="list-group list-group-flush">
                         @foreach (var a in articulos)
                         {
@@ -173,7 +173,7 @@ else
                                 @if (PuedeTrabajarArticulos)
                                 {
                                     <button class="btn btn-link btn-sm text-danger" disabled="@ocupado"
-                                            @onclick="() => Desvincular(a.Id)">Quitar</button>
+                                            @onclick="() => Desvincular(a.Id)">@T("Quitar")</button>
                                 }
                             </li>
                         }
@@ -183,11 +183,11 @@ else
                             {
                                 <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
                                     <span>
-                                        <span class="badge text-bg-info me-1">Sugerido</span>
+                                        <span class="badge text-bg-info me-1">@T("Sugerido")</span>
                                         <a href="conocimiento/@a.Id">@a.Titulo</a>
                                     </span>
                                     <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
-                                            @onclick="() => Vincular(a.Id)">Vincular</button>
+                                            @onclick="() => Vincular(a.Id)">@T("Vincular")</button>
                                 </li>
                             }
                         }
@@ -196,7 +196,7 @@ else
             }
 
             <div class="card">
-                <div class="card-header">Historial</div>
+                <div class="card-header">@T("Historial")</div>
                 <div class="card-body">
                     <ul class="timeline">
                         @foreach (var h in ticket.Historial)
@@ -207,7 +207,7 @@ else
                                     <strong>@Format.Accion(h.Accion)</strong>
                                     <span class="timeline-meta">@Format.Fecha(h.FechaAccion)</span>
                                 </div>
-                                <div>@h.Descripcion</div>
+                                <div>@Mensaje(h.Descripcion)</div>
                                 <span class="timeline-meta">@h.UsuarioNombre</span>
                             </li>
                         }
@@ -219,25 +219,25 @@ else
         <div class="col-lg-4">
             <div class="card mb-4 sla-card">
                 <div class="card-body">
-                    <h2>Plazo de resolución</h2>
+                    <h2>@T("Plazo de resolución")</h2>
                     @if (ticket.EstaAbierto)
                     {
                         <SlaMeter Ticket="ticket" />
                     }
                     else
                     {
-                        <div class="sla-done">Ticket @Format.Estado(ticket.Estado).ToLowerInvariant()</div>
+                        <div class="sla-done">@T("Ticket {0}", Format.Estado(ticket.Estado).ToLowerInvariant())</div>
                     }
                     <dl class="facts">
-                        <dt>Vencimiento SLA</dt>
+                        <dt>@T("Vencimiento SLA")</dt>
                         <dd class="@(Format.SlaVencido(ticket) ? "text-danger fw-semibold" : "")">
                             @Format.Fecha(ticket.FechaVencimientoSLA)
                             @if (ticket.UsaHorarioLaboral)
                             {
-                                <span class="badge text-bg-secondary" title="Solo cuentan las horas laborables">Horas laborables</span>
+                                <span class="badge text-bg-secondary" title="@T("Solo cuentan las horas laborables")">@T("Horas laborables")</span>
                             }
                         </dd>
-                        <dt>Primera respuesta</dt>
+                        <dt>@T("Primera respuesta")</dt>
                         <dd>
                             @if (ticket.FechaPrimeraRespuesta is not null)
                             {
@@ -246,7 +246,7 @@ else
                             else if (ticket.EstaAbierto && ticket.FechaVencimientoRespuesta is not null)
                             {
                                 <span class="@(!ticket.SlaEnPausa && ticket.FechaVencimientoRespuesta < DateTime.UtcNow ? "text-danger fw-semibold" : "")">
-                                    Esperada para el @Format.Fecha(ticket.FechaVencimientoRespuesta)
+                                    @T("Esperada para el {0}", Format.Fecha(ticket.FechaVencimientoRespuesta))
                                 </span>
                             }
                             else
@@ -256,7 +256,7 @@ else
                         </dd>
                         @if (ticket.FechaResolucion is not null)
                         {
-                            <dt>Resuelto</dt><dd>@Format.Fecha(ticket.FechaResolucion)</dd>
+                            <dt>@T("Resuelto")</dt><dd>@Format.Fecha(ticket.FechaResolucion)</dd>
                         }
                     </dl>
                 </div>
@@ -265,39 +265,39 @@ else
             @if (HayAcciones)
             {
                 <div class="card mb-4">
-                    <div class="card-header">Acciones</div>
+                    <div class="card-header">@T("Acciones")</div>
                     <div class="card-body">
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             @if (PuedeAsignar)
                             {
-                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("asignar")'>Asignar</button>
+                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("asignar")'>@T("Asignar")</button>
                             }
                             @if (PuedeCambiarEstado)
                             {
-                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("estado")'>Cambiar estado</button>
+                                <button class="btn btn-outline-primary btn-sm" @onclick='() => Elegir("estado")'>@T("Cambiar estado")</button>
                             }
                             @if (PuedeEscalar)
                             {
-                                <button class="btn btn-outline-warning btn-sm" @onclick='() => Elegir("escalar")'>Escalar</button>
+                                <button class="btn btn-outline-warning btn-sm" @onclick='() => Elegir("escalar")'>@T("Escalar")</button>
                             }
                             @if (PuedeResolver)
                             {
-                                <button class="btn btn-outline-success btn-sm" @onclick='() => Elegir("resolver")'>Resolver</button>
+                                <button class="btn btn-outline-success btn-sm" @onclick='() => Elegir("resolver")'>@T("Resolver")</button>
                             }
                             @if (TicketPermissions.PuedeCerrar(yo, ticket))
                             {
                                 <button class="btn btn-success btn-sm" disabled="@ocupado"
-                                        @onclick='() => Ejecutar(w => w.CerrarAsync(yo!, Id), "Ticket cerrado.")'>Confirmar y cerrar</button>
+                                        @onclick='() => Ejecutar(w => w.CerrarAsync(yo!, Id), T("Ticket cerrado."))'>@T("Confirmar y cerrar")</button>
                             }
                             @if (TicketPermissions.PuedeReabrir(yo, ticket))
                             {
                                 <button class="btn btn-outline-secondary btn-sm" disabled="@ocupado"
-                                        @onclick='() => Ejecutar(w => w.ReabrirAsync(yo!, Id), "Ticket reabierto.")'>Reabrir</button>
+                                        @onclick='() => Ejecutar(w => w.ReabrirAsync(yo!, Id), T("Ticket reabierto."))'>@T("Reabrir")</button>
                             }
                             @if (TicketPermissions.PuedeCancelar(yo, ticket))
                             {
                                 <button class="btn btn-outline-danger btn-sm" disabled="@ocupado"
-                                        @onclick='() => Elegir("cancelar")'>Cancelar ticket</button>
+                                        @onclick='() => Elegir("cancelar")'>@T("Cancelar ticket")</button>
                             }
                         </div>
 
@@ -305,27 +305,27 @@ else
                         {
                             case "asignar":
                                 <div class="mb-2">
-                                    <label class="form-label" for="agente">Asignar a</label>
+                                    <label class="form-label" for="agente">@T("Asignar a")</label>
                                     <select id="agente" class="form-select" @bind="agenteId">
                                         @foreach (var a in agentes)
                                         {
-                                            <option value="@a.Id">@a.NombreCompleto (carga: @a.CargaTrabajoActual)</option>
+                                            <option value="@a.Id">@T("{0} (carga: {1})", a.NombreCompleto, a.CargaTrabajoActual)</option>
                                         }
                                     </select>
                                     @if (agentes.Count == 0)
                                     {
-                                        <div class="form-text text-danger">No hay agentes activos en el nivel @Format.Nivel(ticket.NivelActual).</div>
+                                        <div class="form-text text-danger">@T("No hay agentes activos en el nivel {0}.", Format.Nivel(ticket.NivelActual))</div>
                                     }
                                 </div>
                                 <button class="btn btn-primary btn-sm" disabled="@(ocupado || agentes.Count == 0)"
-                                        @onclick='() => Ejecutar(w => w.AsignarAsync(yo!, Id, agenteId), "Ticket asignado.")'>Asignar</button>
+                                        @onclick='() => Ejecutar(w => w.AsignarAsync(yo!, Id, agenteId), T("Ticket asignado."))'>@T("Asignar")</button>
                                 <button class="btn btn-outline-primary btn-sm" disabled="@ocupado"
-                                        @onclick='() => Ejecutar(w => w.AsignarAutomaticoAsync(yo!, Id), "Ticket asignado automáticamente.")'>Automático (menor carga)</button>
+                                        @onclick='() => Ejecutar(w => w.AsignarAutomaticoAsync(yo!, Id), T("Ticket asignado automáticamente."))'>@T("Automático (menor carga)")</button>
                                 break;
 
                             case "estado":
                                 <div class="mb-2">
-                                    <label class="form-label" for="nuevoEstado">Nuevo estado</label>
+                                    <label class="form-label" for="nuevoEstado">@T("Nuevo estado")</label>
                                     <select id="nuevoEstado" class="form-select" @bind="nuevoEstado">
                                         @foreach (var e in TicketPermissions.EstadosManuales)
                                         {
@@ -334,33 +334,33 @@ else
                                     </select>
                                 </div>
                                 <button class="btn btn-primary btn-sm" disabled="@ocupado"
-                                        @onclick='() => Ejecutar(w => w.CambiarEstadoAsync(yo!, Id, nuevoEstado), "Estado actualizado.")'>Guardar</button>
+                                        @onclick='() => Ejecutar(w => w.CambiarEstadoAsync(yo!, Id, nuevoEstado), T("Estado actualizado."))'>@T("Guardar")</button>
                                 break;
 
                             case "escalar":
                                 <div class="mb-2">
-                                    <label class="form-label" for="motivo">Motivo del escalamiento</label>
+                                    <label class="form-label" for="motivo">@T("Motivo del escalamiento")</label>
                                     <textarea id="motivo" class="form-control" rows="3" @bind="motivo" @bind:event="oninput"></textarea>
-                                    <div class="form-text">Pasará al siguiente nivel y se reasignará al agente con menos carga.</div>
+                                    <div class="form-text">@T("Pasará al siguiente nivel y se reasignará al agente con menos carga.")</div>
                                 </div>
                                 <button class="btn btn-warning btn-sm" disabled="@(ocupado || string.IsNullOrWhiteSpace(motivo))"
-                                        @onclick='() => Ejecutar(w => w.EscalarAsync(yo!, Id, motivo), "Ticket escalado.")'>Escalar</button>
+                                        @onclick='() => Ejecutar(w => w.EscalarAsync(yo!, Id, motivo), T("Ticket escalado."))'>@T("Escalar")</button>
                                 break;
 
                             case "resolver":
                                 <div class="mb-2">
-                                    <label class="form-label" for="solucion">Solución aplicada</label>
+                                    <label class="form-label" for="solucion">@T("Solución aplicada")</label>
                                     <textarea id="solucion" class="form-control" rows="4" @bind="solucion" @bind:event="oninput"></textarea>
                                 </div>
                                 <button class="btn btn-success btn-sm" disabled="@(ocupado || string.IsNullOrWhiteSpace(solucion))"
-                                        @onclick='() => Ejecutar(w => w.ResolverAsync(yo!, Id, solucion), "Ticket resuelto.")'>Marcar como resuelto</button>
+                                        @onclick='() => Ejecutar(w => w.ResolverAsync(yo!, Id, solucion), T("Ticket resuelto."))'>@T("Marcar como resuelto")</button>
                                 break;
 
                             case "cancelar":
-                                <p class="mb-2">¿Seguro que quieres cancelar este ticket? No se puede deshacer.</p>
+                                <p class="mb-2">@T("¿Seguro que quieres cancelar este ticket? No se puede deshacer.")</p>
                                 <button class="btn btn-danger btn-sm" disabled="@ocupado"
-                                        @onclick='() => Ejecutar(w => w.CancelarAsync(yo!, Id), "Ticket cancelado.")'>Sí, cancelar</button>
-                                <button class="btn btn-link btn-sm" @onclick='() => Elegir(null)'>No</button>
+                                        @onclick='() => Ejecutar(w => w.CancelarAsync(yo!, Id), T("Ticket cancelado."))'>@T("Sí, cancelar")</button>
+                                <button class="btn btn-link btn-sm" @onclick='() => Elegir(null)'>@T("No")</button>
                                 break;
                         }
                     </div>
@@ -368,12 +368,12 @@ else
             }
 
             <div class="card">
-                <div class="card-header">Detalles</div>
+                <div class="card-header">@T("Detalles")</div>
                 <dl class="card-body facts mb-0">
-                    <dt>Asignado a</dt><dd>@(ticket.UsuarioAsignadoNombre ?? "Sin asignar")</dd>
-                    <dt>Nivel de soporte</dt><dd>@Format.Nivel(ticket.NivelActual) @(ticket.ContadorEscalamiento > 0 ? $"· escalado {ticket.ContadorEscalamiento} {(ticket.ContadorEscalamiento == 1 ? "vez" : "veces")}" : "")</dd>
-                    <dt>Servicio</dt><dd>@ticket.CatalogoServicioNombre</dd>
-                    <dt>Solicitante</dt><dd>@ticket.UsuarioCreadorNombre</dd>
+                    <dt>@T("Asignado a")</dt><dd>@(ticket.UsuarioAsignadoNombre ?? T("Sin asignar"))</dd>
+                    <dt>@T("Nivel de soporte")</dt><dd>@Format.Nivel(ticket.NivelActual) @(ticket.ContadorEscalamiento == 0 ? "" : T(ticket.ContadorEscalamiento == 1 ? "· escalado {0} vez" : "· escalado {0} veces", ticket.ContadorEscalamiento))</dd>
+                    <dt>@T("Servicio")</dt><dd>@ticket.CatalogoServicioNombre</dd>
+                    <dt>@T("Solicitante")</dt><dd>@ticket.UsuarioCreadorNombre</dd>
                 </dl>
             </div>
         </div>
@@ -470,7 +470,7 @@ else
         {
             Logger.LogError(ex, "Could not load ticket {TicketId}", Id);
             ticket = null;
-            error = "No se pudo cargar el ticket.";
+            error = T("No se pudo cargar el ticket.");
         }
         finally
         {
@@ -493,20 +493,20 @@ else
                 await Svc.RunAsync<IAdjuntoService, AdjuntoDto>(s => s.SubirAsync(yo!, Id, nombre, stream));
                 subidos++;
             }
-            aviso = subidos == 1 ? "Archivo adjuntado." : $"{subidos} archivos adjuntados.";
+            aviso = subidos == 1 ? T("Archivo adjuntado.") : T("{0} archivos adjuntados.", subidos);
         }
         catch (DomainException ex)
         {
-            error = (subidos > 0 ? $"Se adjuntaron {subidos}. " : "") + ex.Message;
+            error = (subidos > 0 ? T("Se adjuntaron {0}.", subidos) + " " : "") + Mensaje(ex.Message);
         }
         catch (IOException)
         {
-            error = $"Un archivo supera el máximo de {AdjuntoService.MaxBytes / (1024 * 1024)} MB.";
+            error = T("Un archivo supera el máximo de {0} MB.", AdjuntoService.MaxBytes / (1024 * 1024));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not attach a file to ticket {TicketId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {
@@ -523,16 +523,16 @@ else
         try
         {
             await Svc.RunAsync<IAdjuntoService>(s => s.EliminarAsync(yo!, Id, adjunto.Id));
-            aviso = "Adjunto eliminado.";
+            aviso = T("Adjunto eliminado.");
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not remove attachment {AttachmentId}", adjunto.Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {
@@ -543,10 +543,10 @@ else
     }
 
     private Task Vincular(int articuloId) =>
-        EjecutarArticulo(s => s.VincularATicketAsync(yo!, Id, articuloId), "Artículo vinculado al ticket.");
+        EjecutarArticulo(s => s.VincularATicketAsync(yo!, Id, articuloId), T("Artículo vinculado al ticket."));
 
     private Task Desvincular(int articuloId) =>
-        EjecutarArticulo(s => s.DesvincularDeTicketAsync(yo!, Id, articuloId), "Artículo desvinculado.");
+        EjecutarArticulo(s => s.DesvincularDeTicketAsync(yo!, Id, articuloId), T("Artículo desvinculado."));
 
     private async Task EjecutarArticulo(Func<IConocimientoService, Task> operacion, string mensajeOk)
     {
@@ -559,12 +559,12 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Knowledge-base operation failed for ticket {TicketId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {
@@ -585,16 +585,16 @@ else
             await Svc.RunAsync<TicketWorkflow, ComentarioDto>(w => w.ComentarAsync(yo!, Id, texto, interno));
             textoComentario = "";
             comentarioInterno = false;
-            aviso = "Comentario agregado.";
+            aviso = T("Comentario agregado.");
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not add a comment to ticket {TicketId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {
@@ -623,12 +623,12 @@ else
         }
         catch (DomainException ex)
         {
-            error = ex.Message;
+            error = Mensaje(ex.Message);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Ticket operation failed for {TicketId}", Id);
-            error = "Ocurrió un error inesperado. Inténtalo de nuevo.";
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
         }
         finally
         {

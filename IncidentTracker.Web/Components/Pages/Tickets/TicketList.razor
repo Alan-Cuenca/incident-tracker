@@ -6,14 +6,14 @@
 @inject ScopedServiceRunner Svc
 @inject ILogger<TicketList> Logger
 
-<PageTitle>Tickets</PageTitle>
+<PageTitle>@T("Tickets")</PageTitle>
 
 <div class="page-header">
     <div>
-        <h1>Tickets</h1>
-        <p>@Filtrados().Count() de @tickets.Count en esta vista</p>
+        <h1>@T("Tickets")</h1>
+        <p>@T("{0} de {1} en esta vista", Filtrados().Count(), tickets.Count)</p>
     </div>
-    <a class="btn btn-primary" href="tickets/nuevo">Nuevo ticket</a>
+    <a class="btn btn-primary" href="tickets/nuevo">@T("Nuevo ticket")</a>
 </div>
 
 @if (yo is not null)
@@ -29,12 +29,12 @@
 
     <div class="row g-2 mb-3 align-items-center">
         <div class="col-md-6">
-            <input class="form-control" type="search" aria-label="Buscar tickets" placeholder="Buscar por número, título o servicio" @bind="busqueda" @bind:event="oninput" />
+            <input class="form-control" type="search" aria-label="@T("Buscar tickets")" placeholder="@T("Buscar por número, título o servicio")" @bind="busqueda" @bind:event="oninput" />
         </div>
         <div class="col-md-6 d-flex align-items-center">
             <div class="form-check">
                 <input class="form-check-input" type="checkbox" id="soloAbiertos" @bind="soloAbiertos" />
-                <label class="form-check-label" for="soloAbiertos">Solo abiertos</label>
+                <label class="form-check-label" for="soloAbiertos">@T("Solo abiertos")</label>
             </div>
         </div>
     </div>
@@ -50,9 +50,9 @@ else if (cargando)
 }
 else if (!Filtrados().Any())
 {
-    <EmptyState Titulo="No hay tickets que mostrar en esta vista."
-                Texto="@(busqueda.Length > 0 ? "Prueba con otra búsqueda o quita el filtro de abiertos." : "Cuando haya solicitudes aparecerán aquí.")">
-        <a class="btn btn-outline-primary btn-sm" href="tickets/nuevo">Crear un ticket</a>
+    <EmptyState Titulo="@T("No hay tickets que mostrar en esta vista.")"
+                Texto="@(busqueda.Length > 0 ? T("Prueba con otra búsqueda o quita el filtro de abiertos.") : T("Cuando haya solicitudes aparecerán aquí."))">
+        <a class="btn btn-outline-primary btn-sm" href="tickets/nuevo">@T("Crear un ticket")</a>
     </EmptyState>
 }
 else
@@ -61,7 +61,7 @@ else
         <table class="table table-hover align-middle ticket-table">
             <thead>
                 <tr>
-                    <th>Ticket</th><th>Estado</th><th>Prioridad</th><th>Asignado a</th><th>SLA</th>
+                    <th>@T("Ticket")</th><th>@T("Estado")</th><th>@T("Prioridad")</th><th>@T("Asignado a")</th><th>@T("SLA")</th>
                 </tr>
             </thead>
             <tbody>
@@ -72,7 +72,7 @@ else
                             <a href="tickets/@t.Id">@t.Titulo</a>
                             @if (t.EsRecurrente)
                             {
-                                <span class="badge text-bg-warning ms-1" title="Forma parte de un problema recurrente">Recurrente</span>
+                                <span class="badge text-bg-warning ms-1" title="@T("Forma parte de un problema recurrente")">@T("Recurrente")</span>
                             }
                             <span class="cell-sub">#@t.Id · @t.CatalogoServicioNombre</span>
                         </td>
@@ -82,7 +82,7 @@ else
                             <span class="person">
                                 <span class="avatar @(t.UsuarioAsignadoNombre is null ? "is-empty" : "")" aria-hidden="true">@Format.Inicial(t.UsuarioAsignadoNombre)</span>
                                 <span>
-                                    @(t.UsuarioAsignadoNombre ?? "Sin asignar")
+                                    @(t.UsuarioAsignadoNombre ?? T("Sin asignar"))
                                     <span class="cell-sub">@Format.Nivel(t.NivelActual)</span>
                                 </span>
                             </span>
@@ -123,12 +123,12 @@ else
 
     private IEnumerable<(VistaTickets, string)> VistasDisponibles()
     {
-        yield return (VistaTickets.Creados, yo!.VeTodosLosTickets ? "Mis solicitudes" : "Mis tickets");
+        yield return (VistaTickets.Creados, yo!.VeTodosLosTickets ? T("Mis solicitudes") : T("Mis tickets"));
         if (yo.VeTodosLosTickets)
         {
-            yield return (VistaTickets.Asignados, "Asignados a mí");
-            yield return (VistaTickets.SinAsignar, "Sin asignar");
-            yield return (VistaTickets.Todos, "Todos");
+            yield return (VistaTickets.Asignados, T("Asignados a mí"));
+            yield return (VistaTickets.SinAsignar, T("Sin asignar"));
+            yield return (VistaTickets.Todos, T("Todos"));
         }
     }
 
@@ -150,7 +150,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load tickets");
-            error = "No se pudieron cargar los tickets.";
+            error = T("No se pudieron cargar los tickets.");
         }
         finally
         {

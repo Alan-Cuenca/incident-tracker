@@ -12,12 +12,12 @@
 @inject NavigationManager Nav
 @inject ILogger<TicketCreate> Logger
 
-<PageTitle>Nuevo ticket</PageTitle>
+<PageTitle>@T("Nuevo ticket")</PageTitle>
 
 <div class="page-header">
     <div>
-        <h1>Nuevo ticket</h1>
-        <p>Cuenta qué pasa. El plazo se calcula según el servicio y la prioridad.</p>
+        <h1>@T("Nuevo ticket")</h1>
+        <p>@T("Cuenta qué pasa. El plazo se calcula según el servicio y la prioridad.")</p>
     </div>
 </div>
 
@@ -27,7 +27,7 @@
 }
 else if (catalogo.Count == 0)
 {
-    <div class="alert alert-warning">No hay servicios en el catálogo. Pide a un administrador que los configure.</div>
+    <div class="alert alert-warning">@T("No hay servicios en el catálogo. Pide a un administrador que los configure.")</div>
 }
 else
 {
@@ -47,9 +47,9 @@ else
         }
 
         <div class="mb-3">
-            <label class="form-label" for="servicio">Servicio</label>
+            <label class="form-label" for="servicio">@T("Servicio")</label>
             <InputSelect id="servicio" class="form-select" @bind-Value="modelo.CatalogoServicioId" @bind-Value:after="ActualizarPlazoAsync">
-                <option value="0">Selecciona un servicio…</option>
+                <option value="0">@T("Selecciona un servicio…")</option>
                 @foreach (var grupo in catalogo.GroupBy(c => c.Area))
                 {
                     <optgroup label="@grupo.Key">
@@ -67,47 +67,50 @@ else
         </div>
 
         <div class="mb-3">
-            <label class="form-label" for="titulo">Título</label>
-            <InputText id="titulo" class="form-control" @bind-Value="modelo.Titulo" maxlength="200" placeholder="Resume el problema en una línea" />
+            <label class="form-label" for="titulo">@T("Título")</label>
+            <InputText id="titulo" class="form-control" @bind-Value="modelo.Titulo" maxlength="200" placeholder="@T("Resume el problema en una línea")" />
         </div>
 
         <div class="mb-3">
-            <label class="form-label" for="descripcion">Descripción</label>
+            <label class="form-label" for="descripcion">@T("Descripción")</label>
             <InputTextArea id="descripcion" class="form-control" rows="6" @bind-Value="modelo.Descripcion" maxlength="4000"
-                           placeholder="¿Qué ocurre? ¿Desde cuándo? ¿A quién afecta?" />
+                           placeholder="@T("¿Qué ocurre? ¿Desde cuándo? ¿A quién afecta?")" />
         </div>
 
         <div class="mb-4">
-            <label class="form-label" for="prioridad">Prioridad</label>
+            <label class="form-label" for="prioridad">@T("Prioridad")</label>
             <InputSelect id="prioridad" class="form-select" @bind-Value="modelo.Prioridad" @bind-Value:after="ActualizarPlazoAsync">
                 @foreach (var p in Enum.GetValues<PrioridadTicket>())
                 {
-                    <option value="@p">@p</option>
+                    <option value="@p">@Format.Prioridad(p)</option>
                 }
             </InputSelect>
         </div>
 
-        <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? "Enviando…" : "Crear ticket")</button>
-        <a class="btn btn-link" href="tickets">Cancelar</a>
+        <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? T("Enviando…") : T("Crear ticket"))</button>
+        <a class="btn btn-link" href="tickets">@T("Cancelar")</a>
         </div>
         </div>
 
         <div class="col-lg-4">
             <aside class="card deadline-card">
-                <h2>Plazo para este ticket</h2>
+                <h2>@T("Plazo para este ticket")</h2>
                 @if (plazo is not null)
                 {
                     <div class="deadline-figures" aria-hidden="true">
-                        <div><strong>@plazo.TiempoRespuestaHoras h</strong><span>primera respuesta</span></div>
-                        <div><strong>@plazo.TiempoResolucionHoras h</strong><span>resolución</span></div>
+                        <div><strong>@plazo.TiempoRespuestaHoras h</strong><span>@T("Primera respuesta").ToLowerInvariant()</span></div>
+                        <div><strong>@plazo.TiempoResolucionHoras h</strong><span>@T("Resolución").ToLowerInvariant()</span></div>
                     </div>
                     <p id="plazo">
-                        Objetivo: primera respuesta en @plazo.TiempoRespuestaHoras h y resolución en @plazo.TiempoResolucionHoras h@(plazo.UsaHorarioLaboral ? " laborables" : "") (SLA «@plazo.SlaNombre»).
+                        @T(plazo.UsaHorarioLaboral
+                            ? "Objetivo: primera respuesta en {0} h y resolución en {1} h laborables (SLA «{2}»)."
+                            : "Objetivo: primera respuesta en {0} h y resolución en {1} h (SLA «{2}»).",
+                            plazo.TiempoRespuestaHoras, plazo.TiempoResolucionHoras, plazo.SlaNombre)
                     </p>
                 }
                 else
                 {
-                    <p>Elige un servicio para ver en cuánto tiempo se debe atender.</p>
+                    <p>@T("Elige un servicio para ver en cuánto tiempo se debe atender.")</p>
                 }
             </aside>
         </div>
@@ -142,7 +145,7 @@ else
         var validacion = await Validator.ValidateAsync(modelo);
         if (!validacion.IsValid)
         {
-            errores.AddRange(validacion.Errors.Select(e => e.ErrorMessage).Distinct());
+            errores.AddRange(validacion.Errors.Select(e => Mensaje(e.ErrorMessage)).Distinct());
             return;
         }
 
@@ -157,12 +160,12 @@ else
         }
         catch (DomainException ex)
         {
-            errores.Add(ex.Message);
+            errores.Add(Mensaje(ex.Message));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not create a ticket");
-            errores.Add("Ocurrió un error inesperado. Inténtalo de nuevo.");
+            errores.Add(T("Ocurrió un error inesperado. Inténtalo de nuevo."));
         }
         finally
         {

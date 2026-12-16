@@ -1,0 +1,657 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="dd/MM/yyyy HH:mm" xml:space="preserve"><value>MMM d, yyyy HH:mm</value></data>
+  <data name="Idioma" xml:space="preserve"><value>Language</value></data>
+  <data name="Ocurrió un error inesperado." xml:space="preserve"><value>An unexpected error occurred.</value></data>
+  <data name="Ocurrió un error inesperado. Inténtalo de nuevo." xml:space="preserve"><value>An unexpected error occurred. Please try again.</value></data>
+  <data name="Recargar" xml:space="preserve"><value>Reload</value></data>
+  <data name="Cerrar aviso" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Menú de navegación" xml:space="preserve"><value>Navigation menu</value></data>
+  <data name="Mesa de ayuda" xml:space="preserve"><value>Help desk</value></data>
+  <data name="Gestión" xml:space="preserve"><value>Management</value></data>
+  <data name="Inicio" xml:space="preserve"><value>Home</value></data>
+  <data name="Tickets" xml:space="preserve"><value>Tickets</value></data>
+  <data name="Ticket" xml:space="preserve"><value>Ticket</value></data>
+  <data name="Nuevo ticket" xml:space="preserve"><value>New ticket</value></data>
+  <data name="Base de conocimiento" xml:space="preserve"><value>Knowledge base</value></data>
+  <data name="Notificaciones" xml:space="preserve"><value>Notifications</value></data>
+  <data name="{0} sin leer" xml:space="preserve"><value>{0} unread</value></data>
+  <data name="Reportes" xml:space="preserve"><value>Reports</value></data>
+  <data name="Administración" xml:space="preserve"><value>Administration</value></data>
+  <data name="Registrarse" xml:space="preserve"><value>Register</value></data>
+  <data name="Iniciar sesión" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Preferencias" xml:space="preserve"><value>Preferences</value></data>
+  <data name="Cerrar sesión" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Cargando…" xml:space="preserve"><value>Loading…</value></data>
+  <data name="Incident Tracker, inicio" xml:space="preserve"><value>Incident Tracker, home</value></data>
+  <data name="Secciones" xml:space="preserve"><value>Sections</value></data>
+  <data name="Plazos de resolución por prioridad" xml:space="preserve"><value>Resolution times by priority</value></data>
+  <data name="Jornada de 8:00 a 17:00, con una pausa mientras se espera al solicitante" xml:space="preserve"><value>Working day from 8:00 to 17:00, with a pause while waiting for the requester</value></data>
+  <data name="Qué resuelve" xml:space="preserve"><value>What it solves</value></data>
+  <data name="Cómo funciona" xml:space="preserve"><value>How it works</value></data>
+  <data name="Plazos" xml:space="preserve"><value>Deadlines</value></data>
+  <data name="Crear cuenta" xml:space="preserve"><value>Create account</value></data>
+  <data name="Resuelve cada incidente antes de que venza su plazo." xml:space="preserve"><value>Resolve every incident before its deadline.</value></data>
+  <data name="Registra el problema y deja que el sistema haga el seguimiento." xml:space="preserve"><value>Log the problem and let the system follow up.</value></data>
+  <data name="Cada ticket recibe un plazo según su prioridad, se asigna a quien tiene menos carga y sube de nivel si no avanza." xml:space="preserve"><value>Each ticket gets a deadline based on its priority, goes to whoever has the lightest load and escalates if it stalls.</value></data>
+  <data name="Crear una cuenta" xml:space="preserve"><value>Create an account</value></data>
+  <data name="Ya tengo cuenta" xml:space="preserve"><value>I already have an account</value></data>
+  <data name="Para equipos de soporte que atienden a personas dentro de una organización." xml:space="preserve"><value>For support teams that serve people inside an organization.</value></data>
+  <data name="Sin red en la sala 2" xml:space="preserve"><value>No network in room 2</value></data>
+  <data name="Crítica" xml:space="preserve"><value>Critical</value></data>
+  <data name="Alta" xml:space="preserve"><value>High</value></data>
+  <data name="El proyector del aula 4 no muestra imagen" xml:space="preserve"><value>The projector in classroom 4 shows no picture</value></data>
+  <data name="Asignado a Marta Ríos · Técnico (N1)" xml:space="preserve"><value>Assigned to Marta Ríos · Technician (L1)</value></data>
+  <data name="Quedan 2 h 10 min" xml:space="preserve"><value>2 h 10 min left</value></data>
+  <data name="de 8 h para resolver" xml:space="preserve"><value>of 8 h to resolve</value></data>
+  <data name="Escalado a Experto (N2)" xml:space="preserve"><value>Escalated to Expert (L2)</value></data>
+  <data name="Primera respuesta en 12 min" xml:space="preserve"><value>First response in 12 min</value></data>
+  <data name="Lo que un equipo de soporte necesita, sin hojas de cálculo." xml:space="preserve"><value>What a support team needs, without spreadsheets.</value></data>
+  <data name="Cuatro piezas que trabajan juntas para que nada se quede olvidado." xml:space="preserve"><value>Four pieces that work together so nothing gets forgotten.</value></data>
+  <data name="Cada prioridad tiene su propio plazo" xml:space="preserve"><value>Every priority has its own deadline</value></data>
+  <data name="Defines cuánto se tarda en responder y en resolver según la urgencia. El ticket muestra cuánto le queda." xml:space="preserve"><value>You set how long responding and resolving may take for each urgency. The ticket shows the time left.</value></data>
+  <data name="Urgente" xml:space="preserve"><value>Urgent</value></data>
+  <data name="Estándar" xml:space="preserve"><value>Standard</value></data>
+  <data name="Baja" xml:space="preserve"><value>Low</value></data>
+  <data name="niveles de soporte" xml:space="preserve"><value>support levels</value></data>
+  <data name="Técnico, Experto y Proveedor. Si el ticket no avanza, sube con todo su historial." xml:space="preserve"><value>Technician, Expert and Vendor. If a ticket stalls, it moves up with its whole history.</value></data>
+  <data name="Técnico" xml:space="preserve"><value>Technician</value></data>
+  <data name="Experto" xml:space="preserve"><value>Expert</value></data>
+  <data name="Proveedor" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Una base de conocimiento que se gana su lugar" xml:space="preserve"><value>A knowledge base that earns its place</value></data>
+  <data name="Las soluciones se guardan como artículos y quienes las usan dicen si les sirvieron." xml:space="preserve"><value>Solutions are saved as articles, and the people who use them say whether they helped.</value></data>
+  <data name="Reiniciar el proyector tras un apagón" xml:space="preserve"><value>Restart the projector after a power cut</value></data>
+  <data name="Actualizado esta semana" xml:space="preserve"><value>Updated this week</value></data>
+  <data name="¿Te sirvió esta solución?" xml:space="preserve"><value>Did this solution help?</value></data>
+  <data name="Sí" xml:space="preserve"><value>Yes</value></data>
+  <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="El reloj respeta tu horario" xml:space="preserve"><value>The clock respects your hours</value></data>
+  <data name="El plazo corre solo en horario laboral y se pausa mientras el ticket espera una respuesta del solicitante." xml:space="preserve"><value>The deadline only runs during business hours and pauses while the ticket waits for the requester.</value></data>
+  <data name="Reloj en marcha" xml:space="preserve"><value>Clock running</value></data>
+  <data name="En pausa, esperando al solicitante" xml:space="preserve"><value>Paused, waiting for the requester</value></data>
+  <data name="De la solicitud al cierre, en cuatro pasos." xml:space="preserve"><value>From request to closure, in four steps.</value></data>
+  <data name="Abres el ticket" xml:space="preserve"><value>You open the ticket</value></data>
+  <data name="Eliges el servicio y describes el problema. El plazo se calcula solo." xml:space="preserve"><value>Pick the service and describe the problem. The deadline is worked out for you.</value></data>
+  <data name="Se asigna" xml:space="preserve"><value>It gets assigned</value></data>
+  <data name="Llega a la persona de soporte con menos tickets abiertos." xml:space="preserve"><value>It reaches the support person with the fewest open tickets.</value></data>
+  <data name="Sube si hace falta" xml:space="preserve"><value>It escalates if needed</value></data>
+  <data name="Si el nivel actual no puede resolverlo, pasa al siguiente sin perder el historial." xml:space="preserve"><value>If the current level cannot solve it, it moves to the next one without losing its history.</value></data>
+  <data name="Se cierra con tu opinión" xml:space="preserve"><value>You have the last word</value></data>
+  <data name="Confirmas la solución y los problemas repetidos se detectan para evitarlos." xml:space="preserve"><value>You confirm the solution, and recurring problems are detected so they can be prevented.</value></data>
+  <data name="Empieza por abrir tu primer ticket." xml:space="preserve"><value>Start by opening your first ticket.</value></data>
+  <data name="Crea tu cuenta con tu correo y sigue cada solicitud hasta que se cierre." xml:space="preserve"><value>Create your account with your e-mail and follow each request until it is closed.</value></data>
+  <data name="Mesa de ayuda con SLA, escalamiento y base de conocimiento." xml:space="preserve"><value>Help desk with SLAs, escalation and a knowledge base.</value></data>
+  <data name="Cada incidente atendido dentro de su plazo." xml:space="preserve"><value>Every incident handled within its deadline.</value></data>
+  <data name="Tickets con SLA, escalamiento entre niveles de soporte y una base de conocimiento que crece con cada solución." xml:space="preserve"><value>Tickets with SLAs, escalation across support levels and a knowledge base that grows with every solution.</value></data>
+  <data name="Plazo de resolución" xml:space="preserve"><value>Resolution deadline</value></data>
+  <data name="Abierto por el solicitante" xml:space="preserve"><value>Opened by the requester</value></data>
+  <data name="Asignado a Técnico (N1)" xml:space="preserve"><value>Assigned to Technician (L1)</value></data>
+  <data name="Ejemplo de cómo se ve un ticket en curso" xml:space="preserve"><value>Example of a ticket in progress</value></data>
+  <data name="Ejemplo de ticket con su plazo y su historial" xml:space="preserve"><value>Example of a ticket with its deadline and history</value></data>
+  <data name="Quedan 2 horas 10 minutos de 4 horas para resolver" xml:space="preserve"><value>2 hours 10 minutes left of 4 hours to resolve</value></data>
+  <data name="Incident Tracker, ir al inicio" xml:space="preserve"><value>Incident Tracker, go to the home page</value></data>
+  <data name="o continúa con" xml:space="preserve"><value>or continue with</value></data>
+  <data name="Mi cuenta" xml:space="preserve"><value>My account</value></data>
+  <data name="Administra tu perfil, tu correo y tu seguridad." xml:space="preserve"><value>Manage your profile, e-mail and security.</value></data>
+  <data name="Perfil" xml:space="preserve"><value>Profile</value></data>
+  <data name="Correo" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Contraseña" xml:space="preserve"><value>Password</value></data>
+  <data name="Inicios de sesión externos" xml:space="preserve"><value>External logins</value></data>
+  <data name="Verificación en dos pasos" xml:space="preserve"><value>Two-step verification</value></data>
+  <data name="Datos personales" xml:space="preserve"><value>Personal data</value></data>
+  <data name="Códigos de recuperación" xml:space="preserve"><value>Recovery codes</value></data>
+  <data name="Guarda estos códigos en un lugar seguro." xml:space="preserve"><value>Put these codes in a safe place.</value></data>
+  <data name="Si pierdes tu dispositivo y no tienes los códigos de recuperación, perderás el acceso a tu cuenta." xml:space="preserve"><value>If you lose your device and don't have the recovery codes, you will lose access to your account.</value></data>
+  <data name="Acceso denegado" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Tu cuenta no tiene permiso para ver este recurso." xml:space="preserve"><value>Your account is not allowed to see this page.</value></data>
+  <data name="Volver al inicio" xml:space="preserve"><value>Back to home</value></data>
+  <data name="Confirmar correo" xml:space="preserve"><value>Confirm e-mail</value></data>
+  <data name="Estamos verificando tu dirección de correo." xml:space="preserve"><value>We are verifying your e-mail address.</value></data>
+  <data name="Ir a iniciar sesión" xml:space="preserve"><value>Go to sign in</value></data>
+  <data name="Error: no se encontró el usuario {0}." xml:space="preserve"><value>Error: user {0} was not found.</value></data>
+  <data name="Gracias, tu correo quedó confirmado." xml:space="preserve"><value>Thank you, your e-mail is confirmed.</value></data>
+  <data name="Error: no se pudo confirmar tu correo." xml:space="preserve"><value>Error: your e-mail could not be confirmed.</value></data>
+  <data name="Confirmar cambio de correo" xml:space="preserve"><value>Confirm e-mail change</value></data>
+  <data name="Estamos aplicando el cambio de tu dirección de correo." xml:space="preserve"><value>We are applying your new e-mail address.</value></data>
+  <data name="Error: el enlace para confirmar el cambio de correo no es válido." xml:space="preserve"><value>Error: the link to confirm the e-mail change is not valid.</value></data>
+  <data name="Error: no se pudo cambiar el correo." xml:space="preserve"><value>Error: the e-mail could not be changed.</value></data>
+  <data name="Error: no se pudo cambiar el nombre de usuario." xml:space="preserve"><value>Error: the user name could not be changed.</value></data>
+  <data name="Gracias, el cambio de correo quedó confirmado." xml:space="preserve"><value>Thank you, the e-mail change is confirmed.</value></data>
+  <data name="Asocia tu cuenta de {0}." xml:space="preserve"><value>Associate your {0} account.</value></data>
+  <data name="Te identificaste con {0}. Escribe un correo para este sitio y pulsa «Crear cuenta» para terminar de entrar." xml:space="preserve"><value>You signed in with {0}. Enter an e-mail for this site and press “Create account” to finish signing in.</value></data>
+  <data name="Escribe tu correo." xml:space="preserve"><value>Enter your e-mail.</value></data>
+  <data name="Correo electrónico" xml:space="preserve"><value>E-mail address</value></data>
+  <data name="Error del proveedor externo: {0}" xml:space="preserve"><value>Error from the external provider: {0}</value></data>
+  <data name="Error: no se pudo cargar la información del inicio de sesión externo." xml:space="preserve"><value>Error: the external login information could not be loaded.</value></data>
+  <data name="Volver a iniciar sesión" xml:space="preserve"><value>Back to sign in</value></data>
+  <data name="Recuperar contraseña" xml:space="preserve"><value>Password recovery</value></data>
+  <data name="¿Olvidaste tu contraseña?" xml:space="preserve"><value>Forgot your password?</value></data>
+  <data name="Escribe tu correo y te enviaremos un enlace para crear una nueva." xml:space="preserve"><value>Enter your e-mail and we will send you a link to create a new one.</value></data>
+  <data name="Enviar enlace" xml:space="preserve"><value>Send link</value></data>
+  <data name="usuario@empresa.com" xml:space="preserve"><value>user@company.com</value></data>
+  <data name="Revisa tu correo" xml:space="preserve"><value>Check your e-mail</value></data>
+  <data name="Si el correo corresponde a una cuenta confirmada, te enviamos un enlace para restablecer la contraseña." xml:space="preserve"><value>If the e-mail belongs to a confirmed account, we sent you a link to reset the password.</value></data>
+  <data name="Enlace no válido" xml:space="preserve"><value>Invalid link</value></data>
+  <data name="El enlace para restablecer la contraseña no es válido o ya venció. Solicita uno nuevo." xml:space="preserve"><value>The password reset link is not valid or has expired. Request a new one.</value></data>
+  <data name="Solicitar un enlace nuevo" xml:space="preserve"><value>Request a new link</value></data>
+  <data name="Usuario no válido" xml:space="preserve"><value>Invalid user</value></data>
+  <data name="Cuenta bloqueada" xml:space="preserve"><value>Account locked</value></data>
+  <data name="Por seguridad, esta cuenta está bloqueada temporalmente. Inténtalo de nuevo más tarde." xml:space="preserve"><value>For security reasons this account is temporarily locked. Please try again later.</value></data>
+  <data name="Entra para ver y seguir tus tickets." xml:space="preserve"><value>Sign in to see and follow your tickets.</value></data>
+  <data name="Mantener la sesión iniciada" xml:space="preserve"><value>Keep me signed in</value></data>
+  <data name="Ingresar" xml:space="preserve"><value>Log in</value></data>
+  <data name="Reenviar correo de confirmación" xml:space="preserve"><value>Resend confirmation e-mail</value></data>
+  <data name="Tu contraseña" xml:space="preserve"><value>Your password</value></data>
+  <data name="Mostrar contraseña" xml:space="preserve"><value>Show password</value></data>
+  <data name="Ocultar contraseña" xml:space="preserve"><value>Hide password</value></data>
+  <data name="¿Aún no tienes cuenta?" xml:space="preserve"><value>No account yet?</value></data>
+  <data name="Error: el correo o la contraseña no coinciden. Revísalos o recupera tu contraseña." xml:space="preserve"><value>Error: the e-mail and password do not match. Check them or recover your password.</value></data>
+  <data name="Tu cuenta está protegida con una app de autenticación. Escribe el código que muestra." xml:space="preserve"><value>Your account is protected with an authenticator app. Enter the code it shows.</value></data>
+  <data name="Código de autenticación" xml:space="preserve"><value>Authenticator code</value></data>
+  <data name="Recordar este equipo" xml:space="preserve"><value>Remember this device</value></data>
+  <data name="Usa un código de recuperación" xml:space="preserve"><value>Use a recovery code</value></data>
+  <data name="¿No tienes acceso a tu app de autenticación?" xml:space="preserve"><value>Can't reach your authenticator app?</value></data>
+  <data name="Error: el código de autenticación no es válido." xml:space="preserve"><value>Error: the authenticator code is not valid.</value></data>
+  <data name="Código de recuperación" xml:space="preserve"><value>Recovery code</value></data>
+  <data name="Este inicio de sesión no se recordará hasta que uses un código de tu app de autenticación o desactives la verificación en dos pasos." xml:space="preserve"><value>This login will not be remembered until you use a code from your authenticator app or turn off two-step verification.</value></data>
+  <data name="Error: el código de recuperación no es válido." xml:space="preserve"><value>Error: the recovery code is not valid.</value></data>
+  <data name="Regístrate para abrir y seguir tus incidentes" xml:space="preserve"><value>Sign up to open and follow your incidents</value></data>
+  <data name="Nombres" xml:space="preserve"><value>First name</value></data>
+  <data name="Apellidos" xml:space="preserve"><value>Last name</value></data>
+  <data name="Confirmar contraseña" xml:space="preserve"><value>Confirm password</value></data>
+  <data name="¿Ya tienes cuenta?" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="Mínimo 6 caracteres" xml:space="preserve"><value>At least 6 characters</value></data>
+  <data name="Repite la contraseña" xml:space="preserve"><value>Repeat the password</value></data>
+  <data name="Confirma tu cuenta" xml:space="preserve"><value>Confirm your account</value></data>
+  <data name="Confirmar mi cuenta" xml:space="preserve"><value>Confirm my account</value></data>
+  <data name="Esta instalación no tiene configurado un envío real de correos. Usa este enlace para confirmar tu cuenta:" xml:space="preserve"><value>This installation has no real e-mail delivery configured. Use this link to confirm your account:</value></data>
+  <data name="Te enviamos un correo con un enlace para confirmar tu cuenta. Revisa tu bandeja de entrada." xml:space="preserve"><value>We sent you an e-mail with a link to confirm your account. Check your inbox.</value></data>
+  <data name="Error: no se encontró un usuario con ese correo." xml:space="preserve"><value>Error: no user was found with that e-mail.</value></data>
+  <data name="Reenviar confirmación" xml:space="preserve"><value>Resend confirmation</value></data>
+  <data name="Escribe tu correo y te enviaremos de nuevo el enlace de verificación." xml:space="preserve"><value>Enter your e-mail and we will send you the verification link again.</value></data>
+  <data name="Reenviar" xml:space="preserve"><value>Resend</value></data>
+  <data name="Te enviamos el correo de verificación. Revisa tu bandeja de entrada." xml:space="preserve"><value>We sent the verification e-mail. Check your inbox.</value></data>
+  <data name="Nueva contraseña" xml:space="preserve"><value>New password</value></data>
+  <data name="Crea una nueva contraseña" xml:space="preserve"><value>Create a new password</value></data>
+  <data name="Elige una contraseña que no uses en otros sitios." xml:space="preserve"><value>Choose a password you don't use anywhere else.</value></data>
+  <data name="Guardar contraseña" xml:space="preserve"><value>Save password</value></data>
+  <data name="Contraseña actualizada" xml:space="preserve"><value>Password updated</value></data>
+  <data name="Ya puedes iniciar sesión con tu nueva contraseña." xml:space="preserve"><value>You can now sign in with your new password.</value></data>
+  <data name="Cambiar contraseña" xml:space="preserve"><value>Change password</value></data>
+  <data name="Contraseña actual" xml:space="preserve"><value>Current password</value></data>
+  <data name="Actualizar contraseña" xml:space="preserve"><value>Update password</value></data>
+  <data name="Tu contraseña se cambió." xml:space="preserve"><value>Your password has been changed.</value></data>
+  <data name="Eliminar datos personales" xml:space="preserve"><value>Delete personal data</value></data>
+  <data name="Al eliminar estos datos, tu cuenta se borra para siempre y no se puede recuperar." xml:space="preserve"><value>Deleting this data removes your account permanently; it cannot be recovered.</value></data>
+  <data name="Escribe tu contraseña." xml:space="preserve"><value>Enter your password.</value></data>
+  <data name="Eliminar los datos y cerrar mi cuenta" xml:space="preserve"><value>Delete data and close my account</value></data>
+  <data name="Error: la contraseña no es correcta." xml:space="preserve"><value>Error: incorrect password.</value></data>
+  <data name="Desactivar la verificación en dos pasos" xml:space="preserve"><value>Turn off two-step verification</value></data>
+  <data name="Esta acción solo desactiva la verificación en dos pasos." xml:space="preserve"><value>This action only turns off two-step verification.</value></data>
+  <data name="Desactivarla no cambia las claves de las apps de autenticación. Si quieres cambiar la clave de una app, usa" xml:space="preserve"><value>Turning it off does not change the keys in your authenticator apps. To change the key of an app, use</value></data>
+  <data name="Restablecer la clave de autenticación" xml:space="preserve"><value>Reset authenticator key</value></data>
+  <data name="Desactivar la verificación" xml:space="preserve"><value>Turn off verification</value></data>
+  <data name="La verificación en dos pasos está desactivada. Puedes activarla de nuevo al configurar una app de autenticación." xml:space="preserve"><value>Two-step verification is off. You can turn it on again when you set up an authenticator app.</value></data>
+  <data name="Correo actual" xml:space="preserve"><value>Current e-mail</value></data>
+  <data name="Enviar correo de verificación" xml:space="preserve"><value>Send verification e-mail</value></data>
+  <data name="Nuevo correo" xml:space="preserve"><value>New e-mail</value></data>
+  <data name="Cambiar correo" xml:space="preserve"><value>Change e-mail</value></data>
+  <data name="Tu correo no cambió." xml:space="preserve"><value>Your e-mail is unchanged.</value></data>
+  <data name="Te enviamos un enlace para confirmar el cambio. Revisa tu correo." xml:space="preserve"><value>We sent you a link to confirm the change. Check your e-mail.</value></data>
+  <data name="Configurar app de autenticación" xml:space="preserve"><value>Set up authenticator app</value></data>
+  <data name="Para usar una app de autenticación sigue estos pasos:" xml:space="preserve"><value>To use an authenticator app, follow these steps:</value></data>
+  <data name="Descarga una app de autenticación, como Microsoft Authenticator para" xml:space="preserve"><value>Download an authenticator app, such as Microsoft Authenticator for</value></data>
+  <data name="o Google Authenticator para" xml:space="preserve"><value>or Google Authenticator for</value></data>
+  <data name="Escanea el código QR o escribe esta clave en tu app de autenticación (no importan los espacios ni las mayúsculas):" xml:space="preserve"><value>Scan the QR code or type this key into your authenticator app (spaces and capitals do not matter):</value></data>
+  <data name="Cómo activar la generación del código QR" xml:space="preserve"><value>How to enable QR code generation</value></data>
+  <data name="Después de escanear el código QR o escribir la clave, la app te dará un código único. Escríbelo en la casilla de abajo." xml:space="preserve"><value>After scanning the QR code or typing the key, the app gives you a unique code. Enter it in the box below.</value></data>
+  <data name="Escribe el código." xml:space="preserve"><value>Enter the code.</value></data>
+  <data name="Código de verificación" xml:space="preserve"><value>Verification code</value></data>
+  <data name="Verificar" xml:space="preserve"><value>Verify</value></data>
+  <data name="Error: el código de verificación no es válido." xml:space="preserve"><value>Error: the verification code is not valid.</value></data>
+  <data name="Tu app de autenticación quedó verificada." xml:space="preserve"><value>Your authenticator app has been verified.</value></data>
+  <data name="Inicios de sesión registrados" xml:space="preserve"><value>Registered logins</value></data>
+  <data name="Quitar de tu cuenta el inicio de sesión de {0}" xml:space="preserve"><value>Remove the {0} login from your account</value></data>
+  <data name="Quitar" xml:space="preserve"><value>Remove</value></data>
+  <data name="Añade otro servicio para iniciar sesión." xml:space="preserve"><value>Add another service to sign in with.</value></data>
+  <data name="Entrar con tu cuenta de {0}" xml:space="preserve"><value>Sign in with your {0} account</value></data>
+  <data name="Error: no se quitó el inicio de sesión externo." xml:space="preserve"><value>Error: the external login was not removed.</value></data>
+  <data name="Se quitó el inicio de sesión externo." xml:space="preserve"><value>The external login was removed.</value></data>
+  <data name="Error: no se añadió el inicio de sesión externo. Solo puede estar asociado a una cuenta." xml:space="preserve"><value>Error: the external login was not added. It can only be associated with one account.</value></data>
+  <data name="Se añadió el inicio de sesión externo." xml:space="preserve"><value>The external login was added.</value></data>
+  <data name="Generar códigos de recuperación" xml:space="preserve"><value>Generate recovery codes</value></data>
+  <data name="Generar códigos nuevos no cambia las claves de las apps de autenticación. Si quieres cambiar la clave de una app, usa" xml:space="preserve"><value>Generating new codes does not change the keys in your authenticator apps. To change the key of an app, use</value></data>
+  <data name="Generaste códigos de recuperación nuevos." xml:space="preserve"><value>You have generated new recovery codes.</value></data>
+  <data name="Usuario" xml:space="preserve"><value>User name</value></data>
+  <data name="Teléfono" xml:space="preserve"><value>Phone</value></data>
+  <data name="Guardar" xml:space="preserve"><value>Save</value></data>
+  <data name="Error: no se pudo guardar el número de teléfono." xml:space="preserve"><value>Error: the phone number could not be saved.</value></data>
+  <data name="Tu perfil se actualizó." xml:space="preserve"><value>Your profile has been updated.</value></data>
+  <data name="Tu cuenta contiene datos personales que nos diste. Aquí puedes descargarlos o eliminarlos." xml:space="preserve"><value>Your account holds personal data you gave us. Here you can download or delete it.</value></data>
+  <data name="Descargar" xml:space="preserve"><value>Download</value></data>
+  <data name="Eliminar" xml:space="preserve"><value>Delete</value></data>
+  <data name="Si restableces la clave, tu app de autenticación dejará de funcionar hasta que la configures de nuevo." xml:space="preserve"><value>If you reset the key, your authenticator app stops working until you set it up again.</value></data>
+  <data name="Esto desactiva la verificación en dos pasos hasta que verifiques tu app. Si no terminas de configurarla, puedes perder el acceso a tu cuenta." xml:space="preserve"><value>This turns off two-step verification until you verify your app. If you don't finish setting it up, you may lose access to your account.</value></data>
+  <data name="Se restableció la clave de autenticación; configura tu app con la clave nueva." xml:space="preserve"><value>Your authenticator key was reset; set up your app with the new key.</value></data>
+  <data name="Crear contraseña" xml:space="preserve"><value>Set password</value></data>
+  <data name="Crea tu contraseña" xml:space="preserve"><value>Set your password</value></data>
+  <data name="No tienes una contraseña propia en este sitio. Créala para entrar sin un inicio de sesión externo." xml:space="preserve"><value>You have no password of your own on this site. Create one to sign in without an external login.</value></data>
+  <data name="Escribe tu nueva contraseña." xml:space="preserve"><value>Enter your new password.</value></data>
+  <data name="Confirma tu nueva contraseña." xml:space="preserve"><value>Confirm your new password.</value></data>
+  <data name="Tu contraseña quedó creada." xml:space="preserve"><value>Your password has been set.</value></data>
+  <data name="No te quedan códigos de recuperación." xml:space="preserve"><value>You have no recovery codes left.</value></data>
+  <data name="Genera códigos de recuperación nuevos" xml:space="preserve"><value>Generate new recovery codes</value></data>
+  <data name="antes de intentar entrar con un código de recuperación." xml:space="preserve"><value>before trying to sign in with a recovery code.</value></data>
+  <data name="Te queda 1 código de recuperación." xml:space="preserve"><value>You have 1 recovery code left.</value></data>
+  <data name="Te quedan {0} códigos de recuperación." xml:space="preserve"><value>You have {0} recovery codes left.</value></data>
+  <data name="Olvidar este navegador" xml:space="preserve"><value>Forget this browser</value></data>
+  <data name="Restablecer códigos de recuperación" xml:space="preserve"><value>Reset recovery codes</value></data>
+  <data name="App de autenticación" xml:space="preserve"><value>Authenticator app</value></data>
+  <data name="Añadir app de autenticación" xml:space="preserve"><value>Add authenticator app</value></data>
+  <data name="Restablecer app de autenticación" xml:space="preserve"><value>Reset authenticator app</value></data>
+  <data name="No se ha aceptado la política de privacidad y cookies." xml:space="preserve"><value>The privacy and cookie policy has not been accepted.</value></data>
+  <data name="Debes aceptar la política antes de activar la verificación en dos pasos." xml:space="preserve"><value>You must accept the policy before turning on two-step verification.</value></data>
+  <data name="Se olvidó este navegador. La próxima vez que entres desde él te pediremos el código de verificación." xml:space="preserve"><value>This browser was forgotten. Next time you sign in from it you will be asked for the verification code.</value></data>
+  <data name="Error: no se pudo cargar el usuario con ID «{0}»." xml:space="preserve"><value>Error: could not load the user with ID “{0}”.</value></data>
+  <data name="Confirma tu correo — Incident Tracker" xml:space="preserve"><value>Confirm your e-mail — Incident Tracker</value></data>
+  <data name="Confirma tu correo" xml:space="preserve"><value>Confirm your e-mail</value></data>
+  <data name="Gracias por registrarte. Confirma tu cuenta con este enlace: &lt;a href='{0}'&gt;confirmar mi correo&lt;/a&gt;." xml:space="preserve"><value>Thank you for signing up. Confirm your account with this link: &lt;a href='{0}'&gt;confirm my e-mail&lt;/a&gt;.</value></data>
+  <data name="Restablece tu contraseña — Incident Tracker" xml:space="preserve"><value>Reset your password — Incident Tracker</value></data>
+  <data name="Restablece tu contraseña" xml:space="preserve"><value>Reset your password</value></data>
+  <data name="Para elegir una contraseña nueva usa este enlace: &lt;a href='{0}'&gt;restablecer mi contraseña&lt;/a&gt;. Si no lo pediste tú, ignora este mensaje." xml:space="preserve"><value>To choose a new password use this link: &lt;a href='{0}'&gt;reset my password&lt;/a&gt;. If you did not ask for this, ignore this message.</value></data>
+  <data name="Código para restablecer tu contraseña — Incident Tracker" xml:space="preserve"><value>Code to reset your password — Incident Tracker</value></data>
+  <data name="Tu código para restablecer la contraseña es: &lt;strong&gt;{0}&lt;/strong&gt;. Si no lo pediste tú, ignora este mensaje." xml:space="preserve"><value>Your password reset code is: &lt;strong&gt;{0}&lt;/strong&gt;. If you did not ask for this, ignore this message.</value></data>
+  <data name="Mensaje automático de Incident Tracker." xml:space="preserve"><value>Automatic message from Incident Tracker.</value></data>
+  <data name="Escribe tu correo electrónico." xml:space="preserve"><value>Enter your e-mail address.</value></data>
+  <data name="Escribe un correo válido." xml:space="preserve"><value>Enter a valid e-mail address.</value></data>
+  <data name="Escribe una contraseña." xml:space="preserve"><value>Enter a password.</value></data>
+  <data name="Escribe tu contraseña actual." xml:space="preserve"><value>Enter your current password.</value></data>
+  <data name="La contraseña debe tener entre {2} y {1} caracteres." xml:space="preserve"><value>The password must be between {2} and {1} characters long.</value></data>
+  <data name="Las contraseñas no coinciden." xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="Los nombres son obligatorios" xml:space="preserve"><value>First name is required</value></data>
+  <data name="Los apellidos son obligatorios" xml:space="preserve"><value>Last name is required</value></data>
+  <data name="El campo {0} no puede superar {1} caracteres." xml:space="preserve"><value>The {0} field cannot be longer than {1} characters.</value></data>
+  <data name="El código debe tener entre {2} y {1} caracteres." xml:space="preserve"><value>The code must be between {2} and {1} characters long.</value></data>
+  <data name="Escribe un código de recuperación." xml:space="preserve"><value>Enter a recovery code.</value></data>
+  <data name="Escribe un número de teléfono válido." xml:space="preserve"><value>Enter a valid phone number.</value></data>
+  <data name="Otra operación cambió la cuenta. Inténtalo de nuevo." xml:space="preserve"><value>Another operation changed the account. Please try again.</value></data>
+  <data name="La contraseña actual no es correcta." xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="El enlace o el código no es válido o ya venció." xml:space="preserve"><value>The link or code is not valid or has expired.</value></data>
+  <data name="No se pudo usar el código de recuperación." xml:space="preserve"><value>The recovery code could not be used.</value></data>
+  <data name="Ese inicio de sesión externo ya está asociado a otra cuenta." xml:space="preserve"><value>That external login is already associated with another account.</value></data>
+  <data name="El nombre de usuario «{0}» no es válido." xml:space="preserve"><value>The user name “{0}” is not valid.</value></data>
+  <data name="El correo «{0}» no es válido." xml:space="preserve"><value>The e-mail “{0}” is not valid.</value></data>
+  <data name="El nombre de usuario «{0}» ya está en uso." xml:space="preserve"><value>The user name “{0}” is already taken.</value></data>
+  <data name="El correo «{0}» ya está en uso." xml:space="preserve"><value>The e-mail “{0}” is already taken.</value></data>
+  <data name="El nombre de rol «{0}» no es válido." xml:space="preserve"><value>The role name “{0}” is not valid.</value></data>
+  <data name="El rol «{0}» ya existe." xml:space="preserve"><value>The role “{0}” already exists.</value></data>
+  <data name="La cuenta ya tiene una contraseña." xml:space="preserve"><value>The account already has a password.</value></data>
+  <data name="Esta cuenta no admite bloqueo." xml:space="preserve"><value>Lockout is not enabled for this account.</value></data>
+  <data name="La cuenta ya tiene el rol «{0}»." xml:space="preserve"><value>The account already has the role “{0}”.</value></data>
+  <data name="La cuenta no tiene el rol «{0}»." xml:space="preserve"><value>The account does not have the role “{0}”.</value></data>
+  <data name="La contraseña debe tener al menos {0} caracteres." xml:space="preserve"><value>The password must have at least {0} characters.</value></data>
+  <data name="La contraseña debe usar al menos {0} caracteres distintos." xml:space="preserve"><value>The password must use at least {0} different characters.</value></data>
+  <data name="La contraseña debe tener al menos un símbolo." xml:space="preserve"><value>The password must have at least one symbol.</value></data>
+  <data name="La contraseña debe tener al menos un número." xml:space="preserve"><value>The password must have at least one digit.</value></data>
+  <data name="La contraseña debe tener al menos una minúscula." xml:space="preserve"><value>The password must have at least one lowercase letter.</value></data>
+  <data name="La contraseña debe tener al menos una mayúscula." xml:space="preserve"><value>The password must have at least one uppercase letter.</value></data>
+  <data name="Nuevo" xml:space="preserve"><value>New</value></data>
+  <data name="Asignado" xml:space="preserve"><value>Assigned</value></data>
+  <data name="EnProgreso" xml:space="preserve"><value>In progress</value></data>
+  <data name="En progreso" xml:space="preserve"><value>In progress</value></data>
+  <data name="PendienteUsuario" xml:space="preserve"><value>Waiting for requester</value></data>
+  <data name="Pendiente del usuario" xml:space="preserve"><value>Waiting for requester</value></data>
+  <data name="PendienteProveedor" xml:space="preserve"><value>Waiting for vendor</value></data>
+  <data name="Pendiente del proveedor" xml:space="preserve"><value>Waiting for vendor</value></data>
+  <data name="Escalado" xml:space="preserve"><value>Escalated</value></data>
+  <data name="Resuelto" xml:space="preserve"><value>Resolved</value></data>
+  <data name="Cerrado" xml:space="preserve"><value>Closed</value></data>
+  <data name="Cancelado" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Media" xml:space="preserve"><value>Medium</value></data>
+  <data name="Critica" xml:space="preserve"><value>Critical</value></data>
+  <data name="Tecnico" xml:space="preserve"><value>Technician</value></data>
+  <data name="Técnico (N1)" xml:space="preserve"><value>Technician (L1)</value></data>
+  <data name="Experto (N2)" xml:space="preserve"><value>Expert (L2)</value></data>
+  <data name="Proveedor (N3)" xml:space="preserve"><value>Vendor (L3)</value></data>
+  <data name="Creación" xml:space="preserve"><value>Created</value></data>
+  <data name="Asignación" xml:space="preserve"><value>Assignment</value></data>
+  <data name="Cambio de estado" xml:space="preserve"><value>Status change</value></data>
+  <data name="Comentario" xml:space="preserve"><value>Comment</value></data>
+  <data name="Escalamiento" xml:space="preserve"><value>Escalation</value></data>
+  <data name="Resolución" xml:space="preserve"><value>Resolution</value></data>
+  <data name="Cierre" xml:space="preserve"><value>Closure</value></data>
+  <data name="Reapertura" xml:space="preserve"><value>Reopened</value></data>
+  <data name="en pausa (espera al solicitante)" xml:space="preserve"><value>paused (waiting for requester)</value></data>
+  <data name="vencido hace {0}" xml:space="preserve"><value>overdue by {0}</value></data>
+  <data name="vence en {0}" xml:space="preserve"><value>due in {0}</value></data>
+  <data name="Usuarios y roles" xml:space="preserve"><value>Users and roles</value></data>
+  <data name="Catálogo de servicios" xml:space="preserve"><value>Service catalog</value></data>
+  <data name="SLAs" xml:space="preserve"><value>SLAs</value></data>
+  <data name="Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Abiertos" xml:space="preserve"><value>Open</value></data>
+  <data name="Resueltos" xml:space="preserve"><value>Resolved</value></data>
+  <data name="Fuera de SLA" xml:space="preserve"><value>Outside SLA</value></data>
+  <data name="Resolución media" xml:space="preserve"><value>Average resolution</value></data>
+  <data name="(sin servicio)" xml:space="preserve"><value>(no service)</value></data>
+  <data name="(sin asignar)" xml:space="preserve"><value>(unassigned)</value></data>
+  <data name="Tickets con SLA, niveles de soporte con escalamiento y detección de problemas recurrentes." xml:space="preserve"><value>Tickets with SLAs, support levels with escalation and detection of recurring problems.</value></data>
+  <data name="Crear un ticket" xml:space="preserve"><value>Create a ticket</value></data>
+  <data name="Mis solicitudes abiertas" xml:space="preserve"><value>My open requests</value></data>
+  <data name="Asignados a mí" xml:space="preserve"><value>Assigned to me</value></data>
+  <data name="Sin asignar" xml:space="preserve"><value>Unassigned</value></data>
+  <data name="Hola," xml:space="preserve"><value>Hello,</value></data>
+  <data name="Tu cuenta no tiene acceso a la aplicación (está desactivada). Contacta con un administrador." xml:space="preserve"><value>Your account has no access to the application (it is disabled). Contact an administrator.</value></data>
+  <data name="Asignaciones, escalamientos y avisos de plazo de tus tickets." xml:space="preserve"><value>Assignments, escalations and deadline alerts for your tickets.</value></data>
+  <data name="Marcar todas como leídas" xml:space="preserve"><value>Mark all as read</value></data>
+  <data name="Ver mis tickets" xml:space="preserve"><value>See my tickets</value></data>
+  <data name="Marcar como leída" xml:space="preserve"><value>Mark as read</value></data>
+  <data name="No tienes notificaciones." xml:space="preserve"><value>You have no notifications.</value></data>
+  <data name="Te avisaremos aquí cuando algo cambie en tus tickets." xml:space="preserve"><value>We will let you know here when something changes in your tickets.</value></data>
+  <data name="Preferencias de notificación" xml:space="preserve"><value>Notification preferences</value></data>
+  <data name="No se pudo cargar tu perfil." xml:space="preserve"><value>Your profile could not be loaded.</value></data>
+  <data name="Solo funciona si el servidor tiene el correo configurado." xml:space="preserve"><value>Only works if e-mail is configured on the server.</value></data>
+  <data name="Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar." xml:space="preserve"><value>Assignment, escalation, resolution and SLA alerts cannot be turned off.</value></data>
+  <data name="Siempre verás tus avisos en la campana de la aplicación. Aquí eliges qué más quieres recibir." xml:space="preserve"><value>You always see your alerts under the bell in the application. Here you choose what else to receive.</value></data>
+  <data name="Recibir también cada notificación por correo ({0})" xml:space="preserve"><value>Also send me each notification by e-mail ({0})</value></data>
+  <data name="Avisarme cuando alguien comente en mis tickets" xml:space="preserve"><value>Notify me when someone comments on my tickets</value></data>
+  <data name="Preferencias guardadas." xml:space="preserve"><value>Preferences saved.</value></data>
+  <data name="Cómo se está atendiendo en el período que elijas." xml:space="preserve"><value>How support is doing in the period you choose.</value></data>
+  <data name="Esta sección es solo para supervisores (SPOC y administradores)." xml:space="preserve"><value>This section is for supervisors only (SPOC and administrators).</value></data>
+  <data name="Desde" xml:space="preserve"><value>From</value></data>
+  <data name="Hasta (incluido)" xml:space="preserve"><value>To (inclusive)</value></data>
+  <data name="Generar" xml:space="preserve"><value>Generate</value></data>
+  <data name="Tickets abiertos en el período" xml:space="preserve"><value>Tickets opened in the period</value></data>
+  <data name="Cumplimiento del SLA" xml:space="preserve"><value>SLA compliance</value></data>
+  <data name="Tiempo medio" xml:space="preserve"><value>Average time</value></data>
+  <data name="Primera respuesta" xml:space="preserve"><value>First response</value></data>
+  <data name="{0} abiertos · {1} cancelados" xml:space="preserve"><value>{0} open · {1} cancelled</value></data>
+  <data name="{0} a tiempo · {1} fuera de plazo" xml:space="preserve"><value>{0} on time · {1} late</value></data>
+  <data name="No se abrió ningún ticket en ese período." xml:space="preserve"><value>No tickets were opened in that period.</value></data>
+  <data name="Amplía el rango de fechas y vuelve a generar el reporte." xml:space="preserve"><value>Widen the date range and generate the report again.</value></data>
+  <data name="Por servicio" xml:space="preserve"><value>By service</value></data>
+  <data name="Por agente asignado" xml:space="preserve"><value>By assigned agent</value></data>
+  <data name="Por prioridad" xml:space="preserve"><value>By priority</value></data>
+  <data name="Por estado" xml:space="preserve"><value>By status</value></data>
+  <data name="Servicio" xml:space="preserve"><value>Service</value></data>
+  <data name="Agente" xml:space="preserve"><value>Agent</value></data>
+  <data name="Prioridad" xml:space="preserve"><value>Priority</value></data>
+  <data name="Estado" xml:space="preserve"><value>Status</value></data>
+  <data name="Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Ocurrió un error al procesar tu solicitud." xml:space="preserve"><value>An error occurred while processing your request.</value></data>
+  <data name="Identificador de la solicitud:" xml:space="preserve"><value>Request ID:</value></data>
+  <data name="Modo de desarrollo" xml:space="preserve"><value>Development mode</value></data>
+  <data name="El entorno Development muestra información más detallada del error." xml:space="preserve"><value>The Development environment shows more detailed information about the error.</value></data>
+  <data name="No actives el entorno Development en una aplicación publicada." xml:space="preserve"><value>Do not enable the Development environment in a deployed application.</value></data>
+  <data name="Puede mostrar datos sensibles de las excepciones a los usuarios. Para depurar en tu equipo, define la variable de entorno ASPNETCORE_ENVIRONMENT como Development y reinicia la aplicación." xml:space="preserve"><value>It can show users sensitive data from exceptions. To debug on your machine, set the ASPNETCORE_ENVIRONMENT environment variable to Development and restart the application.</value></data>
+  <data name="Cuenta qué pasa. El plazo se calcula según el servicio y la prioridad." xml:space="preserve"><value>Tell us what is happening. The deadline depends on the service and the priority.</value></data>
+  <data name="No hay servicios en el catálogo. Pide a un administrador que los configure." xml:space="preserve"><value>There are no services in the catalog. Ask an administrator to set them up.</value></data>
+  <data name="Selecciona un servicio…" xml:space="preserve"><value>Select a service…</value></data>
+  <data name="Título" xml:space="preserve"><value>Title</value></data>
+  <data name="Descripción" xml:space="preserve"><value>Description</value></data>
+  <data name="Cancelar" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Plazo para este ticket" xml:space="preserve"><value>Deadline for this ticket</value></data>
+  <data name="Elige un servicio para ver en cuánto tiempo se debe atender." xml:space="preserve"><value>Choose a service to see how soon it must be handled.</value></data>
+  <data name="Resume el problema en una línea" xml:space="preserve"><value>Sum up the problem in one line</value></data>
+  <data name="¿Qué ocurre? ¿Desde cuándo? ¿A quién afecta?" xml:space="preserve"><value>What is happening? Since when? Who is affected?</value></data>
+  <data name="Enviando…" xml:space="preserve"><value>Sending…</value></data>
+  <data name="Crear ticket" xml:space="preserve"><value>Create ticket</value></data>
+  <data name="Objetivo: primera respuesta en {0} h y resolución en {1} h laborables (SLA «{2}»)." xml:space="preserve"><value>Target: first response in {0} h and resolution in {1} business h (SLA “{2}”).</value></data>
+  <data name="Objetivo: primera respuesta en {0} h y resolución en {1} h (SLA «{2}»)." xml:space="preserve"><value>Target: first response in {0} h and resolution in {1} h (SLA “{2}”).</value></data>
+  <data name="{0} de {1} en esta vista" xml:space="preserve"><value>{0} of {1} in this view</value></data>
+  <data name="Solo abiertos" xml:space="preserve"><value>Open only</value></data>
+  <data name="Asignado a" xml:space="preserve"><value>Assigned to</value></data>
+  <data name="Asignar a" xml:space="preserve"><value>Assign to</value></data>
+  <data name="SLA" xml:space="preserve"><value>SLA</value></data>
+  <data name="Recurrente" xml:space="preserve"><value>Recurring</value></data>
+  <data name="Buscar tickets" xml:space="preserve"><value>Search tickets</value></data>
+  <data name="Buscar por número, título o servicio" xml:space="preserve"><value>Search by number, title or service</value></data>
+  <data name="No hay tickets que mostrar en esta vista." xml:space="preserve"><value>There are no tickets to show in this view.</value></data>
+  <data name="Prueba con otra búsqueda o quita el filtro de abiertos." xml:space="preserve"><value>Try another search or remove the open-only filter.</value></data>
+  <data name="Cuando haya solicitudes aparecerán aquí." xml:space="preserve"><value>Requests will appear here.</value></data>
+  <data name="Forma parte de un problema recurrente" xml:space="preserve"><value>Part of a recurring problem</value></data>
+  <data name="Mis solicitudes" xml:space="preserve"><value>My requests</value></data>
+  <data name="Mis tickets" xml:space="preserve"><value>My tickets</value></data>
+  <data name="Todos" xml:space="preserve"><value>All</value></data>
+  <data name="No se pudieron cargar los tickets." xml:space="preserve"><value>The tickets could not be loaded.</value></data>
+  <data name="Ticket #{0}" xml:space="preserve"><value>Ticket #{0}</value></data>
+  <data name="No se encontró el ticket #{0}, o no tienes acceso a él." xml:space="preserve"><value>Ticket #{0} was not found, or you do not have access to it.</value></data>
+  <data name="Volver a la lista" xml:space="preserve"><value>Back to the list</value></data>
+  <data name="Abierto por {0} el {1}" xml:space="preserve"><value>Opened by {0} on {1}</value></data>
+  <data name="Solución aplicada" xml:space="preserve"><value>Applied solution</value></data>
+  <data name="Todavía no hay comentarios." xml:space="preserve"><value>No comments yet.</value></data>
+  <data name="Nota interna" xml:space="preserve"><value>Internal note</value></data>
+  <data name="Agregar un comentario" xml:space="preserve"><value>Add a comment</value></data>
+  <data name="Comentar" xml:space="preserve"><value>Comment</value></data>
+  <data name="Nota interna (el solicitante no la ve)" xml:space="preserve"><value>Internal note (hidden from the requester)</value></data>
+  <data name="No hay archivos adjuntos." xml:space="preserve"><value>No attachments.</value></data>
+  <data name="Adjuntar archivos" xml:space="preserve"><value>Attach files</value></data>
+  <data name="Subiendo…" xml:space="preserve"><value>Uploading…</value></data>
+  <data name="Artículos de la base de conocimiento" xml:space="preserve"><value>Knowledge base articles</value></data>
+  <data name="Sugerido" xml:space="preserve"><value>Suggested</value></data>
+  <data name="Vincular" xml:space="preserve"><value>Link</value></data>
+  <data name="Historial" xml:space="preserve"><value>History</value></data>
+  <data name="Vencimiento SLA" xml:space="preserve"><value>SLA due date</value></data>
+  <data name="Horas laborables" xml:space="preserve"><value>Business hours</value></data>
+  <data name="Acciones" xml:space="preserve"><value>Actions</value></data>
+  <data name="Confirmar y cerrar" xml:space="preserve"><value>Confirm and close</value></data>
+  <data name="Reabrir" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Cancelar ticket" xml:space="preserve"><value>Cancel ticket</value></data>
+  <data name="Automático (menor carga)" xml:space="preserve"><value>Automatic (lightest load)</value></data>
+  <data name="Nuevo estado" xml:space="preserve"><value>New status</value></data>
+  <data name="Motivo del escalamiento" xml:space="preserve"><value>Reason for escalation</value></data>
+  <data name="Pasará al siguiente nivel y se reasignará al agente con menos carga." xml:space="preserve"><value>It will move to the next level and go to the agent with the lightest load.</value></data>
+  <data name="Marcar como resuelto" xml:space="preserve"><value>Mark as resolved</value></data>
+  <data name="¿Seguro que quieres cancelar este ticket? No se puede deshacer." xml:space="preserve"><value>Cancel this ticket? This cannot be undone.</value></data>
+  <data name="Sí, cancelar" xml:space="preserve"><value>Yes, cancel</value></data>
+  <data name="Detalles" xml:space="preserve"><value>Details</value></data>
+  <data name="Nivel de soporte" xml:space="preserve"><value>Support level</value></data>
+  <data name="Solicitante" xml:space="preserve"><value>Requester</value></data>
+  <data name="Asignar" xml:space="preserve"><value>Assign</value></data>
+  <data name="Cambiar estado" xml:space="preserve"><value>Change status</value></data>
+  <data name="Escalar" xml:space="preserve"><value>Escalate</value></data>
+  <data name="Resolver" xml:space="preserve"><value>Resolve</value></data>
+  <data name="Solo lo ve el personal de soporte" xml:space="preserve"><value>Only support staff can see it</value></data>
+  <data name="Solo cuentan las horas laborables" xml:space="preserve"><value>Only business hours count</value></data>
+  <data name="Comentarios ({0})" xml:space="preserve"><value>Comments ({0})</value></data>
+  <data name="Adjuntos ({0})" xml:space="preserve"><value>Attachments ({0})</value></data>
+  <data name="Hasta {0} MB por archivo y {1} por ticket." xml:space="preserve"><value>Up to {0} MB per file and {1} per ticket.</value></data>
+  <data name="Tipos: {0}." xml:space="preserve"><value>Types: {0}.</value></data>
+  <data name="Ticket {0}" xml:space="preserve"><value>Ticket {0}</value></data>
+  <data name="Esperada para el {0}" xml:space="preserve"><value>Expected by {0}</value></data>
+  <data name="{0} (carga: {1})" xml:space="preserve"><value>{0} (load: {1})</value></data>
+  <data name="No hay agentes activos en el nivel {0}." xml:space="preserve"><value>There are no active agents at level {0}.</value></data>
+  <data name="· escalado {0} vez" xml:space="preserve"><value>· escalated {0} time</value></data>
+  <data name="· escalado {0} veces" xml:space="preserve"><value>· escalated {0} times</value></data>
+  <data name="Ticket cerrado." xml:space="preserve"><value>Ticket closed.</value></data>
+  <data name="Ticket reabierto." xml:space="preserve"><value>Ticket reopened.</value></data>
+  <data name="Ticket asignado." xml:space="preserve"><value>Ticket assigned.</value></data>
+  <data name="Ticket asignado automáticamente." xml:space="preserve"><value>Ticket assigned automatically.</value></data>
+  <data name="Estado actualizado." xml:space="preserve"><value>Status updated.</value></data>
+  <data name="Ticket escalado." xml:space="preserve"><value>Ticket escalated.</value></data>
+  <data name="Ticket resuelto." xml:space="preserve"><value>Ticket resolved.</value></data>
+  <data name="Ticket cancelado." xml:space="preserve"><value>Ticket cancelled.</value></data>
+  <data name="No se pudo cargar el ticket." xml:space="preserve"><value>The ticket could not be loaded.</value></data>
+  <data name="Adjunto eliminado." xml:space="preserve"><value>Attachment removed.</value></data>
+  <data name="Artículo vinculado al ticket." xml:space="preserve"><value>Article linked to the ticket.</value></data>
+  <data name="Artículo desvinculado." xml:space="preserve"><value>Article unlinked.</value></data>
+  <data name="Comentario agregado." xml:space="preserve"><value>Comment added.</value></data>
+  <data name="Archivo adjuntado." xml:space="preserve"><value>File attached.</value></data>
+  <data name="{0} archivos adjuntados." xml:space="preserve"><value>{0} files attached.</value></data>
+  <data name="Se adjuntaron {0}." xml:space="preserve"><value>{0} attached.</value></data>
+  <data name="Un archivo supera el máximo de {0} MB." xml:space="preserve"><value>A file is larger than the {0} MB limit.</value></data>
+  <data name="Artículo" xml:space="preserve"><value>Article</value></data>
+  <data name="Volver a la base de conocimiento" xml:space="preserve"><value>Back to the knowledge base</value></data>
+  <data name="No se encontró el artículo #{0}, o no tienes acceso a él." xml:space="preserve"><value>Article #{0} was not found, or you do not have access to it.</value></data>
+  <data name="Interno" xml:space="preserve"><value>Internal</value></data>
+  <data name="Todavía nadie lo calificó." xml:space="preserve"><value>Nobody has rated it yet.</value></data>
+  <data name="¿Te sirvió?" xml:space="preserve"><value>Did it help?</value></data>
+  <data name="¿Eliminar este artículo? No se puede deshacer." xml:space="preserve"><value>Delete this article? This cannot be undone.</value></data>
+  <data name="Sí, eliminar" xml:space="preserve"><value>Yes, delete</value></data>
+  <data name="Editar" xml:space="preserve"><value>Edit</value></data>
+  <data name="publicado {0}" xml:space="preserve"><value>published {0}</value></data>
+  <data name="actualizado {0}" xml:space="preserve"><value>updated {0}</value></data>
+  <data name="ayudó en {0} ticket" xml:space="preserve"><value>helped with {0} ticket</value></data>
+  <data name="ayudó en {0} tickets" xml:space="preserve"><value>helped with {0} tickets</value></data>
+  <data name="Palabras clave: {0}" xml:space="preserve"><value>Keywords: {0}</value></data>
+  <data name="Calificación:" xml:space="preserve"><value>Rating:</value></data>
+  <data name="de 5 ({0} voto)" xml:space="preserve"><value>out of 5 ({0} vote)</value></data>
+  <data name="de 5 ({0} votos)" xml:space="preserve"><value>out of 5 ({0} votes)</value></data>
+  <data name="{0} estrella" xml:space="preserve"><value>{0} star</value></data>
+  <data name="{0} estrellas" xml:space="preserve"><value>{0} stars</value></data>
+  <data name="Tu voto: {0}" xml:space="preserve"><value>Your vote: {0}</value></data>
+  <data name="Nuevo artículo" xml:space="preserve"><value>New article</value></data>
+  <data name="Editar artículo" xml:space="preserve"><value>Edit article</value></data>
+  <data name="No puedes escribir ni editar este artículo." xml:space="preserve"><value>You cannot write or edit this article.</value></data>
+  <data name="Categoría" xml:space="preserve"><value>Category</value></data>
+  <data name="Contenido" xml:space="preserve"><value>Content</value></data>
+  <data name="Palabras clave" xml:space="preserve"><value>Keywords</value></data>
+  <data name="Separadas por espacios; ayudan a encontrar el artículo y a sugerirlo en tickets parecidos." xml:space="preserve"><value>Separated by spaces; they help people find the article and suggest it on similar tickets.</value></data>
+  <data name="Público (si no, solo lo ve el personal de soporte)" xml:space="preserve"><value>Public (otherwise only support staff can see it)</value></data>
+  <data name="Todas las categorías" xml:space="preserve"><value>All categories</value></data>
+  <data name="Buscar" xml:space="preserve"><value>Search</value></data>
+  <data name="No hay artículos que coincidan." xml:space="preserve"><value>No matching articles.</value></data>
+  <data name="Buscar por título, palabras clave o contenido…" xml:space="preserve"><value>Search by title, keywords or content…</value></data>
+  <data name="No se pudo cargar la base de conocimiento." xml:space="preserve"><value>The knowledge base could not be loaded.</value></data>
+  <data name="Administración · Servicios" xml:space="preserve"><value>Administration · Services</value></data>
+  <data name="Esta sección es solo para administradores." xml:space="preserve"><value>This section is for administrators only.</value></data>
+  <data name="Nuevo servicio" xml:space="preserve"><value>New service</value></data>
+  <data name="Área" xml:space="preserve"><value>Area</value></data>
+  <data name="Responsable" xml:space="preserve"><value>Owner</value></data>
+  <data name="Nombre" xml:space="preserve"><value>Name</value></data>
+  <data name="Selecciona…" xml:space="preserve"><value>Select…</value></data>
+  <data name="SLA por defecto" xml:space="preserve"><value>Default SLA</value></data>
+  <data name="Se usa cuando la prioridad del ticket no tiene un SLA propio." xml:space="preserve"><value>Used when the ticket priority has no SLA of its own.</value></data>
+  <data name="Activo (aparece al crear un ticket)" xml:space="preserve"><value>Active (offered when creating a ticket)</value></data>
+  <data name="Activo" xml:space="preserve"><value>Active</value></data>
+  <data name="Inactivo" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Editar {0}" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="Servicio «{0}» guardado." xml:space="preserve"><value>Service “{0}” saved.</value></data>
+  <data name="No se pudo cargar el catálogo." xml:space="preserve"><value>The catalog could not be loaded.</value></data>
+  <data name="Administración · SLAs" xml:space="preserve"><value>Administration · SLAs</value></data>
+  <data name="Nuevo SLA" xml:space="preserve"><value>New SLA</value></data>
+  <data name="1.ª respuesta" xml:space="preserve"><value>1st response</value></data>
+  <data name="Cuenta" xml:space="preserve"><value>Counts</value></data>
+  <data name="Prioridad a la que aplica" xml:space="preserve"><value>Applies to priority</value></data>
+  <data name="Primera respuesta (horas)" xml:space="preserve"><value>First response (hours)</value></data>
+  <data name="Resolución (horas)" xml:space="preserve"><value>Resolution (hours)</value></data>
+  <data name="Activo (solo puede haber uno activo por prioridad)" xml:space="preserve"><value>Active (only one can be active per priority)</value></data>
+  <data name="El plazo de un ticket lo fija el SLA activo de su prioridad (si la prioridad no tiene uno, el del servicio). Los cambios solo afectan a los tickets que se abran después. Mientras un ticket espera al solicitante («Pendiente usuario») su reloj de SLA está detenido." xml:space="preserve"><value>A ticket's deadline comes from the active SLA of its priority (or from the service's SLA if the priority has none). Changes only affect tickets opened afterwards. While a ticket waits for the requester (“Waiting for requester”) its SLA clock is stopped.</value></data>
+  <data name="Contar solo horas laborables (el reloj se detiene fuera del horario de atención y en fines de semana y festivos)" xml:space="preserve"><value>Count business hours only (the clock stops outside opening hours, on weekends and on holidays)</value></data>
+  <data name="Horas corridas" xml:space="preserve"><value>Calendar hours</value></data>
+  <data name="SLA «{0}» guardado." xml:space="preserve"><value>SLA “{0}” saved.</value></data>
+  <data name="No se pudieron cargar los SLAs." xml:space="preserve"><value>The SLAs could not be loaded.</value></data>
+  <data name="Administración · Usuarios" xml:space="preserve"><value>Administration · Users</value></data>
+  <data name="Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="Carga" xml:space="preserve"><value>Load</value></data>
+  <data name="Departamento" xml:space="preserve"><value>Department</value></data>
+  <data name="Cargo" xml:space="preserve"><value>Job title</value></data>
+  <data name="Cuenta activa (un usuario inactivo no puede usar la aplicación ni recibir tickets)" xml:space="preserve"><value>Active account (an inactive user cannot use the application or receive tickets)</value></data>
+  <data name="Guardar datos" xml:space="preserve"><value>Save details</value></data>
+  <data name="Guardar roles" xml:space="preserve"><value>Save roles</value></data>
+  <data name="Cerrar" xml:space="preserve"><value>Close</value></data>
+  <data name="Editar a {0}" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="No se pudieron cargar los usuarios." xml:space="preserve"><value>The users could not be loaded.</value></data>
+  <data name="Datos guardados." xml:space="preserve"><value>Details saved.</value></data>
+  <data name="Roles guardados." xml:space="preserve"><value>Roles saved.</value></data>
+  <data name="Persona que reporta incidentes" xml:space="preserve"><value>Person who reports incidents</value></data>
+  <data name="Técnico (nivel 1)" xml:space="preserve"><value>Technician (level 1)</value></data>
+  <data name="Primer nivel de soporte" xml:space="preserve"><value>First support level</value></data>
+  <data name="Experto (nivel 2)" xml:space="preserve"><value>Expert (level 2)</value></data>
+  <data name="Segundo nivel de soporte" xml:space="preserve"><value>Second support level</value></data>
+  <data name="Proveedor (nivel 3)" xml:space="preserve"><value>Vendor (level 3)</value></data>
+  <data name="Soporte externo del proveedor" xml:space="preserve"><value>External vendor support</value></data>
+  <data name="SPOC" xml:space="preserve"><value>SPOC</value></data>
+  <data name="Punto único de contacto: asigna y escala tickets" xml:space="preserve"><value>Single point of contact: assigns and escalates tickets</value></data>
+  <data name="Administrador" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Administración del sistema" xml:space="preserve"><value>System administration</value></data>
+  <data name="El título es obligatorio" xml:space="preserve"><value>Title is required</value></data>
+  <data name="La descripción es obligatoria" xml:space="preserve"><value>Description is required</value></data>
+  <data name="Selecciona un servicio del catálogo" xml:space="preserve"><value>Select a service from the catalog</value></data>
+  <data name="La prioridad no es válida" xml:space="preserve"><value>The priority is not valid</value></data>
+  <data name="El correo es obligatorio" xml:space="preserve"><value>E-mail is required</value></data>
+  <data name="El correo no es válido" xml:space="preserve"><value>The e-mail is not valid</value></data>
+  <data name="El nombre es obligatorio" xml:space="preserve"><value>Name is required</value></data>
+  <data name="El nombre no puede superar 100 caracteres" xml:space="preserve"><value>Name cannot be longer than 100 characters</value></data>
+  <data name="El nombre no puede superar 150 caracteres" xml:space="preserve"><value>Name cannot be longer than 150 characters</value></data>
+  <data name="El tiempo de primera respuesta debe ser de al menos 1 hora" xml:space="preserve"><value>The first response time must be at least 1 hour</value></data>
+  <data name="El tiempo de resolución debe ser de al menos 1 hora" xml:space="preserve"><value>The resolution time must be at least 1 hour</value></data>
+  <data name="La primera respuesta no puede tardar más que la resolución" xml:space="preserve"><value>The first response cannot take longer than the resolution</value></data>
+  <data name="El área es obligatoria" xml:space="preserve"><value>Area is required</value></data>
+  <data name="El área no puede superar 100 caracteres" xml:space="preserve"><value>Area cannot be longer than 100 characters</value></data>
+  <data name="Selecciona un responsable" xml:space="preserve"><value>Select an owner</value></data>
+  <data name="Selecciona un SLA" xml:space="preserve"><value>Select an SLA</value></data>
+  <data name="El contenido es obligatorio" xml:space="preserve"><value>Content is required</value></data>
+  <data name="La categoría es obligatoria" xml:space="preserve"><value>Category is required</value></data>
+  <data name="La categoría no puede superar 100 caracteres" xml:space="preserve"><value>Category cannot be longer than 100 characters</value></data>
+  <data name="Las palabras clave no pueden superar 500 caracteres" xml:space="preserve"><value>Keywords cannot be longer than 500 characters</value></data>
+  <data name="No tienes permiso para realizar esta operación" xml:space="preserve"><value>You do not have permission to do this</value></data>
+  <data name="Ticket no encontrado" xml:space="preserve"><value>Ticket not found</value></data>
+  <data name="El archivo está vacío" xml:space="preserve"><value>The file is empty</value></data>
+  <data name="sin extensión" xml:space="preserve"><value>no extension</value></data>
+  <data name="Adjunto no encontrado" xml:space="preserve"><value>Attachment not found</value></data>
+  <data name="El archivo necesita un nombre" xml:space="preserve"><value>The file needs a name</value></data>
+  <data name="Usuario no encontrado" xml:space="preserve"><value>User not found</value></data>
+  <data name="No puedes desactivar tu propia cuenta" xml:space="preserve"><value>You cannot disable your own account</value></data>
+  <data name="Selecciona al menos un rol" xml:space="preserve"><value>Select at least one role</value></data>
+  <data name="Alguno de los roles no existe o está inactivo" xml:space="preserve"><value>One of the roles does not exist or is inactive</value></data>
+  <data name="No puedes quitarte a ti mismo el rol de administrador" xml:space="preserve"><value>You cannot remove your own administrator role</value></data>
+  <data name="SLA no encontrado" xml:space="preserve"><value>SLA not found</value></data>
+  <data name="El responsable no existe o está inactivo" xml:space="preserve"><value>The owner does not exist or is inactive</value></data>
+  <data name="El SLA seleccionado no existe" xml:space="preserve"><value>The selected SLA does not exist</value></data>
+  <data name="Servicio no encontrado" xml:space="preserve"><value>Service not found</value></data>
+  <data name="Escribe el comentario" xml:space="preserve"><value>Write the comment</value></data>
+  <data name="La calificación va de 1 a 5" xml:space="preserve"><value>The rating goes from 1 to 5</value></data>
+  <data name="Artículo no encontrado" xml:space="preserve"><value>Article not found</value></data>
+  <data name="El artículo ya está vinculado a este ticket" xml:space="preserve"><value>The article is already linked to this ticket</value></data>
+  <data name="La fecha final debe ser posterior a la inicial" xml:space="preserve"><value>The end date must be after the start date</value></data>
+  <data name="Catálogo de servicio no encontrado" xml:space="preserve"><value>Service not found in the catalog</value></data>
+  <data name="No se puede escalar más allá del nivel de Proveedor" xml:space="preserve"><value>A ticket cannot be escalated beyond the Vendor level</value></data>
+  <data name="Nivel de soporte no válido" xml:space="preserve"><value>Invalid support level</value></data>
+  <data name="El usuario no existe o está inactivo" xml:space="preserve"><value>The user does not exist or is inactive</value></data>
+  <data name="Indica el motivo del escalamiento" xml:space="preserve"><value>State the reason for the escalation</value></data>
+  <data name="Describe la solución aplicada" xml:space="preserve"><value>Describe the applied solution</value></data>
+  <data name="Esta cuenta ya tiene un usuario asociado" xml:space="preserve"><value>This account already has a user</value></data>
+  <data name="Ticket creado" xml:space="preserve"><value>Ticket created</value></data>
+  <data name="Ticket resuelto" xml:space="preserve"><value>Ticket resolved</value></data>
+  <data name="Ticket cerrado" xml:space="preserve"><value>Ticket closed</value></data>
+  <data name="Comentario agregado" xml:space="preserve"><value>Comment added</value></data>
+  <data name="Nota interna agregada" xml:space="preserve"><value>Internal note added</value></data>
+  <data name="Escalamiento automático por SLA vencido" xml:space="preserve"><value>Automatic escalation: SLA overdue</value></data>
+  <data name="El ticket {0} está {1} y no admite adjuntos" xml:space="preserve"><value>Ticket {0} is {1} and does not accept attachments</value></data>
+  <data name="El ticket {0} está {1} y no admite cambios" xml:space="preserve"><value>Ticket {0} is {1} and cannot be changed</value></data>
+  <data name="El ticket {0} está {1} y no admite comentarios" xml:space="preserve"><value>Ticket {0} is {1} and does not accept comments</value></data>
+  <data name="El ticket {0} está {1} y no admite esta operación" xml:space="preserve"><value>Ticket {0} is {1} and does not allow this operation</value></data>
+  <data name="No se puede cambiar el estado a {0} desde aquí" xml:space="preserve"><value>The status cannot be changed to {0} from here</value></data>
+  <data name="No se admiten archivos «{0}». Permitidos: {1}" xml:space="preserve"><value>“{0}” files are not allowed. Allowed: {1}</value></data>
+  <data name="Un ticket admite hasta {0} adjuntos" xml:space="preserve"><value>A ticket takes up to {0} attachments</value></data>
+  <data name="El contenido no corresponde a un archivo {0}" xml:space="preserve"><value>The content does not match a {0} file</value></data>
+  <data name="El archivo no puede superar {0} MB" xml:space="preserve"><value>The file cannot be larger than {0} MB</value></data>
+  <data name="{0} tiene {1} ticket(s) abierto(s) asignado(s): reasígnalos antes de desactivarlo" xml:space="preserve"><value>{0} has {1} open ticket(s) assigned: reassign them before disabling the account</value></data>
+  <data name="{0} tiene {1} ticket(s) abierto(s) asignado(s): reasígnalos antes de quitarle el rol de soporte" xml:space="preserve"><value>{0} has {1} open ticket(s) assigned: reassign them before removing the support role</value></data>
+  <data name="Ya existe un SLA llamado «{0}»" xml:space="preserve"><value>There is already an SLA called “{0}”</value></data>
+  <data name="Ya hay un SLA activo para la prioridad {0} («{1}»): desactívalo primero" xml:space="preserve"><value>There is already an active SLA for priority {0} (“{1}”): deactivate it first</value></data>
+  <data name="Ya existe un servicio llamado «{0}»" xml:space="preserve"><value>There is already a service called “{0}”</value></data>
+  <data name="El comentario no puede superar {0} caracteres" xml:space="preserve"><value>The comment cannot be longer than {0} characters</value></data>
+  <data name="El título no puede superar {0} caracteres" xml:space="preserve"><value>Title cannot be longer than {0} characters</value></data>
+  <data name="La descripción no puede superar {0} caracteres" xml:space="preserve"><value>Description cannot be longer than {0} characters</value></data>
+  <data name="El contenido no puede superar {0} caracteres" xml:space="preserve"><value>Content cannot be longer than {0} characters</value></data>
+  <data name="El período no puede superar {0} días" xml:space="preserve"><value>The period cannot be longer than {0} days</value></data>
+  <data name="No hay usuarios disponibles para nivel {0}" xml:space="preserve"><value>There are no users available for level {0}</value></data>
+  <data name="Escalado a nivel {0}: {1}" xml:space="preserve"><value>Escalated to level {0}: {1}</value></data>
+  <data name="Ticket asignado automáticamente a {0}" xml:space="preserve"><value>Ticket assigned automatically to {0}</value></data>
+  <data name="Ticket asignado a {0}" xml:space="preserve"><value>Ticket assigned to {0}</value></data>
+  <data name="Estado cambiado de {0} a {1}" xml:space="preserve"><value>Status changed from {0} to {1}</value></data>
+  <data name="Adjunto agregado: {0}" xml:space="preserve"><value>Attachment added: {0}</value></data>
+  <data name="Adjunto eliminado: {0}" xml:space="preserve"><value>Attachment removed: {0}</value></data>
+  <data name="Se te asignó el ticket #{0}: {1}" xml:space="preserve"><value>Ticket #{0} was assigned to you: {1}</value></data>
+  <data name="El ticket #{0} fue escalado al nivel {1} y quedó a tu cargo: {2}" xml:space="preserve"><value>Ticket #{0} was escalated to level {1} and is now yours: {2}</value></data>
+  <data name="Tu ticket #{0} fue resuelto: {1}" xml:space="preserve"><value>Your ticket #{0} was resolved: {1}</value></data>
+  <data name="Venció el SLA del ticket #{0}: {1}" xml:space="preserve"><value>The SLA of ticket #{0} is overdue: {1}</value></data>
+  <data name="Nuevo comentario en el ticket #{0}: {1}" xml:space="preserve"><value>New comment on ticket #{0}: {1}</value></data>
+  <data name="El ticket #{0} sigue sin primera respuesta y ya pasó su plazo: {1}" xml:space="preserve"><value>Ticket #{0} still has no first response and is past its deadline: {1}</value></data>
+  <data name="El ticket #{0} forma parte de un problema recurrente: {1}" xml:space="preserve"><value>Ticket #{0} is part of a recurring problem: {1}</value></data>
+</root>

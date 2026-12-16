@@ -12,11 +12,11 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Reenviar confirmación · Incident Tracker</PageTitle>
+<PageTitle>@T("Reenviar confirmación") · Incident Tracker</PageTitle>
 
-<a class="auth-back" href="Account/Login">← Volver a iniciar sesión</a>
-<h1>Reenviar confirmación</h1>
-<p class="auth-sub">Escribe tu correo y te enviaremos de nuevo el enlace de verificación.</p>
+<a class="auth-back" href="Account/Login">← @T("Volver a iniciar sesión")</a>
+<h1>@T("Reenviar confirmación")</h1>
+<p class="auth-sub">@T("Escribe tu correo y te enviaremos de nuevo el enlace de verificación.")</p>
 
 <StatusMessage Message="@message" />
 
@@ -25,15 +25,15 @@
     <ValidationSummary class="text-danger validation-errors" role="alert" />
 
     <div class="auth-field">
-        <label for="resend-email">Correo electrónico</label>
+        <label for="resend-email">@T("Correo electrónico")</label>
         <div class="auth-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <InputText id="resend-email" @bind-Value="Input.Email" class="form-control" type="email" aria-required="true" placeholder="usuario@empresa.com" />
+            <InputText id="resend-email" @bind-Value="Input.Email" class="form-control" type="email" aria-required="true" placeholder="@T("usuario@empresa.com")" />
         </div>
         <ValidationMessage For="() => Input.Email" class="text-danger" />
     </div>
 
-    <button type="submit" class="btn btn-primary auth-submit">Reenviar</button>
+    <button type="submit" class="btn btn-primary auth-submit">@T("Reenviar")</button>
 </EditForm>
 
 @code {
@@ -47,7 +47,7 @@
         var user = await UserManager.FindByEmailAsync(Input.Email!);
         if (user is null)
         {
-            message = "Te enviamos el correo de verificación. Revisa tu bandeja de entrada.";
+            message = T("Te enviamos el correo de verificación. Revisa tu bandeja de entrada.");
             return;
         }
 
@@ -59,13 +59,13 @@
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
         await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Te enviamos el correo de verificación. Revisa tu bandeja de entrada.";
+        message = T("Te enviamos el correo de verificación. Revisa tu bandeja de entrada.");
     }
 
     private sealed class InputModel
     {
-        [Required(ErrorMessage = "Escribe tu correo electrónico.")]
-        [EmailAddress(ErrorMessage = "Escribe un correo válido.")]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoObligatorio))]
+        [EmailAddress(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoNoValido))]
         public string Email { get; set; } = "";
     }
 }

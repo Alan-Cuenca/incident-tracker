@@ -5,13 +5,13 @@
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead>
-                <tr><th>@Etiqueta</th><th class="text-end">Total</th><th class="text-end">Abiertos</th><th class="text-end">Resueltos</th><th class="text-end">Fuera de SLA</th><th class="text-end">Resolución media</th></tr>
+                <tr><th>@Etiqueta</th><th class="text-end">@T("Total")</th><th class="text-end">@T("Abiertos")</th><th class="text-end">@T("Resueltos")</th><th class="text-end">@T("Fuera de SLA")</th><th class="text-end">@T("Resolución media")</th></tr>
             </thead>
             <tbody>
                 @foreach (var f in Filas)
                 {
                     <tr>
-                        <td>@f.Nombre</td>
+                        <td>@(Nombre?.Invoke(f.Nombre) ?? (f.Nombre.StartsWith('(') ? T(f.Nombre) : f.Nombre))</td>
                         <td class="text-end">@f.Total</td>
                         <td class="text-end">@f.Abiertos</td>
                         <td class="text-end">@f.Resueltos</td>
@@ -28,4 +28,6 @@
     [Parameter, EditorRequired] public string Titulo { get; set; } = "";
     [Parameter, EditorRequired] public List<ReporteFilaDto> Filas { get; set; } = new();
     [Parameter, EditorRequired] public string Etiqueta { get; set; } = "";
+    /// <summary>How to show the name of a row; by default as it is, translating only the "(sin …)" groups.</summary>
+    [Parameter] public Func<string, string>? Nombre { get; set; }
 }

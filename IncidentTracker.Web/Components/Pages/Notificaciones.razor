@@ -7,16 +7,16 @@
 @inject ScopedServiceRunner Svc
 @inject UserNotificationHub Avisos
 
-<PageTitle>Notificaciones</PageTitle>
+<PageTitle>@T("Notificaciones")</PageTitle>
 
 <div class="page-header">
     <div>
-        <h1>Notificaciones</h1>
-        <p>Asignaciones, escalamientos y avisos de plazo de tus tickets.</p>
+        <h1>@T("Notificaciones")</h1>
+        <p>@T("Asignaciones, escalamientos y avisos de plazo de tus tickets.")</p>
     </div>
     @if (notificaciones.Any(n => !n.Leida))
     {
-        <button class="btn btn-outline-secondary btn-sm" @onclick="MarcarTodasAsync">Marcar todas como leídas</button>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="MarcarTodasAsync">@T("Marcar todas como leídas")</button>
     }
 </div>
 
@@ -26,8 +26,8 @@
 }
 else if (notificaciones.Count == 0)
 {
-    <EmptyState Titulo="No tienes notificaciones." Texto="Te avisaremos aquí cuando algo cambie en tus tickets.">
-        <a class="btn btn-outline-primary btn-sm" href="tickets">Ver mis tickets</a>
+    <EmptyState Titulo="@T("No tienes notificaciones.")" Texto="@T("Te avisaremos aquí cuando algo cambie en tus tickets.")">
+        <a class="btn btn-outline-primary btn-sm" href="tickets">@T("Ver mis tickets")</a>
     </EmptyState>
 }
 else
@@ -39,17 +39,17 @@ else
                 <div>
                     @if (n.TicketId is int ticketId)
                     {
-                        <a href="tickets/@ticketId" @onclick="() => MarcarAsync(n)">@n.Mensaje</a>
+                        <a href="tickets/@ticketId" @onclick="() => MarcarAsync(n)">@Mensaje(n.Mensaje)</a>
                     }
                     else
                     {
-                        @n.Mensaje
+                        @Mensaje(n.Mensaje)
                     }
                     <div><small class="text-muted">@Format.Fecha(n.FechaCreacion)</small></div>
                 </div>
                 @if (!n.Leida)
                 {
-                    <button class="btn btn-link btn-sm" @onclick="() => MarcarAsync(n)">Marcar como leída</button>
+                    <button class="btn btn-link btn-sm" @onclick="() => MarcarAsync(n)">@T("Marcar como leída")</button>
                 }
             </div>
         }

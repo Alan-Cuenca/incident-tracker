@@ -8,12 +8,12 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirmar correo · Incident Tracker</PageTitle>
+<PageTitle>@T("Confirmar correo") · Incident Tracker</PageTitle>
 
-<h1>Confirmar correo</h1>
-<p class="auth-sub">Estamos verificando tu dirección de correo.</p>
+<h1>@T("Confirmar correo")</h1>
+<p class="auth-sub">@T("Estamos verificando tu dirección de correo.")</p>
 <StatusMessage Message="@statusMessage" />
-<a class="btn btn-outline-secondary auth-submit d-inline-flex align-items-center justify-content-center" href="Account/Login">Ir a iniciar sesión</a>
+<a class="btn btn-outline-secondary auth-submit d-inline-flex align-items-center justify-content-center" href="Account/Login">@T("Ir a iniciar sesión")</a>
 
 @code {
     private string? statusMessage;
@@ -38,13 +38,13 @@
         if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = $"Error: no se encontró el usuario {UserId}.";
+            statusMessage = T("Error: no se encontró el usuario {0}.", UserId);
         }
         else
         {
             var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
             var result = await UserManager.ConfirmEmailAsync(user, code);
-            statusMessage = result.Succeeded ? "Gracias, tu correo quedó confirmado." : "Error: no se pudo confirmar tu correo.";
+            statusMessage = result.Succeeded ? T("Gracias, tu correo quedó confirmado.") : T("Error: no se pudo confirmar tu correo.");
         }
     }
 }

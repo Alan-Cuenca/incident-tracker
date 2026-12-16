@@ -9,12 +9,12 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Confirmar cambio de correo · Incident Tracker</PageTitle>
+<PageTitle>@T("Confirmar cambio de correo") · Incident Tracker</PageTitle>
 
-<h1>Confirmar cambio de correo</h1>
-<p class="auth-sub">Estamos aplicando el cambio de tu dirección de correo.</p>
+<h1>@T("Confirmar cambio de correo")</h1>
+<p class="auth-sub">@T("Estamos aplicando el cambio de tu dirección de correo.")</p>
 <StatusMessage Message="@message" />
-<a class="btn btn-outline-secondary auth-submit d-inline-flex align-items-center justify-content-center" href="Account/Login">Ir a iniciar sesión</a>
+<a class="btn btn-outline-secondary auth-submit d-inline-flex align-items-center justify-content-center" href="Account/Login">@T("Ir a iniciar sesión")</a>
 
 @code {
     private string? message;
@@ -36,13 +36,13 @@
         if (UserId is null || Email is null || Code is null)
         {
             RedirectManager.RedirectToWithStatus(
-                "Account/Login", "Error: Invalid email change confirmation link.", HttpContext);
+                "Account/Login", T("Error: el enlace para confirmar el cambio de correo no es válido."), HttpContext);
         }
 
         var user = await UserManager.FindByIdAsync(UserId);
         if (user is null)
         {
-            message = "Error: no se encontró el usuario '{userId}'.";
+            message = T("Error: no se encontró el usuario {0}.", UserId);
             return;
         }
 
@@ -50,7 +50,7 @@
         var result = await UserManager.ChangeEmailAsync(user, Email, code);
         if (!result.Succeeded)
         {
-            message = "Error: no se pudo cambiar el correo.";
+            message = T("Error: no se pudo cambiar el correo.");
             return;
         }
 
@@ -59,11 +59,11 @@
         var setUserNameResult = await UserManager.SetUserNameAsync(user, Email);
         if (!setUserNameResult.Succeeded)
         {
-            message = "Error: no se pudo cambiar el nombre de usuario.";
+            message = T("Error: no se pudo cambiar el nombre de usuario.");
             return;
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        message = "Gracias, el cambio de correo quedó confirmado.";
+        message = T("Gracias, el cambio de correo quedó confirmado.");
     }
 }

@@ -12,9 +12,9 @@
 @inject IdentityUserAccessor UserAccessor
 @inject NavigationManager NavigationManager
 
-<PageTitle>Correo · Incident Tracker</PageTitle>
+<PageTitle>@T("Correo") · Incident Tracker</PageTitle>
 
-<h2 class="h4 mb-3">Correo electrónico</h2>
+<h2 class="h4 mb-3">@T("Correo electrónico")</h2>
 
 <StatusMessage Message="@message"/>
 <div class="row">
@@ -28,27 +28,27 @@
             @if (isEmailConfirmed)
             {
                 <div class="form-floating mb-3 input-group">
-                    <input type="text" value="@email" class="form-control" placeholder="Correo" disabled />
+                    <input type="text" value="@email" class="form-control" placeholder="@T("Correo")" disabled />
                     <div class="input-group-append">
                         <span class="h-100 input-group-text text-success font-weight-bold">✓</span>
                     </div>
-                    <label for="email" class="form-label">Correo actual</label>
+                    <label for="email" class="form-label">@T("Correo actual")</label>
                 </div>
             }
             else
             {
                 <div class="form-floating mb-3">
-                    <input type="text" value="@email" class="form-control" placeholder="Correo" disabled />
-                    <label for="email" class="form-label">Correo actual</label>
-                    <button type="submit" class="btn btn-link" form="send-verification-form">Enviar correo de verificación</button>
+                    <input type="text" value="@email" class="form-control" placeholder="@T("Correo")" disabled />
+                    <label for="email" class="form-label">@T("Correo actual")</label>
+                    <button type="submit" class="btn btn-link" form="send-verification-form">@T("Enviar correo de verificación")</button>
                 </div>
             }
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="Nuevo correo" />
-                <label for="new-email" class="form-label">Nuevo correo</label>
+                <InputText @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="@T("Nuevo correo")" />
+                <label for="new-email" class="form-label">@T("Nuevo correo")</label>
                 <ValidationMessage For="() => Input.NewEmail" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Cambiar correo</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">@T("Cambiar correo")</button>
         </EditForm>
     </div>
 </div>
@@ -78,7 +78,7 @@
     {
         if (Input.NewEmail is null || Input.NewEmail == email)
         {
-            message = "Tu correo no cambió.";
+            message = T("Tu correo no cambió.");
             return;
         }
 
@@ -91,7 +91,7 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, Input.NewEmail, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Te enviamos un enlace para confirmar el cambio. Revisa tu correo.";
+        message = T("Te enviamos un enlace para confirmar el cambio. Revisa tu correo.");
     }
 
     private async Task OnSendEmailVerificationAsync()
@@ -110,14 +110,13 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, email, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Te enviamos el correo de verificación. Revisa tu bandeja de entrada.";
+        message = T("Te enviamos el correo de verificación. Revisa tu bandeja de entrada.");
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "Nuevo correo")]
+        [Required(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoObligatorio))]
+        [EmailAddress(ErrorMessageResourceType = typeof(TextosValidacion), ErrorMessageResourceName = nameof(TextosValidacion.CorreoNoValido))]
         public string? NewEmail { get; set; }
     }
 }
