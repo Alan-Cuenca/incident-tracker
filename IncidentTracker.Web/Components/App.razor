@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" translate="no">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* The app has its own ES/EN selector. A browser translator rewriting the page breaks Blazor's updates. *@
+    <meta name="google" content="notranslate" />
     <base href="/" />
     <link rel="stylesheet" href="bootstrap/bootstrap.min.css" />
     <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="landing.css" />
     <link rel="stylesheet" href="IncidentTracker.Web.styles.css" />
-    <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="RenderModeForPage" />
+    @* Blazor inserts before whatever node follows a component. It must be an element of ours, not blank text,
+       which browser add-ons rewrite: hence no space after HeadOutlet and nothing else inside #app. *@
+    <HeadOutlet @rendermode="RenderModeForPage" /><link rel="icon" type="image/png" href="favicon.png" />
 </head>
 
 <body>
-    <Routes @rendermode="RenderModeForPage" />
+    <div id="app"><Routes @rendermode="RenderModeForPage" /></div>
     <script src="_framework/blazor.web.js"></script>
     <script src="auth.js"></script>
 </body>
@@ -25,7 +28,12 @@
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
-    private IComponentRenderMode? RenderModeForPage => HttpContext.Request.Path.StartsWithSegments("/Account")
-        ? null
-        : InteractiveServer;
+    // Account pages and the visitor landing are plain server-rendered HTML: they need no circuit.
+    private IComponentRenderMode? RenderModeForPage =>
+        HttpContext.Request.Path.StartsWithSegments("/Account") || EsPortadaDeVisitante
+            ? null
+            : InteractiveServer;
+
+    private bool EsPortadaDeVisitante =>
+        HttpContext.Request.Path == "/" && HttpContext.User.Identity?.IsAuthenticated != true;
 }

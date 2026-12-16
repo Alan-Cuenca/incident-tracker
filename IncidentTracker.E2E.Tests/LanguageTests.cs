@@ -77,6 +77,31 @@ public class LanguageTests(AppFixture app)
         await Expect(page.GetByText("Hola,")).ToBeVisibleAsync();
     }
 
+    [E2EFact]
+    public async Task TheVisitorLanding_NeedsNoCircuit_AndSurvivesSwitchingLanguageBackAndForth()
+    {
+        var page = await app.NewPersonAsync();
+        var sockets = new List<string>();
+        page.WebSocket += (_, socket) => sockets.Add(socket.Url);
+        await page.GotoAsync("/");
+
+        foreach (var (boton, titulo) in new[]
+        {
+            ("EN", "Resolve every incident before its deadline."),
+            ("ES", "Resuelve cada incidente antes de que venza su plazo."),
+            ("EN", "Resolve every incident before its deadline."),
+            ("ES", "Resuelve cada incidente antes de que venza su plazo.")
+        })
+        {
+            await Idioma(page, boton).ClickAsync();
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync(titulo);
+        }
+
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        Assert.Empty(sockets);
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("translate", "no");
+    }
+
     private static ILocator Idioma(IPage page, string codigo) =>
         page.Locator(".selector-idioma").GetByRole(AriaRole.Button, new() { Name = codigo, Exact = true });
 }
