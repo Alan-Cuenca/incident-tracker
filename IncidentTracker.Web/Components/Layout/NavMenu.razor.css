@@ -192,8 +192,10 @@
         display: none;
     }
 
-    .nav-scrollable {
-        /* Never collapse the sidebar for wide screens */
+    /* Never collapse the sidebar for wide screens. A click anywhere in it still ticks the hidden toggler, so the
+       checked state needs the same layout or the account block jumps. */
+    .nav-scrollable,
+    .navbar-toggler:checked ~ .nav-scrollable {
         display: flex;
         flex-direction: column;
         height: calc(100vh - 3.5rem);
