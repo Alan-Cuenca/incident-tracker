@@ -25,4 +25,10 @@
     <ProjectReference Include="..\IncidentTracker.Application\IncidentTracker.Application.csproj" />
   </ItemGroup>
 
+  <!-- Patched versions of old packages the test libraries still pull in (GHSA-7jgj-8wvc-jh57, GHSA-cmhx-cq75-c4mj). -->
+  <ItemGroup>
+    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
+  </ItemGroup>
+
 </Project>
