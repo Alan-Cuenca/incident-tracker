@@ -1,0 +1,2 @@
+# Read by Linux containers: Windows line endings would break them.
+deploy/** text eol=lf

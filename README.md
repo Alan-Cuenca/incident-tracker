@@ -168,6 +168,7 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Email:FromAddress`, `FromName` | empty, `Incident Tracker` | Sender of every message |
 | `Email:AppUrl` | empty | Public address of the app, for links inside e-mails |
 | `Email:SendNotifications` | `true` | Also e-mail every notification (Identity mails are always sent) |
+| `Identity:AllowRegistration` | `true` | Whether anybody can create their own account |
 | `Security:AccountRequestsPerMinute` | `30` | Account form submissions accepted from one address each minute |
 | `DataProtection:KeysPath` | empty | Folder for the keys behind cookies; the compose file uses a volume |
 
@@ -180,9 +181,42 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 - Attachments are checked by extension and content, and are always downloaded, never shown by the browser.
 - The container runs as an unprivileged user with no Linux capabilities.
 
-Before a public deployment: put a reverse proxy with TLS in front, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`
-(otherwise every visitor counts as one address; only do it when the app cannot be reached except through the proxy),
-give the app its own SQL login instead of `sa`, and leave the demo accounts off.
+## Deploying to a server
+
+For one server with Docker and a domain name that points at it (ports 80 and 443 open).
+`docker-compose.prod.yml` adds on top of the local setup:
+
+- **HTTPS** with Caddy, which gets and renews the certificate. The app is only reachable through it.
+- **A database login of its own** for the app, owner of its database only, instead of `sa`.
+- **SQL Server Express**, free for production (the default Developer edition is not licensed for it).
+- **Daily backups**, verified, kept for 14 days.
+- **Self-registration closed**: an administrator creates the accounts in Administration > New user.
+- No demo accounts.
+
+In `.env` set strong values for `SA_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `APP_DB_PASSWORD`, set `DOMAIN`,
+and the `SMTP_*` values of a mail provider (without them there are no notification e-mails or password recovery). Then:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+### Backups
+
+They are in the `backups` volume **of the same server**: copy them somewhere else regularly.
+
+```bash
+alias prod='docker compose -f docker-compose.yml -f docker-compose.prod.yml'
+prod exec backup ls -l /backups
+prod cp backup:/backups ./backups-copy
+```
+
+To put one back (it replaces the current data):
+
+```bash
+prod stop web
+prod exec backup bash /deploy/restore.sh IncidentTracker_YYYYMMDD_HHMMSS.bak
+prod up -d
+```
 
 ## Roadmap
 

@@ -1,0 +1,5 @@
+# HTTPS for the app. Caddy gets and renews the certificate for DOMAIN (a public name pointing at this server).
+# For "localhost" it signs one itself, which browsers warn about.
+{$DOMAIN} {
+	reverse_proxy web:8080
+}

@@ -32,6 +32,15 @@ jobs:
       - name: Build the container image
         run: docker build --tag incident-tracker:ci .
 
+      - name: Check the deployment files
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+        env:
+          SA_PASSWORD: placeholder
+          ADMIN_EMAIL: admin@example.com
+          ADMIN_PASSWORD: placeholder
+          APP_DB_PASSWORD: placeholder
+          DOMAIN: example.com
+
   # Drives the real app in Chrome against a SQL Server container (the tests are skipped without E2E_CONNECTION_STRING).
   e2e:
     runs-on: ubuntu-latest
