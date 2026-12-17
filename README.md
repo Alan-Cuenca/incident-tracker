@@ -23,7 +23,7 @@ as a university group exercise at Universidad Técnica de Ambato.
   always sent as attachments to people who can see the ticket. A comment can carry up to 5 of them: they show under
   it, and all of them are checked before the comment is saved. The files of an internal note are hidden from the
   requester like the note itself. An optional ClamAV scanner (see *Virus scan*) checks every file before it is stored.
-  The bytes live in the database or, if configured, in a folder (see *File storage*).
+  The bytes live in the database or, if configured, in a folder or an S3 bucket (see *File storage*).
 - **SLA by priority**: the active SLA of the ticket's priority sets two deadlines, first response and resolution
   (a priority without an SLA falls back to the one of the service). Support's first public action stops the
   response clock. The form shows the deadlines before you submit.
@@ -177,7 +177,10 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Identity:AllowRegistration` | `true` | Whether anybody can create their own account |
 | `Security:AccountRequestsPerMinute` | `30` | Account form submissions accepted from one address each minute |
 | `DataProtection:KeysPath` | empty | Folder for the keys behind cookies; the compose file uses a volume |
-| `Storage:Provider` | `Database` (`Folder` in the server compose file) | Where attachment bytes live: in their row, or as files in `Storage:Path` |
+| `Storage:Provider` | `Database` (`Folder` in the server compose file) | Where attachment bytes live: in their row (`Database`), as files in `Storage:Path` (`Folder`) or in a bucket (`S3`) |
+| `Storage:S3:Bucket`, `Prefix`, `Region` (`us-east-1`) | empty | The bucket (it must exist), an optional folder inside it, and the AWS region |
+| `Storage:S3:Endpoint` | empty (AWS) | Address of an S3-compatible service; the bucket is then addressed by path unless `ForcePathStyle` says otherwise |
+| `Storage:S3:AccessKey`, `SecretKey` | empty | Credentials; empty uses the usual AWS sources (environment, profile, instance or task role) |
 | `Storage:Path` | empty | Folder for the files (the compose files use the `files` volume, `/files`) |
 | `Storage:MoveExistingOnStartup` | `false` (`true` in the compose files) | On startup, move the files still in the database to the folder |
 | `Antivirus:Host`, `Port` (3310), `TimeoutSeconds` (30) | empty | ClamAV daemon that scans uploads; empty means no scan. If set and unreachable, uploads are refused |
@@ -231,7 +234,25 @@ row keeps only a key. This keeps the database small and its backups fast.
   database backup (`IncidentTracker_<date>.files.tar.gz` next to the `.bak`).
 - The app never deletes tickets, so no file is orphaned by that. A file left behind by a crash between steps is harmless but
   stays on disk.
-- A network share works the same way: mount it at `Storage:Path`. S3-compatible storage is not implemented.
+- A network share works the same way: mount it at `Storage:Path`.
+
+#### S3
+
+`Storage:Provider=S3` keeps the files as objects of a bucket, on AWS or any S3-compatible service (MinIO, Cloudflare R2,
+Backblaze B2, Ceph). In `.env`: `STORAGE_PROVIDER=S3`, `S3_BUCKET`, and for a service other than AWS `S3_ENDPOINT`
+(plus `S3_ACCESS_KEY` / `S3_SECRET_KEY`; on AWS you can leave them empty and use a role). The same rules as for the
+folder apply: random keys, file written before its row, removed after it, existing files moved on startup, do not switch back.
+
+- Create the bucket yourself and keep it **private**: files only leave through the app, which checks who may see each one.
+- On startup the app writes and deletes a test object, so a wrong bucket, endpoint or key stops it right there.
+- The bucket needs its own backup or versioning; the database backup of the server setup does not include it. Restoring the
+  database without the bucket leaves rows whose files are gone (their downloads answer "not found" and the log says why).
+- Objects are stored with the generic type `application/octet-stream`; the app decides how each one is served.
+- Tested with the official AWS client against a stand-in server (in the unit tests) and against a real S3-compatible
+  service, SeaweedFS (once, by hand, with the browser test below). It has not been tried on AWS itself.
+
+To run that browser test against your own service, create the bucket and set `E2E_S3_ENDPOINT`, `E2E_S3_BUCKET`,
+`E2E_S3_ACCESS_KEY` and `E2E_S3_SECRET_KEY` next to `E2E_CONNECTION_STRING`; without them it is skipped.
 
 ### Backups
 
@@ -271,7 +292,7 @@ If the backup has a matching `.files.tar.gz` the attachment files are put back t
 - [x] Docker image and compose file, CI for build, tests, image and browser tests.
 - [ ] Hosted deployment (a public environment) and a backplane (Redis / Azure SignalR) to run several instances.
 - [x] Attachments can live in a folder (a volume or a share) instead of the database, with backup and restore.
-- [ ] S3-compatible object storage for attachments.
+- [x] S3-compatible object storage for attachments.
 - [x] Attachments on comments, and an optional ClamAV virus scan for every upload.
 - [x] Export the reports to CSV (opens in Excel; names that would run as formulas are neutralised).
 - [x] Chart the trends: tickets opened and resolved per day or week, in the reports and in the CSV.

@@ -9,6 +9,8 @@ using IncidentTracker.Infrastructure.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Amazon.S3;
 
 namespace IncidentTracker.Infrastructure;
 
@@ -47,13 +49,18 @@ public static class DependencyInjection
         if (!string.IsNullOrWhiteSpace(configuration[$"{ClamAvOptions.SectionName}:Host"]))
             services.AddSingleton<IAnalizadorDeArchivos, ClamAvAnalizador>();
 
-        // Where attachments live: in the database (default) or in a folder (Storage:Provider=Folder, Storage:Path).
+        // Where attachments live: in the database (default), in a folder (Storage:Provider=Folder, Storage:Path) or in S3.
         services.Configure<AlmacenOptions>(configuration.GetSection(AlmacenOptions.SectionName));
         var proveedor = configuration[$"{AlmacenOptions.SectionName}:Provider"];
         if (string.Equals(proveedor, "Folder", StringComparison.OrdinalIgnoreCase))
             services.AddSingleton<IAlmacenDeArchivos, AlmacenEnCarpeta>();
+        else if (string.Equals(proveedor, "S3", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton(sp => AlmacenS3.CrearCliente(sp.GetRequiredService<IOptions<AlmacenOptions>>().Value.S3));
+            services.AddSingleton<IAlmacenDeArchivos, AlmacenS3>();
+        }
         else if (!string.IsNullOrWhiteSpace(proveedor) && !string.Equals(proveedor, "Database", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"Storage:Provider '{proveedor}' is not known. Use Database or Folder.");
+            throw new InvalidOperationException($"Storage:Provider '{proveedor}' is not known. Use Database, Folder or S3.");
 
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DatabaseInitializer>();

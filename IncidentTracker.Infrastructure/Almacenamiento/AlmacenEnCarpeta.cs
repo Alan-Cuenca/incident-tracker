@@ -9,12 +9,31 @@ public sealed class AlmacenOptions
 {
     public const string SectionName = "Storage";
 
-    /// <summary>"Database" (default): the bytes stay in the row. "Folder": they go to <see cref="Path"/>.</summary>
+    /// <summary>"Database" (default): the bytes stay in the row. "Folder": they go to <see cref="Path"/>. "S3": to a bucket.</summary>
     public string Provider { get; set; } = "Database";
     /// <summary>Folder for the files (a volume or a share). It must be writable by the app and backed up with the database.</summary>
     public string Path { get; set; } = string.Empty;
     /// <summary>On startup, move the files still in the database to the store (safe to leave on: it only moves what is left).</summary>
     public bool MoveExistingOnStartup { get; set; }
+    /// <summary>Settings of the "S3" provider.</summary>
+    public S3Options S3 { get; set; } = new();
+}
+
+/// <summary>An S3 bucket: AWS or anything that speaks its API (MinIO, Cloudflare R2, Backblaze B2, Ceph...).</summary>
+public sealed class S3Options
+{
+    public string Bucket { get; set; } = string.Empty;
+    /// <summary>Folder-like prefix inside the bucket, to share it with other things. Empty: the root.</summary>
+    public string Prefix { get; set; } = string.Empty;
+    /// <summary>AWS region, e.g. eu-west-1. Most other services accept the default.</summary>
+    public string Region { get; set; } = "us-east-1";
+    /// <summary>Address of an S3-compatible service (https://minio.example.com). Empty: AWS itself.</summary>
+    public string Endpoint { get; set; } = string.Empty;
+    /// <summary>Bucket in the path (host/bucket) instead of the host name (bucket.host). Needed by most self-hosted services.</summary>
+    public bool? ForcePathStyle { get; set; }
+    /// <summary>Empty: the usual AWS sources (environment, shared profile, instance or task role).</summary>
+    public string AccessKey { get; set; } = string.Empty;
+    public string SecretKey { get; set; } = string.Empty;
 }
 
 /// <summary>Files in a folder, one per key: year/month/name. Nothing outside the folder can be reached through a key.</summary>

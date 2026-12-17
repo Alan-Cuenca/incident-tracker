@@ -52,10 +52,17 @@ services:
       Email__Password: ${SMTP_PASSWORD:-}
       Email__FromAddress: ${SMTP_FROM:-}
       Email__AppUrl: ${APP_URL:-}
-      # Where attachments are kept: Database (in their row) or Folder (files in the "files" volume, which then
-      # needs its own backup). Files already in the database are moved to the folder on startup.
+      # Where attachments are kept: Database (in their row), Folder (files in the "files" volume, which then
+      # needs its own backup) or S3. Files already in the database are moved there on startup.
       Storage__Provider: ${STORAGE_PROVIDER:-Database}
       Storage__Path: /files
+      # For STORAGE_PROVIDER=S3: any S3-compatible service. Leave S3_ENDPOINT empty for AWS; without keys the usual AWS sources are used.
+      Storage__S3__Bucket: ${S3_BUCKET:-}
+      Storage__S3__Region: ${S3_REGION:-us-east-1}
+      Storage__S3__Endpoint: ${S3_ENDPOINT:-}
+      Storage__S3__Prefix: ${S3_PREFIX:-}
+      Storage__S3__AccessKey: ${S3_ACCESS_KEY:-}
+      Storage__S3__SecretKey: ${S3_SECRET_KEY:-}
       Storage__MoveExistingOnStartup: "true"
 
 volumes:

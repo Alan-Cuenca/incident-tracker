@@ -105,6 +105,8 @@ public class Program
         }
 
         // The external file store (if any) is checked now, so a wrong folder fails at startup and not at the first upload.
+        if (app.Services.GetService<IAlmacenDeArchivos>() is IAlmacenVerificable verificable)
+            await verificable.VerificarAsync();
         if (app.Services.GetService<IAlmacenDeArchivos>() is not null && app.Configuration.GetValue<bool>("Storage:MoveExistingOnStartup"))
         {
             await using var scope = app.Services.CreateAsyncScope();
