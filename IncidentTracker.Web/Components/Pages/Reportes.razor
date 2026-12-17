@@ -87,6 +87,7 @@ else
         }
         else
         {
+            <div class="mb-4"><Tendencia Puntos="reporte.Tendencia" Granularidad="reporte.Granularidad" /></div>
             <div class="row g-4">
                 <div class="col-xxl-6"><Tabla Titulo="@T("Por servicio")" Etiqueta="@T("Servicio")" Filas="reporte.PorServicio" /></div>
                 <div class="col-xxl-6"><Tabla Titulo="@T("Por agente asignado")" Etiqueta="@T("Agente")" Filas="reporte.PorAgente" /></div>
@@ -125,7 +126,7 @@ else
             var actor = yo!;
             // The dates are the server's local days; the tickets are stored in UTC.
             var (inicio, fin) = ExportarReporte.Periodo(desde, hasta);
-            reporte = await Svc.RunAsync<IReporteService, ReporteDto>(s => s.GenerarAsync(actor, inicio, fin));
+            reporte = await Svc.RunAsync<IReporteService, ReporteDto>(s => s.GenerarAsync(actor, inicio, fin, ExportarReporte.Zona));
             rutaCsv = ExportarReporte.Ruta(desde, hasta);
         }
         catch (DomainException ex)

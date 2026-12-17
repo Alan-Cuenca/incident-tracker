@@ -174,12 +174,22 @@ public class ExtrasTests(AppFixture app)
         await Expect(spoc.GetByRole(AriaRole.Cell, new() { Name = "Red e Internet" })).ToBeVisibleAsync();
         await Expect(spoc.GetByRole(AriaRole.Heading, new() { Name = "Por agente asignado" })).ToBeVisibleAsync();
 
+        // The trend: one hover target per day, with what was opened and resolved, and the same figures as a table.
+        var grafico = spoc.GetByRole(AriaRole.Img, new() { Name = "Tickets creados y resueltos en el período" });
+        await Expect(grafico).ToBeVisibleAsync();
+        await Expect(spoc.Locator(".tg-punto")).ToHaveCountAsync(30);
+        await spoc.Locator(".tg-punto .tg-hit").Last.HoverAsync();
+        await Expect(spoc.Locator(".tg-punto:hover .tg-tip")).ToBeVisibleAsync();
+        await spoc.GetByText("Ver como tabla").ClickAsync();
+        await Expect(spoc.GetByRole(AriaRole.Columnheader, new() { Name = "Creados" }).First).ToBeVisibleAsync();
+
         // A period without tickets says so.
         await spoc.Locator("#desde").FillAsync("2020-01-01");
         await spoc.Locator("#hasta").FillAsync("2020-01-31");
         await spoc.ClickUntilAsync(
             spoc.GetByRole(AriaRole.Button, new() { Name = "Generar" }),
             () => Expect(spoc.GetByText("No se abrió ningún ticket en ese período.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await Expect(spoc.Locator(".tendencia-svg")).ToHaveCountAsync(0);
     }
 
     [E2EFact]
@@ -199,6 +209,7 @@ public class ExtrasTests(AppFixture app)
         Assert.StartsWith("Grupo;Nombre;Total;", csv);
         Assert.Contains("General;Todos los tickets;", csv);
         Assert.Contains("Servicio;Red e Internet;", csv);
+        Assert.Contains("Tendencia por día;", csv);
 
         // A requester has no access to reports, and neither to their file.
         var usuario = await app.NewPersonAsync();

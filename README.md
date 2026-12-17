@@ -40,7 +40,8 @@ as a university group exercise at Universidad Técnica de Ambato.
   counts the use.
 - **Preferences**: each user chooses whether notifications are also e-mailed and whether comment notices are sent.
 - **Reports** (SPOC and administrators): tickets of a period by service, agent, priority and state, SLA compliance,
-  mean resolution and first-response times. Downloadable as CSV.
+  mean resolution and first-response times, and a trend of tickets opened and resolved (per day, or per week past
+  31 days). Downloadable as CSV.
 - **Administration** (administrators only): users (profile, active/inactive, roles), SLAs and the service catalog.
 - **Roles and permissions**: requesters see only their tickets; support agents see all and work the ones
   assigned to them; SPOC/administrators triage and assign. Enforced in the application layer
@@ -237,7 +238,7 @@ prod up -d
 - [ ] Hosted deployment (a public environment) and a backplane (Redis / Azure SignalR) to run several instances.
 - [ ] Attachments on comments, and a virus scan / external file storage for them.
 - [x] Export the reports to CSV (opens in Excel; names that would run as formulas are neutralised).
-- [ ] Chart the trends.
+- [x] Chart the trends: tickets opened and resolved per day or week, in the reports and in the CSV.
 - [ ] Per-category notification preferences beyond e-mail and comments.
 
 ## License

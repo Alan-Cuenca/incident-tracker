@@ -94,4 +94,31 @@ public class ReporteCsvTests
 
         Assert.StartsWith("Servicio,Wi-Fi,4,", Lineas(csv)[2]);
     }
+
+    [Fact]
+    public void TheTrendComesLast_OneRowPerDay_WithTheOpenedAndResolvedCounts()
+    {
+        var reporte = Reporte(Fila("Red"));
+        reporte.Granularidad = GranularidadTendencia.Dia;
+        reporte.Tendencia =
+        [
+            new() { Inicio = new DateTime(2026, 12, 1), Creados = 3, Resueltos = 2 },
+            new() { Inicio = new DateTime(2026, 12, 2), Creados = 0, Resueltos = 1 }
+        ];
+
+        var lineas = Lineas(ReporteCsv.Generar(reporte, new ReporteCsvOpciones()));
+
+        Assert.Equal("Tendencia por día,2026-12-01,3,,2,,,,,", lineas[^2]);
+        Assert.Equal("Tendencia por día,2026-12-02,0,,1,,,,,", lineas[^1]);
+    }
+
+    [Fact]
+    public void AWeeklyTrendSaysSo()
+    {
+        var reporte = Reporte();
+        reporte.Granularidad = GranularidadTendencia.Semana;
+        reporte.Tendencia = [new() { Inicio = new DateTime(2026, 11, 30), Creados = 1 }];
+
+        Assert.StartsWith("Tendencia por semana,2026-11-30,1,", Lineas(ReporteCsv.Generar(reporte, new ReporteCsvOpciones()))[^1]);
+    }
 }

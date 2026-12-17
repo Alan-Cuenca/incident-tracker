@@ -1,0 +1,149 @@
+@using System.Globalization
+@using IncidentTracker.Application.DTOs
+
+<div class="card report-card tendencia">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+        <h2 class="mb-0">@T("Tendencia")</h2>
+        <span class="small text-muted">@(Granularidad == GranularidadTendencia.Dia ? T("Por día") : T("Por semana (desde el lunes)"))</span>
+    </div>
+
+    <ul class="tg-leyenda">
+        <li style="--c: var(--tg-1)">@T("Creados")</li>
+        <li style="--c: var(--tg-2)">@T("Resueltos")</li>
+    </ul>
+
+    <div class="tg-scroll">
+        <svg class="tendencia-svg" viewBox="0 0 @W @H" role="img" aria-label="@T("Tickets creados y resueltos en el período")">
+            @* Gridlines and the vertical axis. *@
+            @for (var v = 0; v <= yMax; v += paso)
+            {
+                <g>
+                    <line class="tg-grid" x1="@ML" x2="@F(W - MR)" y1="@F(Y(v))" y2="@F(Y(v))" />
+                    <text class="tg-eje" x="@(ML - 8)" y="@F(Y(v) + 4)" text-anchor="end">@v</text>
+                </g>
+            }
+
+            @for (var i = 0; i < Puntos.Count; i += cada)
+            {
+                @if (X(i) <= W - 24)
+                {
+                    <g><text class="tg-eje" x="@F(X(i))" y="@(H - 8)" text-anchor="middle">@Fecha(Puntos[i].Inicio)</text></g>
+                }
+            }
+
+            @if (Puntos.Count > 1)
+            {
+                <path class="tg-linea tg-s1" d="@Trazo(p => p.Creados)" />
+                <path class="tg-linea tg-s2" d="@Trazo(p => p.Resueltos)" />
+            }
+
+            @* The last point of each series carries a dot, ringed in the surface colour. *@
+            @if (Puntos.Count > 0)
+            {
+                var ultimo = Puntos[^1];
+                <circle class="tg-fin tg-f1" cx="@F(X(Puntos.Count - 1))" cy="@F(Y(ultimo.Creados))" r="4" />
+                <circle class="tg-fin tg-f2" cx="@F(X(Puntos.Count - 1))" cy="@F(Y(ultimo.Resueltos))" r="4" />
+            }
+
+            @* One hover target per point: it shows the crosshair, the dots and what each series had that day. *@
+            @for (var i = 0; i < Puntos.Count; i++)
+            {
+                var p = Puntos[i];
+                var x = X(i);
+                var ancho = Puntos.Count > 1 ? PW / (Puntos.Count - 1) : PW;
+                var izquierda = Math.Max(ML, x - ancho / 2);
+                var derecha = Math.Min(ML + PW, x + ancho / 2);
+                var tx = x + 10 + TipW <= W - 4 ? x + 10 : x - 10 - TipW;
+                <g class="tg-punto">
+                    <rect class="tg-hit" x="@F(izquierda)" y="@MT" width="@F(derecha - izquierda)" height="@F(PH)" />
+                    <line class="tg-cruz" x1="@F(x)" x2="@F(x)" y1="@MT" y2="@F(MT + PH)" />
+                    <circle class="tg-dot tg-f1" cx="@F(x)" cy="@F(Y(p.Creados))" r="4" />
+                    <circle class="tg-dot tg-f2" cx="@F(x)" cy="@F(Y(p.Resueltos))" r="4" />
+                    <g class="tg-tip">
+                        <rect x="@F(tx)" y="@(MT + 2)" width="@TipW" height="@TipH" rx="6" />
+                        <text class="tg-n" x="@F(tx + 10)" y="@(MT + 20)">@Titulo(p)</text>
+                        <line class="tg-clave tg-s1" x1="@F(tx + 10)" x2="@F(tx + 24)" y1="@(MT + 35)" y2="@(MT + 35)" />
+                        <text x="@F(tx + 32)" y="@(MT + 39)"><tspan class="tg-v">@p.Creados</tspan><tspan class="tg-n" dx="6">@T("Creados")</tspan></text>
+                        <line class="tg-clave tg-s2" x1="@F(tx + 10)" x2="@F(tx + 24)" y1="@(MT + 53)" y2="@(MT + 53)" />
+                        <text x="@F(tx + 32)" y="@(MT + 57)"><tspan class="tg-v">@p.Resueltos</tspan><tspan class="tg-n" dx="6">@T("Resueltos")</tspan></text>
+                    </g>
+                </g>
+            }
+        </svg>
+    </div>
+
+    <p class="small text-muted mt-2 mb-2">
+        @T("Los resueltos se cuentan el día en que se resolvieron, entre los tickets abiertos en el período.")
+        @if (Granularidad == GranularidadTendencia.Semana)
+        {
+            @(" " + T("La primera y la última semana pueden estar incompletas."))
+        }
+    </p>
+
+    <details class="tg-tabla">
+        <summary>@T("Ver como tabla")</summary>
+        <div class="table-responsive mt-2">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>@(Granularidad == GranularidadTendencia.Dia ? T("Día") : T("Semana"))</th>
+                        <th class="text-end">@T("Creados")</th>
+                        <th class="text-end">@T("Resueltos")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Puntos)
+                    {
+                        <tr><td>@Titulo(p)</td><td class="text-end">@p.Creados</td><td class="text-end">@p.Resueltos</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<ReportePuntoDto> Puntos { get; set; } = new();
+    [Parameter] public GranularidadTendencia Granularidad { get; set; }
+
+    // The drawing is 720 wide; on a narrow screen it scrolls sideways instead of shrinking its text.
+    private const int W = 720, H = 260, ML = 40, MR = 18, MT = 14, MB = 30;
+    private const int TipW = 150, TipH = 66;
+    private const double PW = W - ML - MR, PH = H - MT - MB;
+
+    private int paso = 1, yMax = 1, cada = 1;
+
+    protected override void OnParametersSet()
+    {
+        var max = Math.Max(1, Puntos.Count == 0 ? 0 : Puntos.Max(p => Math.Max(p.Creados, p.Resueltos)));
+        // The smallest 1, 2 or 5 times a power of ten that needs at most four steps to reach the highest value.
+        paso = 1;
+        for (var potencia = 1; Math.Ceiling(max / (double)paso) > 4; potencia *= 10)
+        {
+            foreach (var factor in new[] { 1, 2, 5 })
+            {
+                paso = factor * potencia;
+                if (Math.Ceiling(max / (double)paso) <= 4)
+                    break;
+            }
+        }
+        yMax = paso * (int)Math.Ceiling(max / (double)paso);
+        cada = (int)Math.Ceiling(Puntos.Count / 8.0);
+        cada = Math.Max(1, cada);
+    }
+
+    private double X(int i) => Puntos.Count <= 1 ? ML + PW / 2 : ML + i * PW / (Puntos.Count - 1);
+    private double Y(double valor) => MT + PH - valor / yMax * PH;
+
+    private string Trazo(Func<ReportePuntoDto, int> valor) =>
+        string.Join(" ", Puntos.Select((p, i) => $"{(i == 0 ? "M" : "L")}{F(X(i))},{F(Y(valor(p)))}"));
+
+    /// <summary>Numbers in the drawing always use a point, whatever the culture of the server.</summary>
+    private static string F(double valor) => valor.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Fecha(DateTime dia) => dia.ToString("d MMM", CultureInfo.CurrentUICulture);
+
+    private string Titulo(ReportePuntoDto p) => Granularidad == GranularidadTendencia.Dia
+        ? p.Inicio.ToString("ddd d MMM", CultureInfo.CurrentUICulture)
+        : T("Semana del {0}", Fecha(p.Inicio));
+}

@@ -671,4 +671,17 @@
   <data name="Primera respuesta media (h)" xml:space="preserve"><value>Average first response (h)</value></data>
   <data name="General" xml:space="preserve"><value>Overall</value></data>
   <data name="Todos los tickets" xml:space="preserve"><value>All tickets</value></data>
+  <data name="Tendencia" xml:space="preserve"><value>Trend</value></data>
+  <data name="Por día" xml:space="preserve"><value>By day</value></data>
+  <data name="Por semana (desde el lunes)" xml:space="preserve"><value>By week (starting Monday)</value></data>
+  <data name="Creados" xml:space="preserve"><value>Opened</value></data>
+  <data name="Tickets creados y resueltos en el período" xml:space="preserve"><value>Tickets opened and resolved in the period</value></data>
+  <data name="Los resueltos se cuentan el día en que se resolvieron, entre los tickets abiertos en el período." xml:space="preserve"><value>Resolved tickets are counted on the day they were resolved, among those opened in the period.</value></data>
+  <data name="Ver como tabla" xml:space="preserve"><value>View as table</value></data>
+  <data name="Día" xml:space="preserve"><value>Day</value></data>
+  <data name="Semana" xml:space="preserve"><value>Week</value></data>
+  <data name="Semana del {0}" xml:space="preserve"><value>Week of {0}</value></data>
+  <data name="Tendencia por día" xml:space="preserve"><value>Trend by day</value></data>
+  <data name="Tendencia por semana" xml:space="preserve"><value>Trend by week</value></data>
+  <data name="La primera y la última semana pueden estar incompletas." xml:space="preserve"><value>The first and last weeks may be incomplete.</value></data>
 </root>

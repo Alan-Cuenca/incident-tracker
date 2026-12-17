@@ -16,7 +16,7 @@ public class ReporteService : IReporteService
 
     public ReporteService(ITicketRepository tickets) => _tickets = tickets;
 
-    public async Task<ReporteDto> GenerarAsync(UsuarioDto actor, DateTime desde, DateTime hasta)
+    public async Task<ReporteDto> GenerarAsync(UsuarioDto actor, DateTime desde, DateTime hasta, TimeZoneInfo? zona = null)
     {
         if (!actor.EsSupervisor)
             throw new AccesoDenegadoException();
@@ -52,7 +52,40 @@ public class ReporteService : IReporteService
             .OrderByDescending(f => Enum.Parse<PrioridadTicket>(f.Nombre)).ToList();
         reporte.PorEstado = Agrupar(tickets, t => t.Estado.ToString(), ahora)
             .OrderBy(f => Enum.Parse<EstadoTicket>(f.Nombre)).ToList();
+        (reporte.Granularidad, reporte.Tendencia) = CalcularTendencia(tickets, desde, hasta, zona ?? TimeZoneInfo.Utc);
         return reporte;
+    }
+
+    /// <summary>A period of up to this many days is shown day by day; a longer one, week by week.</summary>
+    public const int MaxDiasPorDia = 31;
+
+    private static (GranularidadTendencia, List<ReportePuntoDto>) CalcularTendencia(
+        List<Ticket> tickets, DateTime desde, DateTime hasta, TimeZoneInfo zona)
+    {
+        DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona);
+
+        var primerDia = Local(desde).Date;
+        var ultimoDia = Local(hasta.AddTicks(-1)).Date;
+        var granularidad = (ultimoDia - primerDia).Days + 1 <= MaxDiasPorDia ? GranularidadTendencia.Dia : GranularidadTendencia.Semana;
+
+        DateTime Inicio(DateTime dia) => granularidad == GranularidadTendencia.Dia
+            ? dia
+            : dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7)); // back to the Monday
+
+        var puntos = new Dictionary<DateTime, ReportePuntoDto>();
+        var paso = granularidad == GranularidadTendencia.Dia ? 1 : 7;
+        for (var inicio = Inicio(primerDia); inicio <= ultimoDia; inicio = inicio.AddDays(paso))
+            puntos[inicio] = new ReportePuntoDto { Inicio = inicio };
+
+        foreach (var t in tickets)
+        {
+            if (puntos.TryGetValue(Inicio(Local(t.FechaCreacion).Date), out var creado))
+                creado.Creados++;
+            // What was resolved after the period ended falls outside the chart.
+            if (Resuelto(t) && t.FechaResolucion is DateTime resuelto && puntos.TryGetValue(Inicio(Local(resuelto).Date), out var resuelta))
+                resuelta.Resueltos++;
+        }
+        return (granularidad, puntos.Values.OrderBy(p => p.Inicio).ToList());
     }
 
     private static List<ReporteFilaDto> Agrupar(IEnumerable<Ticket> tickets, Func<Ticket, string> clave, DateTime ahora) =>

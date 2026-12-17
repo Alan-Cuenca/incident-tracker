@@ -29,6 +29,29 @@ public class ReporteDto
     public List<ReporteFilaDto> PorAgente { get; set; } = new();
     public List<ReporteFilaDto> PorPrioridad { get; set; } = new();
     public List<ReporteFilaDto> PorEstado { get; set; } = new();
+
+    /// <summary>Whether <see cref="Tendencia"/> has one point per day or per week.</summary>
+    public GranularidadTendencia Granularidad { get; set; }
+    /// <summary>Tickets opened and resolved along the period, one point per day or week, oldest first, no gaps.</summary>
+    public List<ReportePuntoDto> Tendencia { get; set; } = new();
+}
+
+public enum GranularidadTendencia
+{
+    Dia,
+    /// <summary>Weeks start on Monday.</summary>
+    Semana
+}
+
+/// <summary>One day or week of the trend.</summary>
+public class ReportePuntoDto
+{
+    /// <summary>First local day of the point (the Monday, for a week).</summary>
+    public DateTime Inicio { get; set; }
+    /// <summary>Tickets opened in it.</summary>
+    public int Creados { get; set; }
+    /// <summary>Tickets of the report resolved in it (counted on the day they were resolved).</summary>
+    public int Resueltos { get; set; }
 }
 
 public class ReporteFilaDto

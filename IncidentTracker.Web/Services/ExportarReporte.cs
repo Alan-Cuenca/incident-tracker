@@ -18,6 +18,9 @@ public static class ExportarReporte
         (DateTime.SpecifyKind(desde.Date, DateTimeKind.Local).ToUniversalTime(),
          DateTime.SpecifyKind(hasta.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime());
 
+    /// <summary>Where the days of the trend begin and end: the server's.</summary>
+    public static TimeZoneInfo Zona => TimeZoneInfo.Local;
+
     public static string Ruta(DateTime desde, DateTime hasta) =>
         $"reportes/exportar?desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}";
 

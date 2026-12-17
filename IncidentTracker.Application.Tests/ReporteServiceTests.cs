@@ -152,4 +152,93 @@ public class ReporteServiceTests
         Assert.Equal(["Urgente", "Alta", "Baja"], r.PorPrioridad.Select(f => f.Nombre));
         Assert.Equal(["Nuevo", "Asignado", "Resuelto"], r.PorEstado.Select(f => f.Nombre));
     }
+
+    // ---- Trend ----
+
+    private static DateTime Utc(int y, int m, int d, int h = 0) => new(y, m, d, h, 0, 0, DateTimeKind.Utc);
+
+    private static Ticket Creado(int id, DateTime creado, EstadoTicket estado = EstadoTicket.Nuevo, DateTime? resuelto = null) => new()
+    {
+        Id = id, Estado = estado, CatalogoServicio = Red, Prioridad = PrioridadTicket.Media, FechaCreacion = creado, FechaResolucion = resuelto
+    };
+
+    [Fact]
+    public async Task ShortPeriodsAreShownDayByDay_WithEveryDayPresentEvenWithoutTickets()
+    {
+        var desde = Utc(2026, 12, 1);
+        var hasta = Utc(2026, 12, 6); // days 1 to 5
+        _tickets.GetCreadosEntreAsync(desde, hasta).Returns(new[]
+        {
+            Creado(1, Utc(2026, 12, 1, 10), EstadoTicket.Resuelto, Utc(2026, 12, 1, 15)),
+            Creado(2, Utc(2026, 12, 1, 12)),
+            Creado(3, Utc(2026, 12, 2, 9), EstadoTicket.Cerrado, Utc(2026, 12, 4, 9)),
+            Creado(4, Utc(2026, 12, 4, 9), EstadoTicket.Resuelto, Utc(2026, 12, 4, 17))
+        });
+
+        var r = await _sut.GenerarAsync(Spoc, desde, hasta);
+
+        Assert.Equal(GranularidadTendencia.Dia, r.Granularidad);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, r.Tendencia.Select(p => p.Inicio.Day));
+        Assert.Equal(new[] { 2, 1, 0, 1, 0 }, r.Tendencia.Select(p => p.Creados));
+        Assert.Equal(new[] { 1, 0, 0, 2, 0 }, r.Tendencia.Select(p => p.Resueltos)); // resolved the day they were resolved
+    }
+
+    [Fact]
+    public async Task WhatIsResolvedAfterThePeriodOrWasCancelled_IsNotCountedAsResolved()
+    {
+        var desde = Utc(2026, 12, 1);
+        var hasta = Utc(2026, 12, 4);
+        _tickets.GetCreadosEntreAsync(desde, hasta).Returns(new[]
+        {
+            Creado(1, Utc(2026, 12, 3), EstadoTicket.Resuelto, Utc(2026, 12, 10)),
+            Creado(2, Utc(2026, 12, 3), EstadoTicket.Cancelado)
+        });
+
+        var r = await _sut.GenerarAsync(Spoc, desde, hasta);
+
+        Assert.Equal(2, r.Tendencia.Sum(p => p.Creados));
+        Assert.Equal(0, r.Tendencia.Sum(p => p.Resueltos));
+    }
+
+    [Fact]
+    public async Task LongPeriodsAreShownWeekByWeek_StartingOnMonday()
+    {
+        var desde = Utc(2026, 12, 1);  // a Tuesday
+        var hasta = Utc(2027, 1, 16);  // 46 days
+        _tickets.GetCreadosEntreAsync(desde, hasta).Returns(new[]
+        {
+            Creado(1, Utc(2026, 12, 1, 8)),                                              // week of Monday 30 Nov
+            Creado(2, Utc(2026, 12, 6, 23)),                                             // Sunday: still that week
+            Creado(3, Utc(2026, 12, 7, 1), EstadoTicket.Resuelto, Utc(2026, 12, 14, 1)), // next week; resolved the week after
+            Creado(4, Utc(2027, 1, 15, 1))
+        });
+
+        var r = await _sut.GenerarAsync(Spoc, desde, hasta);
+
+        Assert.Equal(GranularidadTendencia.Semana, r.Granularidad);
+        Assert.All(r.Tendencia, p => Assert.Equal(DayOfWeek.Monday, p.Inicio.DayOfWeek));
+        Assert.Equal(new DateTime(2026, 11, 30), r.Tendencia[0].Inicio);
+        Assert.Equal(new DateTime(2027, 1, 11), r.Tendencia[^1].Inicio);
+        Assert.Equal(7, r.Tendencia.Count);
+        Assert.Equal(new[] { 2, 1, 0, 0, 0, 0, 1 }, r.Tendencia.Select(p => p.Creados));
+        Assert.Equal(new[] { 0, 0, 1, 0, 0, 0, 0 }, r.Tendencia.Select(p => p.Resueltos));
+    }
+
+    [Fact]
+    public async Task ADayIsADayOfTheGivenTimeZone_NotOfUtc()
+    {
+        var zona = TimeZoneInfo.CreateCustomTimeZone("prueba", TimeSpan.FromHours(-5), "prueba", "prueba");
+        var desde = Utc(2026, 12, 1, 5);  // local midnight of the 1st
+        var hasta = Utc(2026, 12, 3, 5);  // local midnight of the 3rd: days 1 and 2
+        _tickets.GetCreadosEntreAsync(desde, hasta).Returns(new[]
+        {
+            Creado(1, Utc(2026, 12, 2, 3)),  // 22:00 of the 1st there, already the 2nd in UTC
+            Creado(2, Utc(2026, 12, 2, 6))   // 01:00 of the 2nd there
+        });
+
+        var r = await _sut.GenerarAsync(Spoc, desde, hasta, zona);
+
+        Assert.Equal(new[] { 1, 2 }, r.Tendencia.Select(p => p.Inicio.Day));
+        Assert.Equal(new[] { 1, 1 }, r.Tendencia.Select(p => p.Creados));
+    }
 }

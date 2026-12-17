@@ -17,7 +17,7 @@ public sealed class ReporteCsvOpciones
 
 /// <summary>
 /// A report as one flat table that opens in any spreadsheet: first the whole period, then one block of rows per
-/// grouping (service, agent, priority, status).
+/// grouping (service, agent, priority, status) and the trend, day by day or week by week.
 /// </summary>
 public static class ReporteCsv
 {
@@ -53,6 +53,12 @@ public static class ReporteCsv
         Grupo("Agente", reporte.PorAgente);
         Grupo("Prioridad", reporte.PorPrioridad);
         Grupo("Estado", reporte.PorEstado);
+
+        // One row per day or week: Total is what was opened, Resueltos what was resolved, the rest means nothing here.
+        var tendencia = reporte.Granularidad == GranularidadTendencia.Dia ? "Tendencia por día" : "Tendencia por semana";
+        foreach (var p in reporte.Tendencia)
+            Fila(Texto(t(tendencia)), p.Inicio.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Entero(p.Creados), "",
+                Entero(p.Resueltos), "", "", "", "", "");
         return csv.ToString();
     }
 

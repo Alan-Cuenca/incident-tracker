@@ -911,3 +911,35 @@ h1:focus {
 .selector-idioma button:focus-visible { outline: 2px solid var(--it-accent); outline-offset: 2px; }
 .auth-selector { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
 .nav-selector { padding: 0.6rem 1.25rem; }
+
+/* ---------- Report trend chart ---------- */
+.tendencia { --tg-1: #257de0; --tg-2: #f47230; }
+.tg-leyenda { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 0.6rem 0 0.4rem; font-size: 0.85rem; }
+.tg-leyenda li::before { content: ""; display: inline-block; width: 16px; height: 2px; margin-right: 0.45rem; vertical-align: middle; border-radius: 1px; background-color: var(--c); }
+.tg-scroll { overflow-x: auto; }
+.tendencia-svg { display: block; width: 100%; min-width: 560px; height: auto; font-size: 12px; }
+.tg-grid { stroke: var(--it-border); stroke-width: 1; }
+.tg-eje { fill: var(--it-muted); font-variant-numeric: tabular-nums; }
+.tg-linea { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tg-s1 { stroke: var(--tg-1); }
+.tg-s2 { stroke: var(--tg-2); }
+.tg-f1 { fill: var(--tg-1); }
+.tg-f2 { fill: var(--tg-2); }
+.tg-fin, .tg-dot { stroke: var(--it-surface); stroke-width: 2; }
+.tg-hit { fill: transparent; }
+.tg-cruz { stroke: var(--it-border-strong); stroke-width: 1; }
+.tg-clave { stroke-width: 2; stroke-linecap: round; }
+.tg-punto .tg-cruz, .tg-punto .tg-dot, .tg-punto .tg-tip { visibility: hidden; pointer-events: none; }
+.tg-punto:hover .tg-cruz, .tg-punto:hover .tg-dot, .tg-punto:hover .tg-tip { visibility: visible; }
+.tg-tip rect { fill: var(--it-surface); stroke: var(--it-border-strong); stroke-width: 1; }
+.tg-tip text { fill: var(--it-text); }
+.tg-tip .tg-n { fill: var(--it-muted); }
+.tg-tip .tg-v { font-weight: 700; }
+.tg-tabla summary { cursor: pointer; font-size: 0.85rem; color: var(--it-accent); }
+@media (forced-colors: active) {
+    .tg-s1, .tg-clave.tg-s1 { stroke: Highlight; }
+    .tg-s2, .tg-clave.tg-s2 { stroke: CanvasText; stroke-dasharray: 6 3; }
+    .tg-f1 { fill: Highlight; }
+    .tg-f2 { fill: CanvasText; }
+    .tg-leyenda li::before { background-color: CanvasText; }
+}

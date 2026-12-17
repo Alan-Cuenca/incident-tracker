@@ -175,7 +175,7 @@ public class Program
             try
             {
                 var (inicio, fin) = ExportarReporte.Periodo(desde.ToDateTime(TimeOnly.MinValue), hasta.ToDateTime(TimeOnly.MinValue));
-                var reporte = await reportes.GenerarAsync(actor, inicio, fin);
+                var reporte = await reportes.GenerarAsync(actor, inicio, fin, ExportarReporte.Zona);
                 http.Response.Headers.CacheControl = "no-store";
                 return Results.File(ExportarReporte.Csv(reporte), "text/csv; charset=utf-8", ExportarReporte.NombreDeArchivo(desde, hasta));
             }
