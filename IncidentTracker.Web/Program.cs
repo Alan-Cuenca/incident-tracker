@@ -118,7 +118,13 @@ public class Program
             }
 
             await using (candado)
+            {
                 await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(applyMigrations: true);
+
+                // A demo with tickets to look at (needs the demo accounts); only on a database that has none.
+                if (app.Configuration.GetValue<bool>("Seed:CreateSampleData"))
+                    await ActivatorUtilities.CreateInstance<DatosDeEjemplo>(scope.ServiceProvider).CrearAsync();
+            }
         }
 
         // The external file store (if any) is checked now, so a wrong folder fails at startup and not at the first upload.

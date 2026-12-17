@@ -4,6 +4,52 @@ Help-desk incident management built with **Blazor (.NET 8)**, ASP.NET Core Ident
 Entity Framework Core. Users open tickets against a service catalog; each ticket carries SLA deadlines,
 moves through support tiers (technician → expert → vendor) and is auto-assigned to the least-loaded agent.
 
+[![CI](https://github.com/Alan-Cuenca/incident-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Alan-Cuenca/incident-tracker/actions)
+
+<p align="center">
+  <img src="docs/screenshots/tickets.png" alt="The ticket list, with state, priority, assignee and SLA countdown" width="900">
+</p>
+
+| | |
+| :---: | :---: |
+| <img src="docs/screenshots/ticket-detalle.png" alt="A ticket: comments with internal notes, SLA deadlines, actions, suggested knowledge-base articles and history" width="440"><br>**A ticket**: comments, internal notes, SLA clock, history | <img src="docs/screenshots/reportes.png" alt="Reports: SLA compliance, average times, trend of opened and resolved tickets and breakdowns" width="440"><br>**Reports**: SLA compliance, trend, by service, agent, priority |
+| <img src="docs/screenshots/landing.png" alt="Landing page" width="440"><br>**Landing page** (Spanish and English) | <img src="docs/screenshots/login.png" alt="Sign-in page" width="440"><br>**Sign-in** |
+| <img src="docs/screenshots/conocimiento.png" alt="Knowledge base with search and ratings" width="440"><br>**Knowledge base**: search, categories, ratings | <img src="docs/screenshots/movil-ticket.png" alt="A ticket on a phone" width="200"><br>**Responsive**: the same ticket on a phone |
+
+More: [an escalated ticket](docs/screenshots/ticket-escalado.png), [what a requester sees](docs/screenshots/solicitante-tickets.png)
+(only their own tickets), [a technician's queue](docs/screenshots/tickets-tecnico.png) and
+[user administration](docs/screenshots/admin-usuarios.png). The screenshots are in Spanish, the default language,
+and were taken from the sample data described under [Try it](#try-it-in-two-minutes).
+
+## Try it in two minutes
+
+You need Docker. This starts the app with a SQL Server container and **sample data** (18 tickets in every state,
+comments, an escalation, a recurring problem, an overdue ticket, rated articles) and one account per role:
+
+```bash
+git clone https://github.com/Alan-Cuenca/incident-tracker.git && cd incident-tracker
+cp .env.example .env
+# in .env: set SA_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_USERS=true, DEMO_PASSWORD and SAMPLE_DATA=true
+docker compose up --build   # then open http://localhost:8080
+```
+
+Sign in as `admin@incidenttracker.test` (or whatever you set as `ADMIN_EMAIL`) to see everything, as
+`usuario@incidenttracker.test` to see only a requester's own tickets, or as `tecnico1`, `experto` or `spoc` for the
+support views, all with `DEMO_PASSWORD`. Passwords are never in the repository: you choose them in `.env`.
+
+## What it shows
+
+- **Clean architecture** (Domain → Application → Infrastructure → Web) with the rules in the application layer
+  (`TicketWorkflow`, `TicketPermissions`), not hidden in the UI, and one database transaction per operation.
+- **A real domain**: SLAs by priority with business hours and pauses, tiered escalation, load-balanced assignment,
+  recurring-problem detection and a background monitor.
+- **Security**: Identity with lockout, content checks on uploads (whitelist + file signature), an optional ClamAV scan,
+  roles enforced server-side, rate limiting, security headers.
+- **Operations**: Docker images built by CI, a production compose file with a TLS proxy and backups, file storage in the
+  database, a folder or S3, and several instances behind a proxy without Redis.
+- **Tests**: about 380 (unit, integration on SQLite and SQL Server, and browser tests with Playwright) running in CI.
+- **Bilingual UI** (Spanish and English) with a test that fails when a translation is missing.
+
 > **Status: feature complete for a first release.** Tickets with comments and attachments, SLAs by priority
 > (optionally in business hours, with a pause while waiting for the requester), notifications (in-app, live and by
 > e-mail, per-user preferences), a rated knowledge base, management reports and an administration area all run
@@ -139,6 +185,9 @@ To try every role locally, set `DEMO_USERS=true` and `DEMO_PASSWORD` in `.env`: 
 `tecnico1`, `tecnico2`, `experto`, `proveedor` and `usuario` `@incidenttracker.test`, all with that password.
 Leave it off in a public deployment.
 
+With the demo accounts, `SAMPLE_DATA=true` also creates tickets, comments and ratings to look at, through the real
+services (so history, deadlines and notices are the real ones). It only does anything on a database with no tickets.
+
 The port only listens on this machine. `WEB_BIND=0.0.0.0` in `.env` opens it to the network; do that only behind a
 reverse proxy with TLS (see [Security](#security)).
 
@@ -165,6 +214,7 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Database:MigrateOnStartup` | `true` in Development, else `false` | Apply migrations and seed on startup |
 | `Seed:AdminEmail` / `Seed:AdminPassword` | empty | Creates an administrator (and the service catalog and sample articles, which need an author) |
 | `Seed:CreateDemoUsers` / `Seed:DemoPassword` | `false` | One demo account per role |
+| `Seed:CreateSampleData` | `false` | With the demo accounts: sample tickets, comments and ratings (only on a database with no tickets) |
 | `Identity:RequireConfirmedAccount` | on when SMTP is configured, else off | Require a confirmed e-mail address to sign in |
 | `Monitoring:IntervalMinutes` | `5` | How often the SLA monitor runs |
 | `BusinessHours:Inicio`, `Fin` | `08:00:00`, `17:00:00` | Working day (local time) for SLAs that count business hours only |
@@ -242,7 +292,11 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compos
 
 Tested with two real copies on one database (sign-in on one accepted by the other, one set of keys, a notice made on
 one appearing live on the other, both started together on an empty database) and with two containers started together.
-**Not tested:** the proxy file, because Caddy was not downloaded; check it with `caddy validate` before relying on it.
+Both Caddyfiles pass `caddy validate`, and the cluster one was tried with the real proxy in front of two containers: HTTPS
+with a self-signed certificate for `localhost`, visitors spread over both copies, one visitor kept on the same copy for
+21 requests, a visitor moved to the other copy when theirs was stopped, and a browser signing in and creating a ticket over
+`wss://`. **Not tested:** the real certificate from Let's Encrypt (it needs a public name), and several containers on
+more than one machine.
 
 ### Virus scan
 

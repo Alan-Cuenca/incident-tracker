@@ -16,4 +16,10 @@ public sealed class SeedOptions
     /// <summary>Creates one account per role (SPOC, three support tiers, a requester) sharing <see cref="DemoPassword"/>.</summary>
     public bool CreateDemoUsers { get; set; }
     public string? DemoPassword { get; set; }
+
+    /// <summary>
+    /// Tickets, comments and ratings to look at, for a demo (read by the web app, which has the services to make them
+    /// through; needs the demo accounts and an administrator). Does nothing if there are tickets already.
+    /// </summary>
+    public bool CreateSampleData { get; set; }
 }

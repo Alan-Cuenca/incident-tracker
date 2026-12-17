@@ -44,6 +44,8 @@ services:
       # One demo account per role (spoc@, tecnico1@, ... incidenttracker.test). Keep off in public deployments.
       Seed__CreateDemoUsers: ${DEMO_USERS:-false}
       Seed__DemoPassword: ${DEMO_PASSWORD:-}
+      # With the demo accounts: also some tickets, comments and ratings to look at (only while there are no tickets).
+      Seed__CreateSampleData: ${SAMPLE_DATA:-false}
       # Optional e-mail (notifications, address confirmation, password reset). Off while SMTP_HOST is empty;
       # turning it on also makes new accounts confirm their address.
       Email__Host: ${SMTP_HOST:-}
