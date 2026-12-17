@@ -15,6 +15,7 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<ExternalLogin> Logger
+@inject IConfiguration Configuration
 
 <PageTitle>@T("Crear cuenta") · Incident Tracker</PageTitle>
 
@@ -125,6 +126,9 @@
 
     private async Task OnValidSubmitAsync()
     {
+        if (!Configuration.RegistroAbierto())
+            RedirectManager.RedirectToWithStatus("Account/Login", T("El registro está cerrado. Pide una cuenta a un administrador."), HttpContext);
+
         var emailStore = GetEmailStore();
         var user = CreateUser();
 

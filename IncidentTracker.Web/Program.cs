@@ -89,6 +89,7 @@ public class Program
         builder.Services.AddSingleton<UserNotificationHub>();
         builder.Services.AddSingleton<IncidentTracker.Application.Interfaces.IRealtimeNotifier>(sp => sp.GetRequiredService<UserNotificationHub>());
         builder.Services.AddScoped<ScopedServiceRunner>();
+        builder.Services.AddScoped<AltaDeCuentas>();
         builder.Services.AddHostedService<SlaMonitorService>();
 
         var app = builder.Build();

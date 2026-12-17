@@ -6,6 +6,7 @@
 @inject ScopedServiceRunner Svc
 @inject UserNotificationHub Avisos
 @inject ILogger<NavMenu> Logger
+@inject IConfiguration Configuration
 
 <div class="brand-row">
     <a class="navbar-brand" href="">
@@ -73,11 +74,14 @@
                 }
             </Authorized>
             <NotAuthorized>
-                <div class="nav-item">
-                    <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> @T("Registrarse")
-                    </NavLink>
-                </div>
+                @if (Configuration.RegistroAbierto())
+                {
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="Account/Register">
+                            <span class="bi bi-person-nav-menu" aria-hidden="true"></span> @T("Registrarse")
+                        </NavLink>
+                    </div>
+                }
                 <div class="nav-item">
                     <NavLink class="nav-link" href="Account/Login">
                         <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> @T("Iniciar sesión")

@@ -9,6 +9,7 @@
 @inject ILogger<Login> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject IConfiguration Configuration
 
 <PageTitle>@T("Iniciar sesión") · Incident Tracker</PageTitle>
 
@@ -56,9 +57,12 @@
 <ExternalLoginPicker />
 
 <p class="auth-footer">
-    @T("¿Aún no tienes cuenta?")
-    <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@T("Crear cuenta")</a>
-    <br />
+    @if (Configuration.RegistroAbierto())
+    {
+        @T("¿Aún no tienes cuenta?")
+        <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">@T("Crear cuenta")</a>
+        <br />
+    }
     <a href="Account/ResendEmailConfirmation">@T("Reenviar correo de confirmación")</a>
 </p>
 

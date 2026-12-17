@@ -12,6 +12,13 @@ public static class Seguridad
     public const int IntentosAntesDeBloquear = 5;
     public static readonly TimeSpan DuracionDelBloqueo = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// Whether anybody may create their own account ("Identity:AllowRegistration", on by default). When it is off,
+    /// an administrator creates the accounts.
+    /// </summary>
+    public static bool RegistroAbierto(this IConfiguration configuration) =>
+        configuration.GetValue("Identity:AllowRegistration", true);
+
     public static void ConfigurarCuentas(IdentityOptions options)
     {
         options.Password.RequiredLength = LongitudMinimaContrasena;

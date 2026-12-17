@@ -655,4 +655,12 @@
   <data name="Nuevo comentario en el ticket #{0}: {1}" xml:space="preserve"><value>New comment on ticket #{0}: {1}</value></data>
   <data name="El ticket #{0} sigue sin primera respuesta y ya pasó su plazo: {1}" xml:space="preserve"><value>Ticket #{0} still has no first response and is past its deadline: {1}</value></data>
   <data name="El ticket #{0} forma parte de un problema recurrente: {1}" xml:space="preserve"><value>Ticket #{0} is part of a recurring problem: {1}</value></data>
+  <data name="El registro está cerrado. Pide una cuenta a un administrador." xml:space="preserve"><value>Registration is closed. Ask an administrator for an account.</value></data>
+  <data name="Entra con la cuenta que te dio tu administrador y sigue cada solicitud hasta que se cierre." xml:space="preserve"><value>Sign in with the account your administrator gave you and follow every request until it is closed.</value></data>
+  <data name="Completa nombres, apellidos, correo y contraseña." xml:space="preserve"><value>Fill in first name, last name, e-mail and password.</value></data>
+  <data name="Nuevo usuario" xml:space="preserve"><value>New user</value></data>
+  <data name="Contraseña inicial" xml:space="preserve"><value>Initial password</value></data>
+  <data name="Mínimo {0} caracteres, con mayúscula, minúscula, número y símbolo. La persona puede cambiarla en su perfil." xml:space="preserve"><value>At least {0} characters, with an upper-case letter, a lower-case letter, a number and a symbol. The person can change it in their profile.</value></data>
+  <data name="Crear usuario" xml:space="preserve"><value>Create user</value></data>
+  <data name="Usuario creado. Ya puedes asignarle un rol." xml:space="preserve"><value>User created. You can now give them a role.</value></data>
 </root>

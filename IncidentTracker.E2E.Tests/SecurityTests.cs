@@ -92,6 +92,40 @@ public class SecurityTests(AppFixture app)
     }
 }
 
+[Collection(AppCollection.Name)]
+public class AccountCreationTests(AppFixture app)
+{
+    [E2EFact]
+    public async Task AnAdministratorCreatesAnAccount_AndThatPersonCanSignIn()
+    {
+        var correo = $"alta-{Guid.NewGuid():N}@{AppFixture.Dominio}";
+        var admin = await app.NewPersonAsync();
+        await admin.LoginAsync(AppFixture.AdminEmail);
+        await admin.OpenAsync("/admin/usuarios");
+        await admin.ClickUntilAsync(
+            admin.GetByRole(AriaRole.Button, new() { Name = "Nuevo usuario" }),
+            () => Expect(admin.Locator("#alta-correo")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+
+        await admin.Locator("#alta-nombres").FillAsync("Persona");
+        await admin.Locator("#alta-apellidos").FillAsync("Nueva");
+        await admin.Locator("#alta-correo").FillAsync(correo);
+        var crear = admin.GetByRole(AriaRole.Button, new() { Name = "Crear usuario" });
+
+        // The password policy applies here too.
+        await admin.Locator("#alta-clave").FillAsync("Corta1!");
+        await crear.ClickAsync();
+        await Expect(admin.GetByRole(AriaRole.Alert)).ToContainTextAsync("10");
+
+        await admin.Locator("#alta-clave").FillAsync(AppFixture.Password);
+        await crear.ClickAsync();
+        await Expect(admin.GetByText("Usuario creado. Ya puedes asignarle un rol.")).ToBeVisibleAsync();
+        await Expect(admin.GetByRole(AriaRole.Cell, new() { Name = correo })).ToBeVisibleAsync();
+
+        var persona = await app.NewPersonAsync();
+        await persona.LoginAsync(correo);
+    }
+}
+
 /// <summary>These need the app started with other settings, so they run their own.</summary>
 public class SecuritySettingsTests
 {
@@ -122,6 +156,32 @@ public class SecuritySettingsTests
         {
             await propia.DisposeAsync();
             claves.Delete(recursive: true);
+        }
+    }
+
+    [E2EFact]
+    public async Task WithRegistrationClosed_NobodyIsOfferedAnAccount()
+    {
+        var propia = new AppFixture();
+        propia.Settings["Identity__AllowRegistration"] = "false";
+        try
+        {
+            await propia.InitializeAsync();
+            var page = await propia.NewPersonAsync();
+
+            await page.GotoAsync("/Account/Register");
+            await Expect(page.GetByText("El registro está cerrado. Pide una cuenta a un administrador.")).ToBeVisibleAsync();
+            await Expect(page.Locator("#reg-email")).ToHaveCountAsync(0);
+
+            foreach (var ruta in new[] { "/", "/Account/Login" })
+            {
+                await page.GotoAsync(ruta);
+                await Expect(page.Locator("a[href*='Account/Register']")).ToHaveCountAsync(0);
+            }
+        }
+        finally
+        {
+            await propia.DisposeAsync();
         }
     }
 }

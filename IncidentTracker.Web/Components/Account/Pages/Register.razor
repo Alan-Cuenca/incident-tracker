@@ -17,12 +17,20 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 @inject IUsuarioService UsuarioService
+@inject IConfiguration Configuration
 
 <PageTitle>@T("Crear cuenta") · Incident Tracker</PageTitle>
 
 <a class="auth-back" href="Account/Login"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> @T("Volver a iniciar sesión")</a>
 
 <h1>@T("Crear cuenta")</h1>
+
+@if (!Configuration.RegistroAbierto())
+{
+    <p class="auth-sub">@T("El registro está cerrado. Pide una cuenta a un administrador.")</p>
+}
+else
+{
 <p class="auth-sub">@T("Regístrate para abrir y seguir tus incidentes")</p>
 
 <StatusMessage Message="@Message" />
@@ -79,6 +87,7 @@
 <ExternalLoginPicker />
 
 <p class="auth-footer">@T("¿Ya tienes cuenta?") <a href="Account/Login">@T("Iniciar sesión")</a></p>
+}
 
 @code {
     private IEnumerable<IdentityError>? identityErrors;
@@ -93,6 +102,9 @@
 
     public async Task RegisterUser(EditContext editContext)
     {
+        if (!Configuration.RegistroAbierto())
+            return;
+
         var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);

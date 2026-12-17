@@ -6,6 +6,7 @@
 @using IncidentTracker.Domain.Exceptions
 @inject CurrentUserService Current
 @inject ScopedServiceRunner Svc
+@inject AltaDeCuentas Altas
 @inject ILogger<AdminUsuarios> Logger
 
 <PageTitle>@T("Administración · Usuarios")</PageTitle>
@@ -30,6 +31,40 @@ else
     @if (error is not null)
     {
         <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="d-flex justify-content-end mb-2">
+        <button class="btn btn-primary btn-sm" @onclick="Nuevo">@T("Nuevo usuario")</button>
+    </div>
+
+    @if (alta is not null)
+    {
+        <div class="card mb-3">
+            <div class="card-header">@T("Nuevo usuario")</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="alta-nombres">@T("Nombres")</label>
+                        <input id="alta-nombres" class="form-control" @bind="alta.Nombres" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="alta-apellidos">@T("Apellidos")</label>
+                        <input id="alta-apellidos" class="form-control" @bind="alta.Apellidos" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="alta-correo">@T("Correo")</label>
+                        <input id="alta-correo" type="email" class="form-control" autocomplete="off" @bind="alta.Correo" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="alta-clave">@T("Contraseña inicial")</label>
+                        <input id="alta-clave" type="password" class="form-control" autocomplete="new-password" @bind="alta.Contrasena" />
+                        <div class="form-text">@T("Mínimo {0} caracteres, con mayúscula, minúscula, número y símbolo. La persona puede cambiarla en su perfil.", Seguridad.LongitudMinimaContrasena)</div>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm mt-3" disabled="@ocupado" @onclick="CrearUsuario">@T("Crear usuario")</button>
+                <button class="btn btn-link btn-sm mt-3" @onclick="() => alta = null">@T("Cancelar")</button>
+            </div>
+        </div>
     }
 
     <div class="table-responsive">
@@ -120,6 +155,7 @@ else
     private List<RolDto> roles = new();
     private UsuarioAdminDto? edicion;
     private UpdateUsuarioDto perfil = new();
+    private Alta? alta;
     private HashSet<int> rolesElegidos = new();
     private bool cargando = true;
     private bool ocupado;
@@ -150,9 +186,56 @@ else
         }
     }
 
+    private sealed class Alta
+    {
+        public string Nombres { get; set; } = "";
+        public string Apellidos { get; set; } = "";
+        public string Correo { get; set; } = "";
+        public string Contrasena { get; set; } = "";
+    }
+
+    private void Nuevo()
+    {
+        error = aviso = null;
+        edicion = null;
+        alta = new Alta();
+    }
+
+    private async Task CrearUsuario()
+    {
+        error = aviso = null;
+        ocupado = true;
+        try
+        {
+            // Read again: the role may have changed since the page was opened.
+            var actor = await Current.GetAsync();
+            if (actor is null)
+                return;
+            var creado = await Altas.CrearAsync(actor, alta!.Nombres, alta.Apellidos, alta.Correo, alta.Contrasena);
+            alta = null;
+            await CargarAsync();
+            Editar(usuarios.First(u => u.Id == creado.Id));
+            aviso = T("Usuario creado. Ya puedes asignarle un rol.");
+        }
+        catch (DomainException ex)
+        {
+            error = Mensaje(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not create a user account");
+            error = T("Ocurrió un error inesperado. Inténtalo de nuevo.");
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
     private void Editar(UsuarioAdminDto u)
     {
         error = aviso = null;
+        alta = null;
         edicion = u;
         perfil = new UpdateUsuarioDto
         {

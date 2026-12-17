@@ -1,3 +1,5 @@
+@inject IConfiguration Configuration
+
 <div class="lp">
     <header class="lp-header">
         <a class="lp-brand" href="" aria-label="@T("Incident Tracker, inicio")">
@@ -11,8 +13,15 @@
         </nav>
         <div class="lp-header-actions">
             <SelectorIdioma />
-            <a class="lp-link" href="Account/Login">@T("Iniciar sesión")</a>
-            <a class="lp-btn lp-btn-primary lp-btn-sm" href="Account/Register">@T("Crear cuenta")</a>
+            @if (Configuration.RegistroAbierto())
+            {
+                <a class="lp-link" href="Account/Login">@T("Iniciar sesión")</a>
+                <a class="lp-btn lp-btn-primary lp-btn-sm" href="Account/Register">@T("Crear cuenta")</a>
+            }
+            else
+            {
+                <a class="lp-btn lp-btn-primary lp-btn-sm" href="Account/Login">@T("Iniciar sesión")</a>
+            }
         </div>
     </header>
 
@@ -24,8 +33,15 @@
                 @T("Cada ticket recibe un plazo según su prioridad, se asigna a quien tiene menos carga y sube de nivel si no avanza.")
             </p>
             <div class="lp-hero-actions">
-                <a class="lp-btn lp-btn-primary" href="Account/Register">@T("Crear una cuenta")</a>
-                <a class="lp-btn lp-btn-ghost" href="Account/Login">@T("Ya tengo cuenta")</a>
+                @if (Configuration.RegistroAbierto())
+                {
+                    <a class="lp-btn lp-btn-primary" href="Account/Register">@T("Crear una cuenta")</a>
+                    <a class="lp-btn lp-btn-ghost" href="Account/Login">@T("Ya tengo cuenta")</a>
+                }
+                else
+                {
+                    <a class="lp-btn lp-btn-primary" href="Account/Login">@T("Iniciar sesión")</a>
+                }
             </div>
             <p class="lp-hero-note">@T("Para equipos de soporte que atienden a personas dentro de una organización.")</p>
         </div>
@@ -169,11 +185,21 @@
 
     <section class="lp-cta">
         <h2>@T("Empieza por abrir tu primer ticket.")</h2>
-        <p>@T("Crea tu cuenta con tu correo y sigue cada solicitud hasta que se cierre.")</p>
-        <div class="lp-hero-actions">
-            <a class="lp-btn lp-btn-light" href="Account/Register">@T("Crear una cuenta")</a>
-            <a class="lp-btn lp-btn-outline-light" href="Account/Login">@T("Iniciar sesión")</a>
-        </div>
+        @if (Configuration.RegistroAbierto())
+        {
+            <p>@T("Crea tu cuenta con tu correo y sigue cada solicitud hasta que se cierre.")</p>
+            <div class="lp-hero-actions">
+                <a class="lp-btn lp-btn-light" href="Account/Register">@T("Crear una cuenta")</a>
+                <a class="lp-btn lp-btn-outline-light" href="Account/Login">@T("Iniciar sesión")</a>
+            </div>
+        }
+        else
+        {
+            <p>@T("Entra con la cuenta que te dio tu administrador y sigue cada solicitud hasta que se cierre.")</p>
+            <div class="lp-hero-actions">
+                <a class="lp-btn lp-btn-light" href="Account/Login">@T("Iniciar sesión")</a>
+            </div>
+        }
     </section>
 
     <footer class="lp-footer">
