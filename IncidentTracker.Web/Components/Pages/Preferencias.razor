@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using IncidentTracker.Application.DTOs
 @using IncidentTracker.Application.Interfaces
+@using IncidentTracker.Domain.Enums
 @using IncidentTracker.Domain.Exceptions
 @inject CurrentUserService Current
 @inject ScopedServiceRunner Svc
@@ -34,22 +35,48 @@ else
         <div class="alert alert-danger" role="alert">@error</div>
     }
 
-    <div class="card col-lg-7">
+    <div class="card col-lg-9">
         <div class="card-body">
-            <div class="form-check mb-3">
+            <div class="form-check mb-4">
                 <input id="correo" class="form-check-input" type="checkbox" @bind="porCorreo" />
                 <label class="form-check-label" for="correo">
                     @T("Recibir también cada notificación por correo ({0})", yo.Email)
                     <div class="form-text">@T("Solo funciona si el servidor tiene el correo configurado.")</div>
                 </label>
             </div>
-            <div class="form-check mb-3">
-                <input id="comentarios" class="form-check-input" type="checkbox" @bind="comentarios" />
-                <label class="form-check-label" for="comentarios">
-                    @T("Avisarme cuando alguien comente en mis tickets")
-                    <div class="form-text">@T("Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar.")</div>
-                </label>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-2" id="categorias">
+                    <thead>
+                        <tr>
+                            <th>@T("Aviso")</th>
+                            <th class="text-center">@T("En la aplicación")</th>
+                            <th class="text-center">@T("Por correo")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in CategoriasNotificacion.Lista)
+                        {
+                            var categoria = c;
+                            var nombre = Nombre(categoria);
+                            <tr>
+                                <td>@nombre</td>
+                                <td class="text-center">
+                                    <input class="form-check-input" type="checkbox" aria-label="@T("{0} (en la aplicación)", nombre)"
+                                           checked="@(!sinAviso.HasFlag(categoria))" disabled="@Obligatoria(categoria)"
+                                           @onchange="e => CambiarAviso(categoria, e)" />
+                                </td>
+                                <td class="text-center">
+                                    <input class="form-check-input" type="checkbox" aria-label="@T("{0} (por correo)", nombre)"
+                                           checked="@(!sinCorreo.HasFlag(categoria))" disabled="@(!porCorreo)"
+                                           @onchange="e => CambiarCorreo(categoria, e)" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
+            <div class="form-text mb-3">@T("Los avisos de asignación, escalamiento y plazos vencidos siempre se muestran en la aplicación; su copia por correo sí se puede quitar.")</div>
             <button class="btn btn-primary" disabled="@ocupado" @onclick="GuardarAsync">@T("Guardar")</button>
         </div>
     </div>
@@ -58,7 +85,7 @@ else
 @code {
     private UsuarioDto? yo;
     private bool porCorreo;
-    private bool comentarios;
+    private CategoriaNotificacion sinAviso, sinCorreo;
     private bool cargando = true;
     private bool ocupado;
     private string? error;
@@ -70,10 +97,34 @@ else
         if (yo is not null)
         {
             porCorreo = yo.NotificarPorCorreo;
-            comentarios = yo.NotificarComentarios;
+            sinAviso = yo.SinAviso;
+            sinCorreo = yo.SinCorreo;
         }
         cargando = false;
     }
+
+    private static bool Obligatoria(CategoriaNotificacion categoria) => CategoriasNotificacion.Obligatorias.HasFlag(categoria);
+
+    private static string Nombre(CategoriaNotificacion categoria) => categoria switch
+    {
+        CategoriaNotificacion.Asignacion => T("Te asignan un ticket"),
+        CategoriaNotificacion.Escalamiento => T("Escalan un ticket a tu cargo"),
+        CategoriaNotificacion.Sla => T("Se vence un plazo (SLA o primera respuesta)"),
+        CategoriaNotificacion.Resolucion => T("Resuelven un ticket que abriste"),
+        CategoriaNotificacion.Comentarios => T("Comentan en tus tickets"),
+        CategoriaNotificacion.ProblemaRecurrente => T("Un ticket forma parte de un problema recurrente"),
+        _ => categoria.ToString()
+    };
+
+    /// <summary>A ticked box means "yes, tell me": the saved lists hold what was switched off.</summary>
+    private void CambiarAviso(CategoriaNotificacion categoria, ChangeEventArgs e) =>
+        sinAviso = Activar(sinAviso, categoria, e);
+
+    private void CambiarCorreo(CategoriaNotificacion categoria, ChangeEventArgs e) =>
+        sinCorreo = Activar(sinCorreo, categoria, e);
+
+    private static CategoriaNotificacion Activar(CategoriaNotificacion apagadas, CategoriaNotificacion categoria, ChangeEventArgs e) =>
+        e.Value is true ? apagadas & ~categoria : apagadas | categoria;
 
     private async Task GuardarAsync()
     {
@@ -83,8 +134,9 @@ else
         {
             var id = yo!.Id;
             var correo = porCorreo;
-            var coment = comentarios;
-            yo = await Svc.RunAsync<IUsuarioService, UsuarioDto>(s => s.ActualizarPreferenciasAsync(id, correo, coment));
+            var ocultos = sinAviso;
+            var sinCopia = sinCorreo;
+            yo = await Svc.RunAsync<IUsuarioService, UsuarioDto>(s => s.ActualizarPreferenciasAsync(id, correo, ocultos, sinCopia));
             aviso = T("Preferencias guardadas.");
         }
         catch (DomainException ex)

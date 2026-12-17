@@ -101,13 +101,14 @@ public class UsuarioService : IUsuarioService
         await _usuarios.UpdateAsync(usuario);
     }
 
-    public async Task<UsuarioDto> ActualizarPreferenciasAsync(int id, bool notificarPorCorreo, bool notificarComentarios)
+    public async Task<UsuarioDto> ActualizarPreferenciasAsync(int id, bool notificarPorCorreo, CategoriaNotificacion sinAviso, CategoriaNotificacion sinCorreo)
     {
         var usuario = await _usuarios.GetByIdAsync(id)
             ?? throw new DomainException("Usuario no encontrado");
 
         usuario.NotificarPorCorreo = notificarPorCorreo;
-        usuario.NotificarComentarios = notificarComentarios;
+        usuario.SinAviso = sinAviso & CategoriaNotificacion.Todas & ~CategoriasNotificacion.Obligatorias;
+        usuario.SinCorreo = sinCorreo & CategoriaNotificacion.Todas;
         return (await _usuarios.UpdateAsync(usuario)).ToDto();
     }
 

@@ -45,7 +45,7 @@ public class NotificationService : INotificationService
         {
             var ticket = await _tickets.GetByIdAsync(ticketId);
             if (ticket is null) return;
-            await CrearAsync(usuarioId, ticketId, $"Se te asignó el ticket #{ticketId}: {ticket.Titulo}");
+            await CrearAsync(usuarioId, ticketId, $"Se te asignó el ticket #{ticketId}: {ticket.Titulo}", CategoriaNotificacion.Asignacion);
         });
 
     public Task EnviarNotificacionTicketEscaladoAsync(int ticketId, int usuarioId) =>
@@ -54,7 +54,8 @@ public class NotificationService : INotificationService
             var ticket = await _tickets.GetByIdAsync(ticketId);
             if (ticket is null) return;
             await CrearAsync(usuarioId, ticketId,
-                $"El ticket #{ticketId} fue escalado al nivel {ticket.NivelActual} y quedó a tu cargo: {ticket.Titulo}");
+                $"El ticket #{ticketId} fue escalado al nivel {ticket.NivelActual} y quedó a tu cargo: {ticket.Titulo}",
+                CategoriaNotificacion.Escalamiento);
         });
 
     public Task EnviarNotificacionTicketResueltoAsync(int ticketId, int usuarioId) =>
@@ -62,7 +63,7 @@ public class NotificationService : INotificationService
         {
             var ticket = await _tickets.GetByIdAsync(ticketId);
             if (ticket is null) return;
-            await CrearAsync(usuarioId, ticketId, $"Tu ticket #{ticketId} fue resuelto: {ticket.Titulo}");
+            await CrearAsync(usuarioId, ticketId, $"Tu ticket #{ticketId} fue resuelto: {ticket.Titulo}", CategoriaNotificacion.Resolucion);
         });
 
     public Task EnviarNotificacionSLAVencidoAsync(int ticketId) =>
@@ -75,7 +76,7 @@ public class NotificationService : INotificationService
             if (ticket.UsuarioAsignadoId is int asignado)
                 destinatarios.Add(asignado);
 
-            await CrearParaTodosAsync(destinatarios, ticketId, $"Venció el SLA del ticket #{ticketId}: {ticket.Titulo}");
+            await CrearParaTodosAsync(destinatarios, ticketId, $"Venció el SLA del ticket #{ticketId}: {ticket.Titulo}", CategoriaNotificacion.Sla);
         });
 
     public Task EnviarNotificacionComentarioAsync(int ticketId, int usuarioId) =>
@@ -84,11 +85,7 @@ public class NotificationService : INotificationService
             var ticket = await _tickets.GetByIdAsync(ticketId);
             if (ticket is null) return;
 
-            // Comment notices can be switched off per user.
-            var destino = await _usuarios.GetByIdAsync(usuarioId);
-            if (destino is { NotificarComentarios: false }) return;
-
-            await CrearAsync(usuarioId, ticketId, $"Nuevo comentario en el ticket #{ticketId}: {ticket.Titulo}");
+            await CrearAsync(usuarioId, ticketId, $"Nuevo comentario en el ticket #{ticketId}: {ticket.Titulo}", CategoriaNotificacion.Comentarios);
         });
 
     public Task EnviarNotificacionRespuestaVencidaAsync(int ticketId) =>
@@ -102,7 +99,7 @@ public class NotificationService : INotificationService
                 destinatarios.Add(asignado);
 
             await CrearParaTodosAsync(destinatarios, ticketId,
-                $"El ticket #{ticketId} sigue sin primera respuesta y ya pasó su plazo: {ticket.Titulo}");
+                $"El ticket #{ticketId} sigue sin primera respuesta y ya pasó su plazo: {ticket.Titulo}", CategoriaNotificacion.Sla);
         });
 
     public Task EnviarNotificacionProblemaRecurrenteAsync(int ticketId) =>
@@ -112,7 +109,7 @@ public class NotificationService : INotificationService
             if (ticket is null) return;
 
             await CrearParaTodosAsync(await GetSupervisoresAsync(), ticketId,
-                $"El ticket #{ticketId} forma parte de un problema recurrente: {ticket.Titulo}");
+                $"El ticket #{ticketId} forma parte de un problema recurrente: {ticket.Titulo}", CategoriaNotificacion.ProblemaRecurrente);
         });
 
     public Task NotificarEnTiempoRealAsync(int usuarioId, string mensaje) =>
@@ -120,8 +117,13 @@ public class NotificationService : INotificationService
 
     // ---------- helpers ----------
 
-    private async Task CrearAsync(int usuarioId, int? ticketId, string mensaje)
+    /// <param name="categoria">What kind of notice it is, so the user's choices apply; none for a generic one, which always shows.</param>
+    private async Task CrearAsync(int usuarioId, int? ticketId, string mensaje, CategoriaNotificacion? categoria = null)
     {
+        var destino = await BuscarDestinoAsync(usuarioId);
+        if (categoria is CategoriaNotificacion tipo && destino is not null && !destino.QuiereAviso(tipo))
+            return; // the user switched this kind of notice off: neither shown nor e-mailed
+
         await _notificaciones.CreateAsync(new Notificacion
         {
             UsuarioId = usuarioId,
@@ -142,19 +144,34 @@ public class NotificationService : INotificationService
             }
         }
 
-        await EnviarCorreoAsync(usuarioId, ticketId, mensaje);
+        await EnviarCorreoAsync(destino, ticketId, mensaje, categoria);
+    }
+
+    /// <summary>The user the notice is for; a failed lookup only costs the user's preferences, never the notice.</summary>
+    private async Task<Usuario?> BuscarDestinoAsync(int usuarioId)
+    {
+        try
+        {
+            return await _usuarios.GetByIdAsync(usuarioId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudieron leer las preferencias del usuario {UsuarioId}", usuarioId);
+            return null;
+        }
     }
 
     /// <summary>A copy of the notification to the user's mailbox (queued, so it never slows the operation down).</summary>
-    private async Task EnviarCorreoAsync(int usuarioId, int? ticketId, string mensaje)
+    private async Task EnviarCorreoAsync(Usuario? usuario, int? ticketId, string mensaje, CategoriaNotificacion? categoria)
     {
         if (_correo is not { EnviarNotificaciones: true })
             return;
 
         try
         {
-            var usuario = await _usuarios.GetByIdAsync(usuarioId);
-            if (usuario is not { EsActivo: true, NotificarPorCorreo: true } || string.IsNullOrWhiteSpace(usuario.Email))
+            if (usuario is not { EsActivo: true } || string.IsNullOrWhiteSpace(usuario.Email))
+                return;
+            if (categoria is CategoriaNotificacion tipo ? !usuario.QuiereCorreo(tipo) : !usuario.NotificarPorCorreo)
                 return;
 
             var enlace = ticketId is int id && !string.IsNullOrEmpty(_correo.UrlBase)
@@ -167,14 +184,14 @@ public class NotificationService : INotificationService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "No se pudo encolar el correo de la notificación para el usuario {UsuarioId}", usuarioId);
+            _logger.LogWarning(ex, "No se pudo encolar el correo de la notificación para el usuario {UsuarioId}", usuario?.Id);
         }
     }
 
-    private async Task CrearParaTodosAsync(IEnumerable<int> usuarioIds, int ticketId, string mensaje)
+    private async Task CrearParaTodosAsync(IEnumerable<int> usuarioIds, int ticketId, string mensaje, CategoriaNotificacion categoria)
     {
         foreach (var usuarioId in usuarioIds.Distinct())
-            await CrearAsync(usuarioId, ticketId, mensaje);
+            await CrearAsync(usuarioId, ticketId, mensaje, categoria);
     }
 
     /// <summary>Active users holding a SPOC or Administrador role: the people who triage problems.</summary>

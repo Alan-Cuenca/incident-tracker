@@ -86,4 +86,38 @@ public class UsuarioServiceTests
         await Assert.ThrowsAsync<DomainException>(() =>
             _sut.UpdateAsync(404, new UpdateUsuarioDto { Nombres = "Ana", Apellidos = "Pérez" }));
     }
+
+    [Fact]
+    public async Task Preferences_TheObligatoryNoticesCannotBeHidden_ButTheirEmailCanBeDropped()
+    {
+        _usuarios.GetByIdAsync(5).Returns(new Usuario { Id = 5 });
+        _usuarios.UpdateAsync(Arg.Any<Usuario>()).Returns(c => c.Arg<Usuario>());
+
+        var dto = await _sut.ActualizarPreferenciasAsync(5, true, CategoriaNotificacion.Todas,
+            CategoriaNotificacion.Asignacion | CategoriaNotificacion.Comentarios);
+
+        Assert.Equal(CategoriaNotificacion.Resolucion | CategoriaNotificacion.Comentarios | CategoriaNotificacion.ProblemaRecurrente, dto.SinAviso);
+        Assert.Equal(CategoriaNotificacion.Asignacion | CategoriaNotificacion.Comentarios, dto.SinCorreo);
+        Assert.True(dto.NotificarPorCorreo);
+    }
+
+    [Fact]
+    public async Task Preferences_ValuesOutsideTheKnownKindsAreDropped()
+    {
+        _usuarios.GetByIdAsync(5).Returns(new Usuario { Id = 5 });
+        _usuarios.UpdateAsync(Arg.Any<Usuario>()).Returns(c => c.Arg<Usuario>());
+
+        var dto = await _sut.ActualizarPreferenciasAsync(5, false, (CategoriaNotificacion)1024 | CategoriaNotificacion.Resolucion, (CategoriaNotificacion)4096);
+
+        Assert.Equal(CategoriaNotificacion.Resolucion, dto.SinAviso);
+        Assert.Equal(CategoriaNotificacion.Ninguna, dto.SinCorreo);
+    }
+
+    [Fact]
+    public async Task Preferences_Throws_WhenTheUserDoesNotExist()
+    {
+        _usuarios.GetByIdAsync(99).Returns((Usuario?)null);
+
+        await Assert.ThrowsAsync<DomainException>(() => _sut.ActualizarPreferenciasAsync(99, true, CategoriaNotificacion.Ninguna, CategoriaNotificacion.Ninguna));
+    }
 }

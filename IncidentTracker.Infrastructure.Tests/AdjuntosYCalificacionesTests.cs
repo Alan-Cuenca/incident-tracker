@@ -215,16 +215,19 @@ public sealed class AdjuntosYCalificacionesTests : IDisposable
         {
             var u = db.Usuarios.Find(solicitante)!;
             Assert.True(u.NotificarPorCorreo);
-            Assert.True(u.NotificarComentarios);
+            Assert.Equal(CategoriaNotificacion.Ninguna, u.SinAviso);
+            Assert.Equal(CategoriaNotificacion.Ninguna, u.SinCorreo);
             u.NotificarPorCorreo = false;
-            u.NotificarComentarios = false;
+            u.SinAviso = CategoriaNotificacion.Comentarios;
+            u.SinCorreo = CategoriaNotificacion.Resolucion;
             db.SaveChanges();
         }
 
         using var lectura = _testDb.NewContext();
         var guardado = lectura.Usuarios.Find(solicitante)!;
         Assert.False(guardado.NotificarPorCorreo);
-        Assert.False(guardado.NotificarComentarios);
+        Assert.Equal(CategoriaNotificacion.Comentarios, guardado.SinAviso);
+        Assert.Equal(CategoriaNotificacion.Resolucion, guardado.SinCorreo);
     }
 
     // ---------- Pausa del SLA ----------

@@ -38,7 +38,9 @@ as a university group exercise at Universidad Técnica de Ambato.
 - **Knowledge base**: articles with search and categories, public or support-only, rated 1-5 stars by readers.
   Support sees suggested articles on a ticket (matched on its words), links the one that solved it, and the article
   counts the use.
-- **Preferences**: each user chooses whether notifications are also e-mailed and whether comment notices are sent.
+- **Preferences**: each user chooses whether notifications are also e-mailed and, per kind of notice (assignment, escalation,
+  deadline, resolution, comment, recurring problem), whether it shows in the app and whether it is e-mailed. Assignment,
+  escalation and deadline notices always show in the app; only their e-mail copy can be dropped.
 - **Reports** (SPOC and administrators): tickets of a period by service, agent, priority and state, SLA compliance,
   mean resolution and first-response times, and a trend of tickets opened and resolved (per day, or per week past
   31 days). Downloadable as CSV.
@@ -239,7 +241,7 @@ prod up -d
 - [ ] Attachments on comments, and a virus scan / external file storage for them.
 - [x] Export the reports to CSV (opens in Excel; names that would run as formulas are neutralised).
 - [x] Chart the trends: tickets opened and resolved per day or week, in the reports and in the CSV.
-- [ ] Per-category notification preferences beyond e-mail and comments.
+- [x] Per-category notification preferences: in the app and by e-mail, for each kind of notice.
 
 ## License
 

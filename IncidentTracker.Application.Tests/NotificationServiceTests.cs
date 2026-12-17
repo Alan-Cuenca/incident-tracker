@@ -220,7 +220,7 @@ public class NotificationServiceTests
     [Fact]
     public async Task Preferences_ACommentNoticeIsDropped_WhenTheUserSwitchedThemOff()
     {
-        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, NotificarComentarios = false });
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, SinAviso = CategoriaNotificacion.Comentarios });
 
         await _sut.EnviarNotificacionComentarioAsync(1, 10);
 
@@ -230,7 +230,7 @@ public class NotificationServiceTests
     [Fact]
     public async Task Preferences_OtherNoticesStillArriveWithoutCommentNotices()
     {
-        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, NotificarComentarios = false });
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, SinAviso = CategoriaNotificacion.Comentarios });
 
         await _sut.EnviarNotificacionTicketResueltoAsync(1, 10);
 
@@ -248,5 +248,110 @@ public class NotificationServiceTests
 
         Assert.Null(ex);
         await _notificaciones.Received(1).CreateAsync(Arg.Any<Notificacion>());
+    }
+
+    // ---------- Preferencias por categoría ----------
+
+    private List<int> Destinatarios() => _notificaciones.ReceivedCalls()
+        .Where(c => c.GetMethodInfo().Name == nameof(INotificacionRepository.CreateAsync))
+        .Select(c => ((Notificacion)c.GetArguments()[0]!).UsuarioId)
+        .Order().ToList();
+
+    [Fact]
+    public async Task Categories_AKindTheUserSwitchedOffIsNeitherStoredNorEmailed()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, Email = "ana@test.local", EsActivo = true, SinAviso = CategoriaNotificacion.Resolucion });
+
+        await ConCorreo(correo).EnviarNotificacionTicketResueltoAsync(1, 10);
+
+        await _notificaciones.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+        await correo.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task Categories_SwitchingOffOneKindLeavesTheOthersAlone()
+    {
+        _usuarios.GetByIdAsync(10).Returns(new Usuario { Id = 10, EsActivo = true, SinAviso = CategoriaNotificacion.Resolucion });
+
+        await _sut.EnviarNotificacionComentarioAsync(1, 10);
+
+        Assert.Equal([10], Destinatarios());
+    }
+
+    [Theory]
+    [InlineData(CategoriaNotificacion.Asignacion)]
+    [InlineData(CategoriaNotificacion.Escalamiento)]
+    [InlineData(CategoriaNotificacion.Sla)]
+    public async Task Categories_TheObligatoryKindsAlwaysShow_EvenIfAStoredPreferenceSaysOtherwise(CategoriaNotificacion categoria)
+    {
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, EsActivo = true, SinAviso = categoria });
+        HayUnSupervisor(TipoRol.SPOC, 1, 20);
+
+        await _sut.EnviarNotificacionTicketAsignadoAsync(1, 7);
+        await _sut.EnviarNotificacionTicketEscaladoAsync(1, 7);
+        await _sut.EnviarNotificacionSLAVencidoAsync(1);
+
+        Assert.Equal(4, Destinatarios().Count); // assigned, escalated, and the SLA notice for the assignee and the supervisor
+        Assert.Contains(7, Destinatarios());
+    }
+
+    [Fact]
+    public async Task Categories_ASupervisorWhoSwitchedOffRecurringProblems_IsLeftOutButTheOtherIsNot()
+    {
+        HayUnSupervisor(TipoRol.SPOC, 1, 20);
+        HayUnSupervisor(TipoRol.Administrador, 2, 21);
+        _usuarios.GetByIdAsync(20).Returns(new Usuario { Id = 20, EsActivo = true, SinAviso = CategoriaNotificacion.ProblemaRecurrente });
+        _usuarios.GetByIdAsync(21).Returns(new Usuario { Id = 21, EsActivo = true });
+
+        await _sut.EnviarNotificacionProblemaRecurrenteAsync(1);
+
+        Assert.Equal([21], Destinatarios());
+    }
+
+    [Fact]
+    public async Task Categories_TheEmailCopyOfOneKindCanBeSwitchedOff_WhileTheNoticeStillShows()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true, SinCorreo = CategoriaNotificacion.Asignacion });
+
+        await ConCorreo(correo).EnviarNotificacionTicketAsignadoAsync(1, 7);
+
+        await _notificaciones.Received(1).CreateAsync(Arg.Is<Notificacion>(n => n.UsuarioId == 7));
+        await correo.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task Categories_AKindWithoutAnEmailOptOutIsStillEmailed()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true, SinCorreo = CategoriaNotificacion.Asignacion });
+
+        await ConCorreo(correo).EnviarNotificacionTicketResueltoAsync(1, 7);
+
+        await correo.Received(1).EncolarAsync("tomas@test.local", Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Categories_ASwitchedOffMasterStopsEveryEmail_WhateverTheKinds()
+    {
+        var correo = UnCorreo();
+        _usuarios.GetByIdAsync(7).Returns(new Usuario { Id = 7, Email = "tomas@test.local", EsActivo = true, NotificarPorCorreo = false });
+
+        await ConCorreo(correo).EnviarNotificacionTicketResueltoAsync(1, 7);
+        await ConCorreo(correo).EnviarNotificacionComentarioAsync(1, 7);
+
+        await correo.DidNotReceiveWithAnyArgs().EncolarAsync(default!, default!, default!);
+        Assert.Equal(2, Destinatarios().Count);
+    }
+
+    [Fact]
+    public async Task Categories_IfThePreferencesCannotBeRead_TheNoticeIsStillStored()
+    {
+        _usuarios.GetByIdAsync(10).ThrowsAsync(new InvalidOperationException("db down"));
+
+        await _sut.EnviarNotificacionTicketResueltoAsync(1, 10);
+
+        Assert.Equal([10], Destinatarios());
     }
 }

@@ -355,10 +355,8 @@
   <data name="Preferencias de notificación" xml:space="preserve"><value>Notification preferences</value></data>
   <data name="No se pudo cargar tu perfil." xml:space="preserve"><value>Your profile could not be loaded.</value></data>
   <data name="Solo funciona si el servidor tiene el correo configurado." xml:space="preserve"><value>Only works if e-mail is configured on the server.</value></data>
-  <data name="Los avisos de asignación, escalamiento, resolución y SLA no se pueden desactivar." xml:space="preserve"><value>Assignment, escalation, resolution and SLA alerts cannot be turned off.</value></data>
   <data name="Siempre verás tus avisos en la campana de la aplicación. Aquí eliges qué más quieres recibir." xml:space="preserve"><value>You always see your alerts under the bell in the application. Here you choose what else to receive.</value></data>
   <data name="Recibir también cada notificación por correo ({0})" xml:space="preserve"><value>Also send me each notification by e-mail ({0})</value></data>
-  <data name="Avisarme cuando alguien comente en mis tickets" xml:space="preserve"><value>Notify me when someone comments on my tickets</value></data>
   <data name="Preferencias guardadas." xml:space="preserve"><value>Preferences saved.</value></data>
   <data name="Cómo se está atendiendo en el período que elijas." xml:space="preserve"><value>How support is doing in the period you choose.</value></data>
   <data name="Esta sección es solo para supervisores (SPOC y administradores)." xml:space="preserve"><value>This section is for supervisors only (SPOC and administrators).</value></data>
@@ -684,4 +682,16 @@
   <data name="Tendencia por día" xml:space="preserve"><value>Trend by day</value></data>
   <data name="Tendencia por semana" xml:space="preserve"><value>Trend by week</value></data>
   <data name="La primera y la última semana pueden estar incompletas." xml:space="preserve"><value>The first and last weeks may be incomplete.</value></data>
+  <data name="Aviso" xml:space="preserve"><value>Notice</value></data>
+  <data name="En la aplicación" xml:space="preserve"><value>In the app</value></data>
+  <data name="Por correo" xml:space="preserve"><value>By e-mail</value></data>
+  <data name="{0} (en la aplicación)" xml:space="preserve"><value>{0} (in the app)</value></data>
+  <data name="{0} (por correo)" xml:space="preserve"><value>{0} (by e-mail)</value></data>
+  <data name="Te asignan un ticket" xml:space="preserve"><value>A ticket is assigned to you</value></data>
+  <data name="Escalan un ticket a tu cargo" xml:space="preserve"><value>A ticket is escalated to you</value></data>
+  <data name="Se vence un plazo (SLA o primera respuesta)" xml:space="preserve"><value>A deadline passes (SLA or first response)</value></data>
+  <data name="Resuelven un ticket que abriste" xml:space="preserve"><value>A ticket you opened is resolved</value></data>
+  <data name="Comentan en tus tickets" xml:space="preserve"><value>Someone comments on your tickets</value></data>
+  <data name="Un ticket forma parte de un problema recurrente" xml:space="preserve"><value>A ticket is part of a recurring problem</value></data>
+  <data name="Los avisos de asignación, escalamiento y plazos vencidos siempre se muestran en la aplicación; su copia por correo sí se puede quitar." xml:space="preserve"><value>Assignment, escalation and missed-deadline notices always show in the app; only their e-mail copy can be turned off.</value></data>
 </root>

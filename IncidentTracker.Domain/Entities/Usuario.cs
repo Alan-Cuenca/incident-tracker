@@ -1,3 +1,5 @@
+using IncidentTracker.Domain.Enums;
+
 namespace IncidentTracker.Domain.Entities;
 
 public class Usuario
@@ -16,8 +18,18 @@ public class Usuario
     public DateTime? UltimaAsignacion { get; set; } // Para Round Robin
     /// <summary>Also e-mail the user's notifications (when the server has e-mail configured).</summary>
     public bool NotificarPorCorreo { get; set; } = true;
-    /// <summary>Notify the user about new comments on their tickets.</summary>
-    public bool NotificarComentarios { get; set; } = true;
+    /// <summary>Kinds of notice the user switched off in the application (only the optional ones can be).</summary>
+    public CategoriaNotificacion SinAviso { get; set; }
+    /// <summary>Kinds of notice the user does not want a copy of by e-mail.</summary>
+    public CategoriaNotificacion SinCorreo { get; set; }
+
+    /// <summary>Whether a notice of this kind is shown to the user in the application.</summary>
+    public bool QuiereAviso(CategoriaNotificacion categoria) =>
+        CategoriasNotificacion.Obligatorias.HasFlag(categoria) || !SinAviso.HasFlag(categoria);
+
+    /// <summary>Whether a notice of this kind is also e-mailed to the user.</summary>
+    public bool QuiereCorreo(CategoriaNotificacion categoria) =>
+        NotificarPorCorreo && !SinCorreo.HasFlag(categoria);
     
     // Relaciones
     public List<UsuarioRol> UsuarioRoles { get; set; } = new();

@@ -137,22 +137,43 @@ public class ExtrasTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task NotificationPreferences_ArePersisted()
+    public async Task NotificationPreferences_ArePersistedPerKind()
     {
         var usuario = await app.NewPersonAsync();
         await usuario.LoginDemoAsync("usuario");
         await usuario.OpenAsync("/preferencias");
-        await Expect(usuario.GetByLabel("Avisarme cuando alguien comente", new() { Exact = false })).ToBeCheckedAsync();
+        var comentariosEnApp = usuario.GetByLabel("Comentan en tus tickets (en la aplicación)");
+        var comentariosPorCorreo = usuario.GetByLabel("Comentan en tus tickets (por correo)");
+        await Expect(comentariosEnApp).ToBeCheckedAsync();
+        await Expect(comentariosPorCorreo).ToBeCheckedAsync();
 
-        await usuario.GetByLabel("Recibir también cada notificación por correo").UncheckAsync();
-        await usuario.GetByLabel("Avisarme cuando alguien comente").UncheckAsync();
+        // What somebody has to act on cannot be hidden in the app, but its e-mail copy can be dropped.
+        var asignacionEnApp = usuario.GetByLabel("Te asignan un ticket (en la aplicación)");
+        await Expect(asignacionEnApp).ToBeCheckedAsync();
+        await Expect(asignacionEnApp).ToBeDisabledAsync();
+        await Expect(usuario.GetByLabel("Te asignan un ticket (por correo)")).ToBeEnabledAsync();
+
+        await comentariosEnApp.UncheckAsync();
+        await usuario.GetByLabel("Resuelven un ticket que abriste (por correo)").UncheckAsync();
         await usuario.ClickUntilAsync(
             usuario.GetByRole(AriaRole.Button, new() { Name = "Guardar" }),
             () => Expect(usuario.GetByText("Preferencias guardadas.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
 
         await usuario.OpenAsync("/preferencias");
+        await Expect(usuario.GetByLabel("Comentan en tus tickets (en la aplicación)")).Not.ToBeCheckedAsync();
+        await Expect(usuario.GetByLabel("Comentan en tus tickets (por correo)")).ToBeCheckedAsync();
+        await Expect(usuario.GetByLabel("Resuelven un ticket que abriste (por correo)")).Not.ToBeCheckedAsync();
+        await Expect(usuario.GetByLabel("Resuelven un ticket que abriste (en la aplicación)")).ToBeCheckedAsync();
+
+        // Without e-mail at all, the per-kind e-mail boxes have nothing to choose.
+        await usuario.GetByLabel("Recibir también cada notificación por correo").UncheckAsync();
+        await Expect(usuario.GetByLabel("Comentan en tus tickets (por correo)")).ToBeDisabledAsync();
+        await usuario.ClickUntilAsync(
+            usuario.GetByRole(AriaRole.Button, new() { Name = "Guardar" }),
+            () => Expect(usuario.GetByText("Preferencias guardadas.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await usuario.OpenAsync("/preferencias");
         await Expect(usuario.GetByLabel("Recibir también cada notificación por correo")).Not.ToBeCheckedAsync();
-        await Expect(usuario.GetByLabel("Avisarme cuando alguien comente")).Not.ToBeCheckedAsync();
+        await Expect(usuario.GetByLabel("Resuelven un ticket que abriste (por correo)")).ToBeDisabledAsync();
     }
 
     [E2EFact]

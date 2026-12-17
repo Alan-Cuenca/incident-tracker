@@ -548,11 +548,14 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<bool>("NotificarComentarios")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("NotificarPorCorreo")
                         .HasColumnType("bit");
+
+                    b.Property<int>("SinAviso")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SinCorreo")
+                        .HasColumnType("int");
 
                     b.Property<string>("Telefono")
                         .HasMaxLength(30)
