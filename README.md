@@ -77,8 +77,9 @@ interfaces in `Domain`, implemented in `Infrastructure`.
 
 The pages run on the server (Blazor Server interactivity) and call the application services directly, so
 there is no separate API. Each page operation runs in its own DI scope (and its own `DbContext`), see
-`ScopedServiceRunner`. Live notifications are an in-memory fan-out to the open circuits (`UserNotificationHub`),
-so they reach users connected to the same server instance; several instances would need a shared backplane.
+`ScopedServiceRunner`. Live notifications are an in-memory fan-out to the open circuits (`UserNotificationHub`);
+each instance also looks in the database every few seconds for the ones another instance created
+(`SincronizadorDeAvisos`), so several instances can run side by side (see *Several instances*).
 
 ## Getting started
 
@@ -177,6 +178,8 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Identity:AllowRegistration` | `true` | Whether anybody can create their own account |
 | `Security:AccountRequestsPerMinute` | `30` | Account form submissions accepted from one address each minute |
 | `DataProtection:KeysPath` | empty | Folder for the keys behind cookies; the compose file uses a volume |
+| `Realtime:PollSeconds` | `3` | How often each instance looks for notifications created by other instances; `0` turns it off (fine with a single instance) |
+| `DataProtection:Store` | empty | `Database` keeps the cookie keys in the database, shared by all instances (otherwise a folder, see `KeysPath`) |
 | `Storage:Provider` | `Database` (`Folder` in the server compose file) | Where attachment bytes live: in their row (`Database`), as files in `Storage:Path` (`Folder`) or in a bucket (`S3`) |
 | `Storage:S3:Bucket`, `Prefix`, `Region` (`us-east-1`) | empty | The bucket (it must exist), an optional folder inside it, and the AWS region |
 | `Storage:S3:Endpoint` | empty (AWS) | Address of an S3-compatible service; the bucket is then addressed by path unless `ForcePathStyle` says otherwise |
@@ -212,6 +215,34 @@ and the `SMTP_*` values of a mail provider (without them there are no notificati
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
+
+### Several instances
+
+To run more than one copy of the app (for capacity, or to replace one without a gap), add the cluster file:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.cluster.yml up -d --build
+```
+
+`WEB_REPLICAS` in `.env` sets how many (2 by default); change it and run the same command again. What changes:
+
+- **Sessions stay on one copy.** The pages are live (Blazor keeps each session in the memory of one instance), so the
+  proxy (`deploy/Caddyfile.cluster`) pins each visitor to a copy with a cookie, and finds the copies again every few
+  seconds. If a copy goes away its users' pages reconnect by reloading.
+- **Cookies work on every copy.** The keys behind them (`DataProtection:Store=Database`) live in the database, so there is no
+  shared folder to mount. Switching to this signs everybody out once.
+- **Live notices cross copies** through the database: each copy looks for new notifications every `Realtime:PollSeconds`
+  (3 by default), so a notice made on one copy reaches users connected to another within a few seconds. No Redis or Azure
+  SignalR is needed: Blazor's own sessions cannot use a backplane anyway, and this is the only thing the copies had to tell each other.
+- **One copy at a time runs the SLA checks** and, when several start together, one migrates and seeds the database while the
+  rest wait (an application lock of SQL Server; the database must already exist, which the server setup guarantees).
+- **Not shared:** the limit on account forms (`Security:AccountRequestsPerMinute`) counts per copy, and the e-mail queue is
+  per copy (a mail waiting in one that crashes is lost, as with a single instance). With the `Folder` storage all copies
+  must see the same folder; `Database` and `S3` need nothing.
+
+Tested with two real copies on one database (sign-in on one accepted by the other, one set of keys, a notice made on
+one appearing live on the other, both started together on an empty database) and with two containers started together.
+**Not tested:** the proxy file, because Caddy was not downloaded; check it with `caddy validate` before relying on it.
 
 ### Virus scan
 
@@ -290,7 +321,8 @@ If the backup has a matching `.files.tar.gz` the attachment files are put back t
 - [x] Reports: tickets per service / agent, SLA compliance, mean time to resolve.
 - [x] Browser-level (end-to-end) tests of the Blazor pages.
 - [x] Docker image and compose file, CI for build, tests, image and browser tests.
-- [ ] Hosted deployment (a public environment) and a backplane (Redis / Azure SignalR) to run several instances.
+- [x] Several instances side by side: sticky sessions at the proxy, shared cookie keys, notices across instances, one SLA monitor.
+- [ ] Hosted deployment (a public environment): needs a server, a domain and an SMTP service.
 - [x] Attachments can live in a folder (a volume or a share) instead of the database, with backup and restore.
 - [x] S3-compatible object storage for attachments.
 - [x] Attachments on comments, and an optional ClamAV virus scan for every upload.

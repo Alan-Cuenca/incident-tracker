@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IComentarioRepository, ComentarioRepository>();
         services.AddScoped<IAdjuntoRepository, AdjuntoRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddSingleton<IBloqueoDistribuido>(new BloqueoEnSqlServer(connectionString));
 
         // E-mail: the queue is what the application uses; the web app runs the worker that drains it.
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));

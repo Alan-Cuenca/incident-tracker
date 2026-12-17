@@ -1,0 +1,16 @@
+# Several copies of the app behind the proxy, on top of the server setup:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.cluster.yml up -d --build
+# WEB_REPLICAS (default 2) sets how many; change it and run the same command again to scale.
+# They share the database, so that is where the cookie keys live too (no shared folder). Live notices reach every copy
+# through the database, one of them runs the SLA checks at a time, and on start one of them migrates while the rest wait.
+
+services:
+  web:
+    deploy:
+      replicas: ${WEB_REPLICAS:-2}
+    environment:
+      DataProtection__Store: Database
+
+  proxy:
+    volumes:
+      - ./deploy/Caddyfile.cluster:/etc/caddy/Caddyfile:ro

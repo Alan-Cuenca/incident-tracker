@@ -19,6 +19,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ComentarioTicket> ComentariosTicket => Set<ComentarioTicket>();
     public DbSet<CalificacionArticulo> CalificacionesArticulo => Set<CalificacionArticulo>();
     public DbSet<AdjuntoTicket> AdjuntosTicket => Set<AdjuntoTicket>();
+    public DbSet<ClaveDeProteccion> ClavesProteccion => Set<ClaveDeProteccion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

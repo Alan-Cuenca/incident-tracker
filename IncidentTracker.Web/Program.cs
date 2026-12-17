@@ -93,6 +93,7 @@ public class Program
         builder.Services.AddScoped<ScopedServiceRunner>();
         builder.Services.AddScoped<AltaDeCuentas>();
         builder.Services.AddHostedService<SlaMonitorService>();
+        builder.Services.AddHostedService<SondeoDeAvisosService>();
 
         var app = builder.Build();
 
@@ -101,7 +102,23 @@ public class Program
         if (migrate)
         {
             await using var scope = app.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(applyMigrations: true);
+
+            // Instances started together must not migrate and seed at the same time: the first one does it, the others
+            // wait and find it done. If the database does not exist yet there is nothing to lock (the first start).
+            IAsyncDisposable? candado = null;
+            try
+            {
+                candado = await scope.ServiceProvider.GetRequiredService<IBloqueoDistribuido>().AdquirirAsync("migraciones", TimeSpan.FromMinutes(5));
+                if (candado is null)
+                    app.Logger.LogWarning("Another instance has been migrating the database for over 5 minutes; going on without waiting");
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException)
+            {
+                app.Logger.LogInformation("The migration lock is not available yet ({Mensaje}); the database is probably new", ex.Message);
+            }
+
+            await using (candado)
+                await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(applyMigrations: true);
         }
 
         // The external file store (if any) is checked now, so a wrong folder fails at startup and not at the first upload.

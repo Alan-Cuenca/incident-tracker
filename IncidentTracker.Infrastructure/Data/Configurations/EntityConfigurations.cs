@@ -200,3 +200,13 @@ internal sealed class AdjuntoTicketConfiguration : IEntityTypeConfiguration<Adju
         b.HasIndex(a => a.ComentarioId);
     }
 }
+
+internal sealed class ClaveDeProteccionConfiguration : IEntityTypeConfiguration<ClaveDeProteccion>
+{
+    public void Configure(EntityTypeBuilder<ClaveDeProteccion> b)
+    {
+        b.ToTable("ClavesProteccion");
+        b.Property(c => c.NombreAmigable).HasMaxLength(200).IsRequired();
+        b.Property(c => c.Xml).IsRequired();
+    }
+}

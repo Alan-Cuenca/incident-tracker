@@ -25,6 +25,13 @@ public class NotificacionRepository(ApplicationDbContext db) : INotificacionRepo
             .AsNoTracking().ToListAsync();
     }
 
+    public async Task<int> UltimoIdAsync() => await db.Notificaciones.MaxAsync(n => (int?)n.Id) ?? 0;
+
+    public async Task<IReadOnlyList<(int Id, int UsuarioId)>> GetRecientesAsync(int desdeId) =>
+        (await db.Notificaciones.AsNoTracking().Where(n => n.Id > desdeId)
+            .Select(n => new { n.Id, n.UsuarioId }).ToListAsync())
+        .Select(n => (n.Id, n.UsuarioId)).ToList();
+
     public Task<int> ContarNoLeidasAsync(int usuarioId) =>
         db.Notificaciones.CountAsync(n => n.UsuarioId == usuarioId && !n.Leida);
 

@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using static IncidentTracker.Web.Textos;
 
@@ -63,6 +64,15 @@ public static class Seguridad
     /// </summary>
     public static void AddClavesPersistentes(this IServiceCollection services, IConfiguration configuration)
     {
+        // "Database": the keys live in the database, shared by every instance. Otherwise in a folder, if there is one.
+        if (string.Equals(configuration["DataProtection:Store"], "Database", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddDataProtection().SetApplicationName("IncidentTracker");
+            services.AddOptions<KeyManagementOptions>().Configure<IServiceScopeFactory>(
+                (opciones, scopes) => opciones.XmlRepository = new Services.RepositorioDeClavesEnBaseDeDatos(scopes));
+            return;
+        }
+
         var ruta = configuration["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(ruta))
             services.AddDataProtection()

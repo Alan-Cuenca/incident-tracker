@@ -18,6 +18,8 @@ public sealed class AppFixture : IAsyncLifetime
     public const string Dominio = "incidenttracker.test"; // the seed's demo accounts: usuario@…, tecnico1@…, experto@…, spoc@…
 
     private Process? _app;
+    private Process? _segunda;
+    private string? _connectionString;
     private string? _dbName;
     private string? _masterConnection;
     private readonly List<string> _log = new();
@@ -25,7 +27,14 @@ public sealed class AppFixture : IAsyncLifetime
     /// <summary>Settings for an app of its own, on top of the shared ones. Set before InitializeAsync.</summary>
     public Dictionary<string, string> Settings { get; } = new();
 
+    /// <summary>Start a second copy of the app on the same database, together with the first one. Set before InitializeAsync.</summary>
+    public bool ConSegundaInstancia { get; set; }
+    /// <summary>Create the (empty) database before the app starts, as the server setup does; otherwise the app creates it.</summary>
+    public bool CrearBaseDeDatosVacia { get; set; }
+    /// <summary>Connection string of the database of this run.</summary>
+    public string ConnectionString => _connectionString ?? "";
     public string BaseUrl { get; private set; } = "";
+    public string SegundaUrl { get; private set; } = "";
     public IPlaywright? Playwright { get; private set; }
     public IBrowser? Browser { get; private set; }
 
@@ -40,10 +49,26 @@ public sealed class AppFixture : IAsyncLifetime
         _dbName = $"IncidentTrackerE2E_{Guid.NewGuid():N}";
         builder.InitialCatalog = _dbName;
 
-        var port = LibrePuerto();
-        BaseUrl = $"http://127.0.0.1:{port}";
-        StartApp(builder.ConnectionString, BaseUrl);
-        await WaitUntilReadyAsync();
+        _connectionString = builder.ConnectionString;
+        if (CrearBaseDeDatosVacia)
+        {
+            await using var conn = new SqlConnection(_masterConnection);
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"CREATE DATABASE [{_dbName}]";
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        BaseUrl = $"http://127.0.0.1:{LibrePuerto()}";
+        _app = StartApp(_connectionString, BaseUrl);
+        if (ConSegundaInstancia)
+        {
+            SegundaUrl = $"http://127.0.0.1:{LibrePuerto()}";
+            _segunda = StartApp(_connectionString, SegundaUrl);
+        }
+        await WaitUntilReadyAsync(_app, BaseUrl);
+        if (_segunda is not null)
+            await WaitUntilReadyAsync(_segunda, SegundaUrl);
 
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         Browser = await Playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
@@ -54,7 +79,7 @@ public sealed class AppFixture : IAsyncLifetime
         });
     }
 
-    private void StartApp(string connectionString, string url)
+    private Process StartApp(string connectionString, string url)
     {
         var projectDir = Path.Combine(SolutionRoot(), "IncidentTracker.Web");
         var config = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name; // bin/<Configuration>/net8.0/
@@ -83,24 +108,25 @@ public sealed class AppFixture : IAsyncLifetime
         foreach (var (clave, valor) in Settings)
             psi.Environment[clave] = valor;
 
-        _app = Process.Start(psi)!;
-        _app.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (_log) _log.Add(e.Data); };
-        _app.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (_log) _log.Add(e.Data); };
-        _app.BeginOutputReadLine();
-        _app.BeginErrorReadLine();
+        var proceso = Process.Start(psi)!;
+        proceso.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (_log) _log.Add($"[{url}] {e.Data}"); };
+        proceso.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (_log) _log.Add($"[{url}] {e.Data}"); };
+        proceso.BeginOutputReadLine();
+        proceso.BeginErrorReadLine();
+        return proceso;
     }
 
-    private async Task WaitUntilReadyAsync()
+    private async Task WaitUntilReadyAsync(Process app, string baseUrl)
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
         var limite = DateTime.UtcNow.AddSeconds(120);
         while (DateTime.UtcNow < limite)
         {
-            if (_app!.HasExited)
+            if (app.HasExited)
                 throw new InvalidOperationException("The web app stopped during startup:\n" + Log());
             try
             {
-                using var r = await http.GetAsync(BaseUrl);
+                using var r = await http.GetAsync(baseUrl);
                 if (r.IsSuccessStatusCode)
                     return;
             }
@@ -121,12 +147,15 @@ public sealed class AppFixture : IAsyncLifetime
         if (Browser is not null) await Browser.CloseAsync();
         Playwright?.Dispose();
 
-        if (_app is { HasExited: false })
+        foreach (var proceso in new[] { _app, _segunda })
         {
-            _app.Kill(entireProcessTree: true);
-            await _app.WaitForExitAsync();
+            if (proceso is { HasExited: false })
+            {
+                proceso.Kill(entireProcessTree: true);
+                await proceso.WaitForExitAsync();
+            }
+            proceso?.Dispose();
         }
-        _app?.Dispose();
 
         if (_dbName is not null && _masterConnection is not null)
         {

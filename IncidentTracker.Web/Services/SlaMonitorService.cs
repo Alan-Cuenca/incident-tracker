@@ -8,6 +8,7 @@ namespace IncidentTracker.Web.Services;
 /// </summary>
 public sealed class SlaMonitorService(
     IServiceScopeFactory scopeFactory,
+    IBloqueoDistribuido bloqueos,
     IConfiguration configuration,
     ILogger<SlaMonitorService> logger) : BackgroundService
 {
@@ -27,6 +28,14 @@ public sealed class SlaMonitorService(
     {
         try
         {
+            // With several instances only one runs the checks at a time; the others skip this round.
+            await using var candado = await bloqueos.AdquirirAsync("sla-monitor", TimeSpan.Zero, ct);
+            if (candado is null)
+            {
+                logger.LogDebug("Another instance is running the SLA monitor");
+                return;
+            }
+
             // Fresh scope (own DbContext) per run; a failure is logged and the next run tries again.
             await using var scope = scopeFactory.CreateAsyncScope();
             var tickets = scope.ServiceProvider.GetRequiredService<ITicketService>();

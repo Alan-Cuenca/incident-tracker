@@ -1,0 +1,16 @@
+# HTTPS in front of several copies of the app (docker-compose.cluster.yml).
+# The pages are live (Blazor keeps each session in the memory of one copy), so a visitor must keep reaching the same
+# copy: the "lb" cookie pins them to it. The list of copies is looked up again every few seconds, so scaling up or
+# down, or replacing one, needs no restart; a copy that does not answer is left alone for a while.
+{$DOMAIN} {
+	reverse_proxy {
+		dynamic a {
+			name web
+			port 8080
+			refresh 5s
+		}
+		lb_policy cookie
+		lb_try_duration 5s
+		fail_duration 10s
+	}
+}
