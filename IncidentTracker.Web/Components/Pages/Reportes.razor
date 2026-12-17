@@ -38,6 +38,12 @@ else
         <div class="col-auto">
             <button class="btn btn-primary" disabled="@ocupado" @onclick="GenerarAsync">@T("Generar")</button>
         </div>
+        @if (reporte is not null && rutaCsv is not null)
+        {
+            <div class="col-auto ms-md-auto">
+                <a class="btn btn-outline-secondary" href="@rutaCsv" download>@T("Exportar CSV")</a>
+            </div>
+        }
     </div>
 
     @if (error is not null)
@@ -99,6 +105,8 @@ else
     private bool cargando = true;
     private bool ocupado;
     private string? error;
+    /// <summary>The download for the period on screen, not for what is typed in the date boxes.</summary>
+    private string? rutaCsv;
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,9 +124,9 @@ else
         {
             var actor = yo!;
             // The dates are the server's local days; the tickets are stored in UTC.
-            var inicio = DateTime.SpecifyKind(desde.Date, DateTimeKind.Local).ToUniversalTime();
-            var fin = DateTime.SpecifyKind(hasta.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+            var (inicio, fin) = ExportarReporte.Periodo(desde, hasta);
             reporte = await Svc.RunAsync<IReporteService, ReporteDto>(s => s.GenerarAsync(actor, inicio, fin));
+            rutaCsv = ExportarReporte.Ruta(desde, hasta);
         }
         catch (DomainException ex)
         {

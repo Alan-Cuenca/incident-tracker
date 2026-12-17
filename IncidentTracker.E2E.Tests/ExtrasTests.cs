@@ -183,6 +183,36 @@ public class ExtrasTests(AppFixture app)
     }
 
     [E2EFact]
+    public async Task TheReportCanBeDownloadedAsCsv_ButNotByWhoCannotSeeIt()
+    {
+        var spoc = await app.NewPersonAsync();
+        await spoc.LoginDemoAsync("spoc");
+        await spoc.OpenAsync("/reportes");
+        await Expect(spoc.Locator("#r-total")).Not.ToHaveTextAsync("0");
+
+        var descarga = await spoc.RunAndWaitForDownloadAsync(
+            () => spoc.GetByRole(AriaRole.Link, new() { Name = "Exportar CSV" }).ClickAsync());
+        Assert.EndsWith(".csv", descarga.SuggestedFilename);
+        var contenido = await File.ReadAllBytesAsync(await descarga.PathAsync() ?? throw new InvalidOperationException("No file"));
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, contenido[..3]); // Excel needs the mark to read the accents
+        var csv = Encoding.UTF8.GetString(contenido, 3, contenido.Length - 3);
+        Assert.StartsWith("Grupo;Nombre;Total;", csv);
+        Assert.Contains("General;Todos los tickets;", csv);
+        Assert.Contains("Servicio;Red e Internet;", csv);
+
+        // A requester has no access to reports, and neither to their file.
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        var respuesta = await usuario.Context.APIRequest.GetAsync("reportes/exportar?desde=2020-01-01&hasta=2030-01-01");
+        Assert.Equal(403, respuesta.Status);
+
+        // Nor does somebody who has not signed in.
+        var anonimo = await app.NewPersonAsync();
+        var sinSesion = await anonimo.Context.APIRequest.GetAsync("reportes/exportar?desde=2020-01-01&hasta=2030-01-01", new() { MaxRedirects = 0 });
+        Assert.NotEqual(200, sinSesion.Status);
+    }
+
+    [E2EFact]
     public async Task WaitingForTheRequester_StopsTheSlaClock_AndResumingStartsItAgain()
     {
         var usuario = await app.NewPersonAsync();

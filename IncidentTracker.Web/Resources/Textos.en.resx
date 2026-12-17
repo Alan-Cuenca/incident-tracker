@@ -663,4 +663,12 @@
   <data name="Mínimo {0} caracteres, con mayúscula, minúscula, número y símbolo. La persona puede cambiarla en su perfil." xml:space="preserve"><value>At least {0} characters, with an upper-case letter, a lower-case letter, a number and a symbol. The person can change it in their profile.</value></data>
   <data name="Crear usuario" xml:space="preserve"><value>Create user</value></data>
   <data name="Usuario creado. Ya puedes asignarle un rol." xml:space="preserve"><value>User created. You can now give them a role.</value></data>
+  <data name="Exportar CSV" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Grupo" xml:space="preserve"><value>Group</value></data>
+  <data name="Resolución media (h)" xml:space="preserve"><value>Average resolution (h)</value></data>
+  <data name="Cancelados" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Cumplimiento del SLA (%)" xml:space="preserve"><value>SLA compliance (%)</value></data>
+  <data name="Primera respuesta media (h)" xml:space="preserve"><value>Average first response (h)</value></data>
+  <data name="General" xml:space="preserve"><value>Overall</value></data>
+  <data name="Todos los tickets" xml:space="preserve"><value>All tickets</value></data>
 </root>

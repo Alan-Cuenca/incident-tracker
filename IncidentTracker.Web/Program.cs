@@ -9,6 +9,7 @@ using IncidentTracker.Infrastructure.Seeding;
 using IncidentTracker.Web.Components;
 using IncidentTracker.Web.Components.Account;
 using IncidentTracker.Web.Services;
+using IncidentTracker.Domain.Exceptions;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -159,6 +160,33 @@ public class Program
 
             http.Response.Headers.XContentTypeOptions = "nosniff";
             return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
+        }).RequireAuthorization();
+
+        // Report download (CSV). Same rule as the page: supervisors only.
+        app.MapGet("/reportes/exportar", async (
+            DateOnly desde, DateOnly hasta, ClaimsPrincipal user, HttpContext http,
+            IUsuarioService usuarios, IReporteService reportes) =>
+        {
+            var identityId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            var actor = identityId is null ? null : await usuarios.GetByIdentityUserIdAsync(identityId);
+            if (actor is not { EsActivo: true })
+                return Results.NotFound();
+
+            try
+            {
+                var (inicio, fin) = ExportarReporte.Periodo(desde.ToDateTime(TimeOnly.MinValue), hasta.ToDateTime(TimeOnly.MinValue));
+                var reporte = await reportes.GenerarAsync(actor, inicio, fin);
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.File(ExportarReporte.Csv(reporte), "text/csv; charset=utf-8", ExportarReporte.NombreDeArchivo(desde, hasta));
+            }
+            catch (AccesoDenegadoException)
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+            catch (DomainException ex)
+            {
+                return Results.BadRequest(ex.Message);
+            }
         }).RequireAuthorization();
 
         await app.RunAsync();
