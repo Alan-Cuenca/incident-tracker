@@ -694,4 +694,13 @@
   <data name="Comentan en tus tickets" xml:space="preserve"><value>Someone comments on your tickets</value></data>
   <data name="Un ticket forma parte de un problema recurrente" xml:space="preserve"><value>A ticket is part of a recurring problem</value></data>
   <data name="Los avisos de asignación, escalamiento y plazos vencidos siempre se muestran en la aplicación; su copia por correo sí se puede quitar." xml:space="preserve"><value>Assignment, escalation and missed-deadline notices always show in the app; only their e-mail copy can be turned off.</value></data>
+  <data name="Adjuntar archivos al comentario" xml:space="preserve"><value>Attach files to the comment</value></data>
+  <data name="Hasta {0} archivos de {1} MB cada uno." xml:space="preserve"><value>Up to {0} files of {1} MB each.</value></data>
+  <data name="Se enviarán con el comentario:" xml:space="preserve"><value>They will be sent with the comment:</value></data>
+  <data name="en un comentario" xml:space="preserve"><value>in a comment</value></data>
+  <data name="Un comentario admite hasta {0} archivos" xml:space="preserve"><value>A comment takes up to {0} files</value></data>
+  <data name="Comentario agregado con {0} archivo(s)" xml:space="preserve"><value>Comment added with {0} file(s)</value></data>
+  <data name="Nota interna agregada con {0} archivo(s)" xml:space="preserve"><value>Internal note added with {0} file(s)</value></data>
+  <data name="El archivo «{0}» contiene un virus ({1}) y no se guardó" xml:space="preserve"><value>The file “{0}” contains a virus ({1}) and was not saved</value></data>
+  <data name="No se pudo analizar el archivo. Inténtalo de nuevo más tarde" xml:space="preserve"><value>The file could not be scanned. Try again later</value></data>
 </root>

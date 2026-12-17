@@ -73,7 +73,7 @@ public sealed class AdjuntosYCalificacionesTests : IDisposable
             Assert.Equal("image/png", archivo.TipoContenido);
 
             // The list query never reads the bytes.
-            var meta = (await new AdjuntoRepository(db).GetByTicketAsync(ticketId)).Single();
+            var meta = (await new AdjuntoRepository(db).GetByTicketAsync(ticketId, true)).Single();
             Assert.Empty(meta.Contenido);
         }
 
@@ -81,6 +81,79 @@ public sealed class AdjuntosYCalificacionesTests : IDisposable
         {
             var historial = db.HistorialTickets.Where(h => h.TicketId == ticketId).Select(h => h.Descripcion).ToList();
             Assert.Contains("Adjunto agregado: captura.png", historial);
+        }
+    }
+
+    [Fact]
+    public async Task CommentFiles_FollowTheirComment_HideInternalNotesFromTheRequester_AndGoWithTheTicket()
+    {
+        var (solicitante, _, tecnico, catalogo) = Escenario();
+        int ticketId;
+        using (var db = _testDb.NewContext())
+            ticketId = _testDb.AddTicket(db, db.Usuarios.Find(solicitante)!, db.CatalogosServicio.Find(catalogo)!).Id;
+
+        (ComentarioService Comentarios, AdjuntoService Adjuntos) Servicios(ApplicationDbContext db)
+        {
+            var tickets = new TicketRepository(db);
+            var notificaciones = new NotificationService(
+                new NotificacionRepository(db), tickets, new UsuarioRepository(db), new RolRepository(db), NullLogger<NotificationService>.Instance);
+            var uow = new EfUnitOfWork(db);
+            return (new ComentarioService(new ComentarioRepository(db), tickets, notificaciones, uow, new AdjuntoRepository(db)),
+                    new AdjuntoService(new AdjuntoRepository(db), tickets, uow));
+        }
+
+        UsuarioDto Actor(ApplicationDbContext db, int id) => new UsuarioRepository(db).GetByIdAsync(id).Result!.ToDto();
+
+        // The requester comments with a screenshot; support leaves an internal note with a log.
+        using (var db = _testDb.NewContext())
+            await Servicios(db).Comentarios.AgregarAsync(ticketId, solicitante, "Mira la captura", false, [new("captura.png", Png)]);
+        using (var db = _testDb.NewContext())
+            await Servicios(db).Comentarios.AgregarAsync(ticketId, tecnico, "Log del servidor", true, [new("servidor.log", [65, 66, 67])]);
+
+        int publico, interno;
+        using (var db = _testDb.NewContext())
+        {
+            var (_, adjuntos) = Servicios(db);
+            var delSolicitante = (await adjuntos.ListarAsync(Actor(db, solicitante), ticketId)).ToList();
+            var deSoporte = (await adjuntos.ListarAsync(Actor(db, tecnico), ticketId)).ToList();
+
+            Assert.Equal(new[] { "captura.png" }, delSolicitante.Select(a => a.NombreArchivo));
+            Assert.Equal(new[] { "captura.png", "servidor.log" }, deSoporte.Select(a => a.NombreArchivo));
+            Assert.All(deSoporte, a => Assert.NotNull(a.ComentarioId));
+            publico = deSoporte.Single(a => a.NombreArchivo == "captura.png").Id;
+            interno = deSoporte.Single(a => a.NombreArchivo == "servidor.log").Id;
+
+            // The download follows the same rule, and the file is deleted only by someone who can see it.
+            Assert.NotNull(await adjuntos.DescargarAsync(Actor(db, solicitante), ticketId, publico));
+            Assert.Null(await adjuntos.DescargarAsync(Actor(db, solicitante), ticketId, interno));
+            Assert.Equal([65, 66, 67], (await adjuntos.DescargarAsync(Actor(db, tecnico), ticketId, interno))!.Contenido);
+            await Assert.ThrowsAsync<DomainException>(() => adjuntos.EliminarAsync(Actor(db, solicitante), ticketId, interno));
+        }
+
+        // A refused file leaves neither the comment nor the other files behind.
+        using (var db = _testDb.NewContext())
+        {
+            await Assert.ThrowsAsync<DomainException>(() => Servicios(db).Comentarios.AgregarAsync(
+                ticketId, solicitante, "No se guarda", false, [new("bien.png", Png), new("falso.png", [1, 2, 3])]));
+        }
+        using (var db = _testDb.NewContext())
+        {
+            Assert.Equal(2, db.ComentariosTicket.Count(c => c.TicketId == ticketId));
+            Assert.Equal(2, db.AdjuntosTicket.Count(a => a.TicketId == ticketId));
+            Assert.Contains("Comentario agregado con 1 archivo(s)", db.HistorialTickets.Where(h => h.TicketId == ticketId).Select(h => h.Descripcion));
+            Assert.Contains("Nota interna agregada con 1 archivo(s)", db.HistorialTickets.Where(h => h.TicketId == ticketId).Select(h => h.Descripcion));
+        }
+
+        // Deleting the ticket takes its comments and their files with it.
+        using (var db = _testDb.NewContext())
+        {
+            db.Tickets.Remove(db.Tickets.Find(ticketId)!);
+            db.SaveChanges();
+        }
+        using (var db = _testDb.NewContext())
+        {
+            Assert.Empty(db.ComentariosTicket.Where(c => c.TicketId == ticketId));
+            Assert.Empty(db.AdjuntosTicket.Where(a => a.TicketId == ticketId));
         }
     }
 
@@ -310,5 +383,76 @@ public sealed class AdjuntosYCalificacionesTests : IDisposable
         Assert.Contains(reporte.PorAgente, f => f.Nombre.StartsWith("Tomas"));
         Assert.Single(reporte.PorServicio);
         Assert.NotEqual(fuera, dentro);
+    }
+
+    // ---------- External file store ----------
+
+    [Fact]
+    public async Task Store_FilesGoToTheFolder_AreDownloadedFromIt_AndExistingOnesCanBeMoved()
+    {
+        var (solicitante, _, _, catalogo) = Escenario();
+        int ticketId;
+        using (var db = _testDb.NewContext())
+            ticketId = _testDb.AddTicket(db, db.Usuarios.Find(solicitante)!, db.CatalogosServicio.Find(catalogo)!).Id;
+        UsuarioDto actor;
+        using (var db = _testDb.NewContext())
+            actor = new UsuarioRepository(db).GetByIdAsync(solicitante).Result!.ToDto();
+
+        var carpeta = Directory.CreateTempSubdirectory("it-almacen-");
+        try
+        {
+            var almacen = new Almacenamiento.AlmacenEnCarpeta(
+                Microsoft.Extensions.Options.Options.Create(new Almacenamiento.AlmacenOptions { Provider = "Folder", Path = carpeta.FullName }),
+                NullLogger<Almacenamiento.AlmacenEnCarpeta>.Instance);
+            AdjuntoService Servicio(ApplicationDbContext db, bool conAlmacen) =>
+                new(new AdjuntoRepository(db), new TicketRepository(db), new EfUnitOfWork(db), null, conAlmacen ? almacen : null);
+
+            // One file from before the store existed, in the database; one uploaded with the store on.
+            int antiguo, nuevo;
+            using (var db = _testDb.NewContext())
+                antiguo = (await Servicio(db, false).SubirAsync(actor, ticketId, "antiguo.png", new MemoryStream(Png))).Id;
+            using (var db = _testDb.NewContext())
+                nuevo = (await Servicio(db, true).SubirAsync(actor, ticketId, "nuevo.png", new MemoryStream(Png))).Id;
+
+            using (var db = _testDb.NewContext())
+            {
+                var fila = db.AdjuntosTicket.Single(a => a.Id == nuevo);
+                Assert.NotNull(fila.ClaveAlmacen);
+                Assert.Empty(fila.Contenido);
+                Assert.Equal(Png.Length, fila.Tamano);
+                Assert.Equal(Png, File.ReadAllBytes(Path.Combine(carpeta.FullName, fila.ClaveAlmacen!)));
+                Assert.Null(db.AdjuntosTicket.Single(a => a.Id == antiguo).ClaveAlmacen);
+
+                Assert.Equal(Png, (await Servicio(db, true).DescargarAsync(actor, ticketId, nuevo))!.Contenido);
+                Assert.Equal(Png, (await Servicio(db, true).DescargarAsync(actor, ticketId, antiguo))!.Contenido);
+            }
+
+            // Moving takes the old one out of the database; running it again finds nothing left.
+            using (var db = _testDb.NewContext())
+            {
+                var mover = new Almacenamiento.MovedorDeAdjuntos(db, almacen, NullLogger<Almacenamiento.MovedorDeAdjuntos>.Instance);
+                Assert.Equal(1, await mover.MoverAsync());
+                Assert.Equal(0, await mover.MoverAsync());
+            }
+            using (var db = _testDb.NewContext())
+            {
+                var fila = db.AdjuntosTicket.Single(a => a.Id == antiguo);
+                Assert.NotNull(fila.ClaveAlmacen);
+                Assert.Empty(fila.Contenido);
+                Assert.Equal(Png, (await Servicio(db, true).DescargarAsync(actor, ticketId, antiguo))!.Contenido);
+                Assert.Equal(2, carpeta.GetFiles("*", SearchOption.AllDirectories).Length);
+            }
+
+            // Deleting removes the row and then the file.
+            using (var db = _testDb.NewContext())
+                await Servicio(db, true).EliminarAsync(actor, ticketId, nuevo);
+            Assert.Single(carpeta.GetFiles("*", SearchOption.AllDirectories));
+            using (var db = _testDb.NewContext())
+                Assert.Null(await Servicio(db, true).DescargarAsync(actor, ticketId, nuevo));
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
+        }
     }
 }

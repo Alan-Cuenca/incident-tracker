@@ -124,13 +124,13 @@ public class TicketWorkflow
         return await _comentarios.ListarAsync(ticket.Id, TicketPermissions.PuedeVerNotasInternas(actor));
     }
 
-    public async Task<ComentarioDto> ComentarAsync(UsuarioDto actor, int ticketId, string texto, bool esInterno = false)
+    public async Task<ComentarioDto> ComentarAsync(UsuarioDto actor, int ticketId, string texto, bool esInterno = false, IReadOnlyList<ArchivoNuevoDto>? archivos = null)
     {
         await RequireAsync(actor, ticketId, TicketPermissions.PuedeComentar);
         if (esInterno && !TicketPermissions.PuedeVerNotasInternas(actor))
             throw new AccesoDenegadoException();
 
-        return await _comentarios.AgregarAsync(ticketId, actor.Id, texto, esInterno);
+        return await _comentarios.AgregarAsync(ticketId, actor.Id, texto, esInterno, archivos);
     }
 
     private async Task RequireAsync(UsuarioDto actor, int ticketId, Func<UsuarioDto, TicketDto, bool> permiso)

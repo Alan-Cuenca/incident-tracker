@@ -189,10 +189,14 @@ internal sealed class AdjuntoTicketConfiguration : IEntityTypeConfiguration<Adju
         b.Property(a => a.NombreArchivo).HasMaxLength(150).IsRequired();
         b.Property(a => a.TipoContenido).HasMaxLength(100).IsRequired();
         b.Property(a => a.Contenido).IsRequired();
+        b.Property(a => a.ClaveAlmacen).HasMaxLength(100);
         b.HasOne(a => a.Ticket).WithMany(t => t.Adjuntos)
             .HasForeignKey(a => a.TicketId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne(a => a.SubidoPor).WithMany()
             .HasForeignKey(a => a.SubidoPorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(a => a.Comentario).WithMany()
+            .HasForeignKey(a => a.ComentarioId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(a => a.TicketId);
+        b.HasIndex(a => a.ComentarioId);
     }
 }

@@ -45,6 +45,13 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ClaveAlmacen")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ComentarioId")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("Contenido")
                         .IsRequired()
                         .HasColumnType("varbinary(max)");
@@ -72,6 +79,8 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ComentarioId");
 
                     b.HasIndex("SubidoPorId");
 
@@ -810,6 +819,11 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("IncidentTracker.Domain.Entities.AdjuntoTicket", b =>
                 {
+                    b.HasOne("IncidentTracker.Domain.Entities.ComentarioTicket", "Comentario")
+                        .WithMany()
+                        .HasForeignKey("ComentarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("IncidentTracker.Domain.Entities.Usuario", "SubidoPor")
                         .WithMany()
                         .HasForeignKey("SubidoPorId")
@@ -821,6 +835,8 @@ namespace IncidentTracker.Infrastructure.Data.Migrations
                         .HasForeignKey("TicketId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Comentario");
 
                     b.Navigation("SubidoPor");
 

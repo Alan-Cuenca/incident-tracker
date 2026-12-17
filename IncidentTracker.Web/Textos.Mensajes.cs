@@ -20,6 +20,7 @@ public static partial class Textos
         P("No se puede cambiar el estado a {0} desde aquí", 0),
         P("No se admiten archivos «{0}». Permitidos: {1}", 0),
         P("Un ticket admite hasta {0} adjuntos"),
+        P("No se pudo analizar el archivo. Inténtalo de nuevo más tarde"),
         P("El contenido no corresponde a un archivo {0}"),
         P("El archivo no puede superar {0} MB"),
         P("{0} tiene {1} ticket(s) abierto(s) asignado(s): reasígnalos antes de desactivarlo"),
@@ -41,6 +42,10 @@ public static partial class Textos
         P("Estado cambiado de {0} a {1}", 0, 1),
         P("Adjunto agregado: {0}"),
         P("Adjunto eliminado: {0}"),
+        P("Comentario agregado con {0} archivo(s)"),
+        P("Nota interna agregada con {0} archivo(s)"),
+        P("Un comentario admite hasta {0} archivos"),
+        P("El archivo «{0}» contiene un virus ({1}) y no se guardó"),
 
         // Notifications.
         P("Se te asignó el ticket #{0}: {1}"),

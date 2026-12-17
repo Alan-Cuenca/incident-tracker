@@ -20,7 +20,10 @@ as a university group exercise at Universidad Técnica de Ambato.
 - **Comments**: a thread on every ticket. Support staff can also write *internal notes* the requester never sees.
 - **Attachments**: up to 10 files of 5 MB per ticket (images, PDF, text, Office files, zip), stored in the database.
   The type is checked against a whitelist and the file's own signature, the name is sanitized, and downloads are
-  always sent as attachments to people who can see the ticket.
+  always sent as attachments to people who can see the ticket. A comment can carry up to 5 of them: they show under
+  it, and all of them are checked before the comment is saved. The files of an internal note are hidden from the
+  requester like the note itself. An optional ClamAV scanner (see *Virus scan*) checks every file before it is stored.
+  The bytes live in the database or, if configured, in a folder (see *File storage*).
 - **SLA by priority**: the active SLA of the ticket's priority sets two deadlines, first response and resolution
   (a priority without an SLA falls back to the one of the service). Support's first public action stops the
   response clock. The form shows the deadlines before you submit.
@@ -174,6 +177,10 @@ dotnet user-secrets set "Email:Password" "..." --project IncidentTracker.Web
 | `Identity:AllowRegistration` | `true` | Whether anybody can create their own account |
 | `Security:AccountRequestsPerMinute` | `30` | Account form submissions accepted from one address each minute |
 | `DataProtection:KeysPath` | empty | Folder for the keys behind cookies; the compose file uses a volume |
+| `Storage:Provider` | `Database` (`Folder` in the server compose file) | Where attachment bytes live: in their row, or as files in `Storage:Path` |
+| `Storage:Path` | empty | Folder for the files (the compose files use the `files` volume, `/files`) |
+| `Storage:MoveExistingOnStartup` | `false` (`true` in the compose files) | On startup, move the files still in the database to the folder |
+| `Antivirus:Host`, `Port` (3310), `TimeoutSeconds` (30) | empty | ClamAV daemon that scans uploads; empty means no scan. If set and unreachable, uploads are refused |
 
 ## Security
 
@@ -203,6 +210,29 @@ and the `SMTP_*` values of a mail provider (without them there are no notificati
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
+### Virus scan
+
+Off by default. To scan every uploaded file (ticket attachments and files sent with comments), set
+`ANTIVIRUS_HOST=clamav` in `.env` and add `--profile antivirus` to the command above: it starts a ClamAV container
+(its first start downloads the signatures, which takes a few minutes). The app sends each file to the daemon; an infected
+file is refused and nothing is stored. If the scanner cannot be reached the upload is refused too, never stored unchecked.
+
+### File storage
+
+By default an attachment's bytes are kept in its database row. With `Storage:Provider=Folder` (the default in
+`docker-compose.prod.yml`; locally set `STORAGE_PROVIDER=Folder` in `.env`) they go to files in a folder instead, and the
+row keeps only a key. This keeps the database small and its backups fast.
+
+- Files get a random name under `year/month/`. Nothing but a key made by the app can reach the folder.
+- A file is written before its row and removed if saving the row fails; when an attachment is deleted its file goes after the row.
+- With the folder on, the files still in the database are moved there on the next start (and again, harmlessly, on each
+  later one). **Do not switch back to `Database` afterwards**: the app would not find those files.
+- The folder must be backed up together with the database. The backup service of the server setup archives it with each
+  database backup (`IncidentTracker_<date>.files.tar.gz` next to the `.bak`).
+- The app never deletes tickets, so no file is orphaned by that. A file left behind by a crash between steps is harmless but
+  stays on disk.
+- A network share works the same way: mount it at `Storage:Path`. S3-compatible storage is not implemented.
+
 ### Backups
 
 They are in the `backups` volume **of the same server**: copy them somewhere else regularly.
@@ -217,9 +247,11 @@ To put one back (it replaces the current data):
 
 ```bash
 prod stop web
-prod exec backup bash /deploy/restore.sh IncidentTracker_YYYYMMDD_HHMMSS.bak
+prod exec -u 0 backup bash /deploy/restore.sh IncidentTracker_YYYYMMDD_HHMMSS.bak
 prod up -d
 ```
+
+If the backup has a matching `.files.tar.gz` the attachment files are put back too (hence `-u 0`: they belong to the app user).
 
 ## Roadmap
 
@@ -238,7 +270,9 @@ prod up -d
 - [x] Browser-level (end-to-end) tests of the Blazor pages.
 - [x] Docker image and compose file, CI for build, tests, image and browser tests.
 - [ ] Hosted deployment (a public environment) and a backplane (Redis / Azure SignalR) to run several instances.
-- [ ] Attachments on comments, and a virus scan / external file storage for them.
+- [x] Attachments can live in a folder (a volume or a share) instead of the database, with backup and restore.
+- [ ] S3-compatible object storage for attachments.
+- [x] Attachments on comments, and an optional ClamAV virus scan for every upload.
 - [x] Export the reports to CSV (opens in Excel; names that would run as formulas are neutralised).
 - [x] Chart the trends: tickets opened and resolved per day or week, in the reports and in the CSV.
 - [x] Per-category notification preferences: in the app and by e-mail, for each kind of notice.

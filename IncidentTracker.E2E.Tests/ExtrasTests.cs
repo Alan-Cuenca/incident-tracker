@@ -78,6 +78,51 @@ public class ExtrasTests(AppFixture app)
     }
 
     [E2EFact]
+    public async Task CommentFiles_TravelWithTheComment_AndThoseOfAnInternalNoteStayHiddenFromTheRequester()
+    {
+        var usuario = await app.NewPersonAsync();
+        await usuario.LoginDemoAsync("usuario");
+        var id = await NuevoTicketAsync(usuario, $"Comentario con archivo {Guid.NewGuid():N}"[..30]);
+        await usuario.OpenAsync($"/tickets/{id}");
+
+        // A refused file leaves no comment behind.
+        await usuario.Locator("#archivos-comentario").SetInputFilesAsync(new FilePayload { Name = "virus.exe", MimeType = "application/octet-stream", Buffer = Encoding.ASCII.GetBytes("MZ") });
+        await usuario.GetByLabel("Agregar un comentario").FillAsync("Con un ejecutable");
+        await usuario.GetByRole(AriaRole.Button, new() { Name = "Comentar", Exact = true }).ClickAsync();
+        await Expect(usuario.GetByText("No se admiten archivos")).ToBeVisibleAsync();
+        await Expect(usuario.Locator(".timeline-body", new() { HasText = "Con un ejecutable" })).ToHaveCountAsync(0);
+
+        // A screenshot sent with the comment shows under it and in the list of attachments.
+        await usuario.Locator("#archivos-comentario").SetInputFilesAsync(new FilePayload { Name = "captura.png", MimeType = "image/png", Buffer = Png });
+        await Expect(usuario.Locator("#archivos-elegidos")).ToContainTextAsync("captura.png");
+        await usuario.GetByLabel("Agregar un comentario").FillAsync("Adjunto la captura");
+        await usuario.ClickUntilAsync(
+            usuario.GetByRole(AriaRole.Button, new() { Name = "Comentar", Exact = true }),
+            () => Expect(usuario.GetByText("Comentario agregado.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
+        await Expect(usuario.Locator(".timeline-files").GetByRole(AriaRole.Link, new() { Name = "captura.png" })).ToBeVisibleAsync();
+        await Expect(usuario.Locator("#adjuntos li", new() { HasText = "captura.png" })).ToContainTextAsync("en un comentario");
+        await Expect(usuario.Locator("#archivos-elegidos")).ToHaveCountAsync(0);
+
+        // Support answers with an internal note and a log: the requester sees neither the note nor its file.
+        var tecnico = await app.NewPersonAsync();
+        await tecnico.LoginDemoAsync("tecnico1");
+        await tecnico.OpenAsync($"/tickets/{id}");
+        await tecnico.Locator("#archivos-comentario").SetInputFilesAsync(new FilePayload { Name = "servidor.log", MimeType = "text/plain", Buffer = Encoding.UTF8.GetBytes("error 42") });
+        await tecnico.GetByLabel("Agregar un comentario").FillAsync("Log del servidor");
+        await tecnico.GetByLabel("Nota interna").CheckAsync();
+        await tecnico.GetByRole(AriaRole.Button, new() { Name = "Comentar", Exact = true }).ClickAsync();
+        await Expect(tecnico.Locator(".timeline-files").GetByRole(AriaRole.Link, new() { Name = "servidor.log" })).ToBeVisibleAsync();
+        var enlace = await tecnico.Locator(".timeline-files").GetByRole(AriaRole.Link, new() { Name = "servidor.log" }).GetAttributeAsync("href");
+
+        await usuario.OpenAsync($"/tickets/{id}");
+        await Expect(usuario.GetByRole(AriaRole.Link, new() { Name = "captura.png" }).First).ToBeVisibleAsync();
+        await Expect(usuario.GetByRole(AriaRole.Link, new() { Name = "servidor.log" })).ToHaveCountAsync(0);
+        var directo = await usuario.Context.APIRequest.GetAsync($"{app.BaseUrl}/{enlace}");
+        Assert.Equal(404, directo.Status); // not even by its address
+        Assert.Equal(200, (await tecnico.Context.APIRequest.GetAsync($"{app.BaseUrl}/{enlace}")).Status);
+    }
+
+    [E2EFact]
     public async Task Attachments_BigFilesGoThroughTheCircuit_UntilTheLimit()
     {
         var usuario = await app.NewPersonAsync();

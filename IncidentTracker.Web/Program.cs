@@ -3,6 +3,7 @@ using IncidentTracker.Application;
 using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Application.Services;
 using IncidentTracker.Infrastructure;
+using IncidentTracker.Infrastructure.Almacenamiento;
 using IncidentTracker.Infrastructure.Data;
 using IncidentTracker.Infrastructure.Email;
 using IncidentTracker.Infrastructure.Seeding;
@@ -101,6 +102,13 @@ public class Program
         {
             await using var scope = app.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(applyMigrations: true);
+        }
+
+        // The external file store (if any) is checked now, so a wrong folder fails at startup and not at the first upload.
+        if (app.Services.GetService<IAlmacenDeArchivos>() is not null && app.Configuration.GetValue<bool>("Storage:MoveExistingOnStartup"))
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            await ActivatorUtilities.CreateInstance<MovedorDeAdjuntos>(scope.ServiceProvider).MoverAsync();
         }
 
         app.UseCabecerasDeSeguridad();

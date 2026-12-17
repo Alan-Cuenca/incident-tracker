@@ -19,8 +19,8 @@ RUN dotnet publish IncidentTracker.Web/IncidentTracker.Web.csproj -c Release --n
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 COPY --from=build /app .
-# Where compose mounts the cookie keys; a new volume copies this ownership.
-RUN mkdir /keys && chown app:app /keys
+# Where compose mounts the cookie keys and, with Storage__Provider=Folder, the attachments; a new volume copies this ownership.
+RUN mkdir /keys /files && chown app:app /keys /files
 
 # The aspnet image runs as the unprivileged "app" user from .NET 8; plain HTTP behind a reverse proxy / the compose network.
 ENV ASPNETCORE_HTTP_PORTS=8080 \

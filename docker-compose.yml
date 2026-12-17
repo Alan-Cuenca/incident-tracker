@@ -32,6 +32,7 @@ services:
       - ALL
     volumes:
       - keys:/keys
+      - files:/files
     environment:
       ConnectionStrings__DefaultConnection: "Server=db;Database=IncidentTracker;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
       # Create/upgrade the schema and seed roles, SLAs and the service catalog on startup.
@@ -51,7 +52,13 @@ services:
       Email__Password: ${SMTP_PASSWORD:-}
       Email__FromAddress: ${SMTP_FROM:-}
       Email__AppUrl: ${APP_URL:-}
+      # Where attachments are kept: Database (in their row) or Folder (files in the "files" volume, which then
+      # needs its own backup). Files already in the database are moved to the folder on startup.
+      Storage__Provider: ${STORAGE_PROVIDER:-Database}
+      Storage__Path: /files
+      Storage__MoveExistingOnStartup: "true"
 
 volumes:
   sqldata:
   keys:
+  files:

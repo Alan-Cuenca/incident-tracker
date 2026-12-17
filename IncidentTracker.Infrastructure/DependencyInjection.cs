@@ -1,5 +1,7 @@
 using IncidentTracker.Application.Interfaces;
 using IncidentTracker.Domain.Interfaces;
+using IncidentTracker.Infrastructure.Almacenamiento;
+using IncidentTracker.Infrastructure.Antivirus;
 using IncidentTracker.Infrastructure.Email;
 using IncidentTracker.Infrastructure.Data;
 using IncidentTracker.Infrastructure.Repositories;
@@ -39,6 +41,19 @@ public static class DependencyInjection
         services.AddSingleton<EmailQueue>();
         services.AddSingleton<ICorreoService>(sp => sp.GetRequiredService<EmailQueue>());
         services.AddSingleton<SmtpEmailTransport>();
+
+        // Virus scan of uploaded files: only when a ClamAV daemon is configured (Antivirus:Host).
+        services.Configure<ClamAvOptions>(configuration.GetSection(ClamAvOptions.SectionName));
+        if (!string.IsNullOrWhiteSpace(configuration[$"{ClamAvOptions.SectionName}:Host"]))
+            services.AddSingleton<IAnalizadorDeArchivos, ClamAvAnalizador>();
+
+        // Where attachments live: in the database (default) or in a folder (Storage:Provider=Folder, Storage:Path).
+        services.Configure<AlmacenOptions>(configuration.GetSection(AlmacenOptions.SectionName));
+        var proveedor = configuration[$"{AlmacenOptions.SectionName}:Provider"];
+        if (string.Equals(proveedor, "Folder", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IAlmacenDeArchivos, AlmacenEnCarpeta>();
+        else if (!string.IsNullOrWhiteSpace(proveedor) && !string.Equals(proveedor, "Database", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Storage:Provider '{proveedor}' is not known. Use Database or Folder.");
 
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DatabaseInitializer>();

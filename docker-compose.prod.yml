@@ -40,6 +40,18 @@ services:
       Identity__AllowRegistration: ${ALLOW_REGISTRATION:-false}
       Seed__CreateDemoUsers: "false"
       Email__AppUrl: ${APP_URL:-https://${DOMAIN}}
+      # Virus scan of uploads: set ANTIVIRUS_HOST=clamav and start with --profile antivirus. Empty: no scan.
+      Antivirus__Host: ${ANTIVIRUS_HOST:-}
+      # A server keeps attachments as files, so the database stays small and the backups fast.
+      Storage__Provider: ${STORAGE_PROVIDER:-Folder}
+    restart: unless-stopped
+
+  # Optional virus scanner for uploaded files (ClamAV). It downloads its signatures on first start (a few minutes).
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["antivirus"]
+    volumes:
+      - clamav_db:/var/lib/clamav
     restart: unless-stopped
 
   proxy:
@@ -75,10 +87,13 @@ services:
     volumes:
       - ./deploy:/deploy:ro
       - backups:/backups
+      # Saved with every database backup. Writable only so that restore.sh can put it back (run as root).
+      - files:/files
     entrypoint: ["/bin/bash", "/deploy/backup.sh"]
     restart: unless-stopped
 
 volumes:
+  clamav_db:
   backups:
   caddy_data:
   caddy_config:

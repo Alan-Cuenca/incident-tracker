@@ -11,6 +11,17 @@ public class AdjuntoTicket
     public string NombreArchivo { get; set; } = string.Empty;
     public string TipoContenido { get; set; } = string.Empty;
     public long Tamano { get; set; }
+    /// <summary>
+    /// The comment the file was sent with; null for one attached to the ticket itself. A file follows its comment:
+    /// those of an internal note are hidden from the requester just like the note.
+    /// </summary>
+    public int? ComentarioId { get; set; }
+    public ComentarioTicket? Comentario { get; set; }
     public byte[] Contenido { get; set; } = [];
+    /// <summary>
+    /// Where the bytes are when they are not in <see cref="Contenido"/> (which is then empty): the key of the file in
+    /// the external store. Null means the file is in the database.
+    /// </summary>
+    public string? ClaveAlmacen { get; set; }
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }

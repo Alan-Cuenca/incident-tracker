@@ -90,6 +90,19 @@ else
                                         <span class="timeline-meta">@Format.Fecha(c.FechaCreacion)</span>
                                     </div>
                                     <div class="timeline-body">@c.Texto</div>
+                                    @{ var archivosDelComentario = adjuntos.Where(x => x.ComentarioId == c.Id).ToList(); }
+                                    @if (archivosDelComentario.Count > 0)
+                                    {
+                                        <ul class="timeline-files list-unstyled mb-0 mt-1">
+                                            @foreach (var a in archivosDelComentario)
+                                            {
+                                                <li>
+                                                    <a href="tickets/@Id/adjuntos/@a.Id" download="@a.NombreArchivo">@a.NombreArchivo</a>
+                                                    <small class="text-muted"> · @Format.Tamano(a.Tamano)</small>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
                                 </li>
                             }
                         </ul>
@@ -101,6 +114,18 @@ else
                         <label class="form-label" for="comentario">@T("Agregar un comentario")</label>
                         <textarea id="comentario" class="form-control" rows="3" maxlength="@ComentarioService.MaxLength"
                                   @bind="textoComentario" @bind:event="oninput"></textarea>
+                        <div class="mt-2">
+                            <label class="form-label small mb-1" for="archivos-comentario">@T("Adjuntar archivos al comentario")</label>
+                            <InputFile @key="claveArchivos" id="archivos-comentario" class="form-control form-control-sm" OnChange="ElegirArchivosComentario"
+                                       multiple accept="@Aceptados" disabled="@comentando" />
+                            <div class="form-text">
+                                @T("Hasta {0} archivos de {1} MB cada uno.", AdjuntoService.MaxPorComentario, AdjuntoService.MaxBytes / (1024 * 1024))
+                                @if (archivosElegidos.Count > 0)
+                                {
+                                    <span id="archivos-elegidos">@T("Se enviarán con el comentario:") @string.Join(", ", archivosElegidos.Select(f => f.Name))</span>
+                                }
+                            </div>
+                        </div>
                         <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
                             <button class="btn btn-primary btn-sm" disabled="@(comentando || string.IsNullOrWhiteSpace(textoComentario))"
                                     @onclick="Comentar">@T("Comentar")</button>
@@ -131,6 +156,10 @@ else
                                 <span>
                                     <a href="tickets/@Id/adjuntos/@a.Id" download="@a.NombreArchivo">@a.NombreArchivo</a>
                                     <small class="text-muted"> · @Format.Tamano(a.Tamano) · @a.SubidoPorNombre · @Format.Fecha(a.Fecha)</small>
+                                    @if (a.ComentarioId is not null)
+                                    {
+                                        <small class="text-muted"> · @T("en un comentario")</small>
+                                    }
                                 </span>
                                 @if (a.SubidoPorId == yo.Id || yo.EsSupervisor)
                                 {
@@ -406,6 +435,9 @@ else
     private bool PuedeTrabajarArticulos => yo is not null && ticket is not null && TicketPermissions.PuedeResolver(yo, ticket);
     private string textoComentario = "";
     private bool comentarioInterno;
+    private List<IBrowserFile> archivosElegidos = new();
+    /// <summary>A new key makes the browser forget the files already sent (an input cannot be emptied from here).</summary>
+    private int claveArchivos;
     private bool comentando;
 
     private bool PuedeComentar => yo is not null && ticket is not null && TicketPermissions.PuedeComentar(yo, ticket);
@@ -574,6 +606,22 @@ else
         await CargarAsync();
     }
 
+    private void ElegirArchivosComentario(InputFileChangeEventArgs e)
+    {
+        error = aviso = null;
+        try
+        {
+            archivosElegidos = e.GetMultipleFiles(AdjuntoService.MaxPorComentario).ToList();
+        }
+        catch (InvalidOperationException)
+        {
+            // More files than a comment admits: none is kept, so what is shown is what will be sent.
+            archivosElegidos = new();
+            claveArchivos++;
+            error = T("Un comentario admite hasta {0} archivos", AdjuntoService.MaxPorComentario);
+        }
+    }
+
     private async Task Comentar()
     {
         error = aviso = null;
@@ -582,14 +630,29 @@ else
         {
             var texto = textoComentario;
             var interno = comentarioInterno && PuedeVerNotasInternas;
-            await Svc.RunAsync<TicketWorkflow, ComentarioDto>(w => w.ComentarAsync(yo!, Id, texto, interno));
+
+            // The stream refuses anything over the limit, so a huge file is never read into memory.
+            var archivos = new List<ArchivoNuevoDto>();
+            foreach (var archivo in archivosElegidos)
+            {
+                await using var stream = archivo.OpenReadStream(AdjuntoService.MaxBytes);
+                archivos.Add(await AdjuntoService.LeerArchivoAsync(archivo.Name, stream));
+            }
+
+            await Svc.RunAsync<TicketWorkflow, ComentarioDto>(w => w.ComentarAsync(yo!, Id, texto, interno, archivos));
             textoComentario = "";
             comentarioInterno = false;
+            archivosElegidos = new();
+            claveArchivos++;
             aviso = T("Comentario agregado.");
         }
         catch (DomainException ex)
         {
             error = Mensaje(ex.Message);
+        }
+        catch (IOException)
+        {
+            error = T("Un archivo supera el máximo de {0} MB.", AdjuntoService.MaxBytes / (1024 * 1024));
         }
         catch (Exception ex)
         {
